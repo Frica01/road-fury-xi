@@ -1,7 +1,7 @@
 import {validGhost} from './racecraft.js';
 import {cleanProgress,cosmeticOptions} from './session.js';
 const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean'];
-const outfits=['classic','tiga','tinky','dipsy','lala','po','moon','wukong','spider','iron','panda'];
+const outfits=['classic','tiga','tinky','dipsy','lala','po','moon','wukong','spider','iron','panda','ember','silver','dune','azure','night','frost'];
 const vehicles=['sport','cruiser','cloud','hover','trike'];
 export const settingsKey='rf11settings';
 export const backupKeys=['roadfury8','rf105records','rf11ghosts',settingsKey];

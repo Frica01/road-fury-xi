@@ -80,3 +80,6 @@ body.mobile.playing #touch .actionPad #rescueBtn:disabled{background:#23334299;b
 /* RC3 install help and offline preparation. */
 #overlay #pwaOpen{width:100%;margin:8px 0 0;padding:8px 6px;border-radius:8px;background:#142234;color:#cfdeec;border:1px solid var(--line);font-size:11px;text-align:left}
 #pwaDialog p{font-size:13px;line-height:1.5;color:#c7d5e2}#pwaDialog>button{margin:6px 5px 6px 0;padding:9px 12px;border-radius:7px;font-size:13px}#pwaDialog button[hidden]{display:none!important}#pwaDialog .pwa-note{font-size:11px;color:var(--muted)}
+
+/* RC4 rider collection */
+#overlay #skinPicker button[hidden]{display:none!important}.rider-tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:7px}#skinPicker button img{object-position:center 20%}

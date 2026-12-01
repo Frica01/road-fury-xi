@@ -26,7 +26,50 @@ function sculpt(parent,hero=true){const batches=new Map();
  return {add,ell,bar,tube,plate,ring,finish};
 }
 // Model details are native geometry, visible both in the race and in the wardrobe.
+// Original adult riders: distinct face shapes, hair silhouettes and fitted protective clothing.
+function femaleDetail(f,parent,makeMat,hero){
+ const S=sculpt(parent,hero),{ell,tube,plate,bar}=S;
+ const suit=makeMat(f.color,.06),trim=makeMat(f.accent,.18),skin=makeMat(f.skin),hair=makeMat(f.hair,.05),dark=makeMat(0x22232c,.12),white=makeMat(0xf6eee4),iris=makeMat(f.eye),lip=makeMat(0xa86560);
+ const y=2.005,w=f.face,t=f.torso;
+ const faceProfile={crop:[.40,.032,.014,.025,.034,.069],bob:[.43,.030,.012,.021,.030,.066],pony:[.39,.033,.015,.028,.037,.073],bun:[.41,.031,.013,.024,.032,.071],sweep:[.42,.032,.012,.023,.035,.064],braid:[.38,.034,.015,.027,.036,.072]}[f.style];
+ const [spacing,eyeW,eyeH,noseW,mouthW,browY]=faceProfile;
+ // Torso follows the existing upper-body pivot; limb grip joints remain unchanged.
+ ell(suit,0,1.29,.37,t*.92,.18,.19);ell(suit,0,1.45,.30,t*.77,.22,.19);ell(suit,0,1.64,.19,t,.21,.18);ell(dark,0,1.32,.38,t*.94,.055,.20);
+ ell(skin,0,1.80,.085,.079,.10,.084);ell(dark,0,1.77,.10,.115,.065,.105);
+ for(const side of [-1,1]){ell(trim,side*(t-.005),1.70,.235,.092,.107,.11);tube(trim,[[side*t*.83,1.65,.34],[side*t*.62,1.45,.47],[side*t*.77,1.31,.53]],.016);}
+ plate(trim,[[-t*.58,1.70],[t*.58,1.70],[t*.50,1.46],[0,1.38],[-t*.50,1.46]],.34,.035,.012);tube(dark,[[0,1.76,.015],[0,1.57,.005],[0,1.36,.16]],.011);
+ // Taper the actual head mesh below the cheeks, not a face painted onto a helmet.
+ const head=new T.SphereGeometry(1,hero?28:18,hero?18:12),v=head.getAttribute('position');
+ for(let i=0;i<v.count;i++){const yy=v.getY(i),jaw=yy<0?1-(1-f.jaw)*Math.min(1,-yy*1.45):1;v.setXYZ(i,v.getX(i)*jaw,yy,v.getZ(i)*(yy<-.25?.93:1));}head.computeVertexNormals();S.add(head,skin,0,y,-.015,w,.213,.167);
+ ell(hair,0,y+.10,.052,w*1.05,.15,.159);ell(hair,0,y-.005,.105,w*1.04,.19,.12);
+ for(const side of [-1,1]){ell(skin,side*w*.98,y-.015,.005,.028,.052,.028);const x=side*w*spacing;
+  ell(white,x,y+.025,-.168,eyeW,eyeH,.012,side*.10);ell(iris,x,y+.025,-.179,.014,.014,.006);ell(dark,x,y+.025,-.184,.0065,.010,.004);if(hero)ell(white,x-.004,y+.031,-.188,.003);
+  tube(hair,[[x-eyeW,y+browY-.007,-.16],[x,y+browY,-.173],[x+eyeW,y+browY-.009,-.16]],.006);
+  if(hero)tube(dark,[[x-.031,y+.028,-.17],[x,y+.039,-.181],[x+.031,y+.026,-.17]],.0035);
+ }
+ ell(skin,0,y-.021,-.18,noseW,.041,.031);ell(skin,0,y-.048,-.196,.032,.019,.024);tube(lip,[[-mouthW,y-.096,-.151],[0,y-.102,-.164],[mouthW,y-.095,-.151]],.007);
+ const strand=(x,dy,z,a,b,c,rot=0)=>ell(hair,x,y+dy,z,a,b,c,rot);
+ switch(f.style){
+ case 'crop':for(let i=0;i<5;i++)strand((i-2)*.047,.145,-.095,.052,.071,.076,-.35);strand(-w*.93,.027,.01,.035,.091,.09);break;
+ case 'bob':for(const side of [-1,1])strand(side*w*.88,-.048,.012,.055,.155,.118,side*.09);for(let i=0;i<4;i++)strand((i-1.5)*.052,.15,-.108,.06,.065,.066,-.22);break;
+ case 'pony':strand(0,.11,.19,.09,.083,.085);tube(hair,[[0,y+.11,.20],[.045,y-.07,.34],[.075,y-.30,.46]],.061);ell(trim,0,y+.105,.20,.084,.045,.067);break;
+ case 'bun':strand(0,.228,.095,.087,.075,.09);ringPin();for(const side of [-1,1])tube(hair,[[side*.08,y+.17,-.10],[side*w*.96,y+.06,-.06],[side*w*.92,y-.06,.02]],.036);break;
+ case 'sweep':strand(-.052,.137,-.123,.112,.068,.055,-.28);strand(-w*.82,.025,-.028,.065,.125,.092,-.22);strand(w*.92,-.005,.065,.035,.1,.095);break;
+ case 'braid':for(const side of [-1,1]){for(let j=0;j<(hero?6:4);j++)strand(side*(.135+.022*Math.sin(j*2)),-.045-j*(hero?.061:.092),.15+j*(hero?.045:.065),.044,.052,.048,side*.2);ell(trim,side*.135,y-.40,.42,.046,.025,.045);}break;
+ }
+ function ringPin(){bar(trim,[-.11,y+.23,.10],[.12,y+.25,.10],.012);}
+ // Each outfit has a distinct protective gear silhouette, using the same material batches.
+ if(f.style==='crop'){for(const side of [-1,1])plate(trim,[[side*.08,1.66],[side*.19,1.61],[side*.11,1.48],[side*.045,1.53]],.02,.022,.008);}
+ if(f.style==='pony'){for(const side of [-1,1]){ell(dark,side*.075,y+.17,-.115,.063,.036,.039);ell(trim,side*.13,1.39,.49,.068,.085,.034);}tube(dark,[[-.18,1.71,.35],[0,1.52,.49],[.18,1.35,.48]],.024);}
+ if(f.style==='bun'){for(const side of [-1,1]){tube(trim,[[side*.21,1.70,.28],[side*.11,1.55,.03],[side*.04,1.44,.09]],.024);ell(dark,side*.20,1.32,.43,.045,.095,.045);}}
+ if(f.style==='sweep'){plate(trim,[[-.17,1.68],[.07,1.59],[.15,1.48],[-.12,1.54]],.39,.023,.008);ell(dark,-.19,1.69,.25,.09,.12,.09);}
+
+ if(f.style==='braid'){ell(trim,0,1.76,.13,.148,.082,.125);}
+ if(f.style==='bob'){plate(dark,[[-.09,1.58],[.09,1.58],[.075,1.48],[-.075,1.48]],-.004,.018,.006);}
+ S.finish();
+}
 export function costumeDetail(f,parent,makeMat,hero=true){
+ if(f.female)return femaleDetail(f,parent,makeMat,hero);
  const S=sculpt(parent,hero),{ell,bar,tube,plate,ring}=S;const id=f.id;
  const main=makeMat(f.color,id==='iron'||id==='tiga'?.55:.05),accent=makeMat(f.accent,.18),dark=makeMat(0x202734,.15),gold=makeMat(0xd9a941,.58),face=makeMat(0xe9b58d),white=makeMat(0xf8f7ee),light=makeMat(0xc2f7ff,.1,0x52cfff),red=makeMat(0xc32e3d,.15);
  const Y=2.02;const human=['moon','wukong'].includes(id),tubby=['tinky','dipsy','lala','po'].includes(id);
