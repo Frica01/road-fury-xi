@@ -18,3 +18,16 @@ body.mobile .rivalLabel{font-size:10px}
 #rescueBtn[hidden]{display:none!important}#rescueBtn{position:absolute;right:24px;bottom:76px;z-index:3;margin:0;padding:9px 16px;background:#263b4ee8;color:#ffdf9d;border:1px solid #ffce7477;border-radius:9px;font:600 14px system-ui;touch-action:manipulation}body.mobile #rescueBtn{top:8px;right:132px;bottom:auto;padding:5px 9px;min-height:32px;font-size:12px}#rescueBtn:disabled{opacity:.45;cursor:default}
 
 body.desktop #touch{display:none!important}body.mobile #hint{display:none!important}body.desktop:not(.playing) #hint{display:none}#controlModeInfo{align-self:center;font-size:11px;letter-spacing:0;color:#a9cce3}body.mobile #settings{font-size:12px;gap:5px 9px}body.mobile #settings select{padding:4px}body.desktop #hud{padding:24px}body.desktop #rescueBtn{right:24px;bottom:76px;top:auto}
+
+/* Mobile gameplay: safe-area aware toolbar and separate rescue action. */
+body.mobile.playing{--safe-t:env(safe-area-inset-top,0px);--safe-r:env(safe-area-inset-right,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px)}
+body.mobile.playing.game-rotated{--safe-t:env(safe-area-inset-right,0px);--safe-r:env(safe-area-inset-bottom,0px);--safe-b:env(safe-area-inset-left,0px);--safe-l:env(safe-area-inset-top,0px)}
+body.mobile.playing #touch .top{right:max(12px,var(--safe-r));top:max(8px,var(--safe-t));align-items:center;gap:6px;flex-wrap:nowrap}
+body.mobile.playing #touch .top button{flex:0 0 auto;min-width:48px;min-height:36px;white-space:nowrap}
+body.mobile #touch .actionPad #rescueBtn{position:absolute;top:auto;bottom:calc(100% + 8px);right:0;left:auto;width:max-content;min-width:68px;min-height:36px;aspect-ratio:auto;padding:5px 8px;margin:0;white-space:nowrap;touch-action:manipulation;border-radius:9px;font:600 12px system-ui;background:#263b4ee8;color:#ffdf9d;border:1px solid #ffce7477}
+body.mobile.playing #hud{padding:max(8px,var(--safe-t)) max(12px,var(--safe-r)) max(8px,var(--safe-b)) max(12px,var(--safe-l))}
+body.mobile.playing #right{margin-top:44px}
+body.mobile.playing #joystick{left:max(18px,var(--safe-l));bottom:max(18px,var(--safe-b))}
+body.mobile.playing .actionPad{right:max(18px,var(--safe-r));bottom:max(18px,var(--safe-b))}
+body.mobile.playing #dangerHUD{top:calc(max(8px,var(--safe-t)) + 42px);max-width:50%}
+body.mobile.playing #msg{top:calc(max(8px,var(--safe-t)) + 66px);max-width:50%}
