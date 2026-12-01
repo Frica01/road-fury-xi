@@ -1,0 +1,91 @@
+// V11-B: local visual assets and procedural detail. No physics or collision changes.
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const asset=(folder,file)=>new URL(`../assets/${folder}/${file}`,import.meta.url).href;
+export function loadSurface(name,renderer,{data=false,repeat=1}={}){
+ const tex=new T.TextureLoader().load(asset('textures',name+'.png'),undefined,undefined,()=>console.warn('Surface unavailable:',name));
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(repeat,repeat);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(!data)tex.colorSpace=T.SRGBColorSpace;return tex;
+}
+export function surfacePack(renderer,scene){
+ const pack={};for(const name of ['asphalt','soil','sand','grass','paint-wear'])pack[name]=loadSurface(name,renderer);
+ pack.ripple=loadSurface('water-normal',renderer,{data:true,repeat:1});pack.height=loadSurface('asphalt-height',renderer,{data:true});pack.fabric=loadSurface('fabric-height',renderer,{data:true,repeat:3});
+ // Separate from sky colour: a soft reflection source for painted and metallic parts.
+ pack.environment=new T.TextureLoader().load(asset('textures','studio-reflection.png'),t=>{scene.environment=t;},undefined,()=>console.warn('Reflection texture unavailable'));
+ pack.environment.mapping=T.EquirectangularReflectionMapping;pack.environment.colorSpace=T.SRGBColorSpace;return pack;
+}
+export function surface(mat,map,bump=null,strength=.025){mat.map=map;if(bump){mat.bumpMap=bump;mat.bumpScale=strength;}mat.needsUpdate=true;return mat;}
+// Merge only static pieces within one coordinate space. Animated joints remain separate.
+function sculpt(parent,hero=true){const batches=new Map();
+ function add(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.updateMatrix();g.applyMatrix4(o.matrix);if(!g.index)g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));if(!batches.has(m))batches.set(m,[]);batches.get(m).push(g);}
+ function ell(m,x,y,z,a,b=a,c=a,rz=0){add(new T.SphereGeometry(1,hero?28:18,hero?18:12),m,x,y,z,a,b,c,0,0,rz);}
+ function bar(m,a,b,r){const start=new T.Vector3(...a),end=new T.Vector3(...b),d=end.clone().sub(start);const g=new T.CylinderGeometry(r,r,d.length(),10);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));const mid=start.add(end).multiplyScalar(.5);add(g,m,mid.x,mid.y,mid.z);}
+ function tube(m,points,r=.012){const c=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));add(new T.TubeGeometry(c,Math.max(8,points.length*4),r,6,false),m);}
+ function plate(m,points,z,depth=.035,bevel=.012){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();add(new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,steps:1,curveSegments:8}),m,0,0,z);}
+ function ring(m,x,y,z,r,th=.015,rx=0,ry=0){add(new T.TorusGeometry(r,th,8,32),m,x,y,z,1,1,1,rx,ry);}
+ function finish(){for(const [mat,gs] of batches){const g=mergeGeometries(gs,false);if(!g){for(const item of gs){const mesh=new T.Mesh(item,mat);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);}continue;}gs.forEach(x=>x.dispose());const o=new T.Mesh(g,mat);o.castShadow=true;o.receiveShadow=true;parent.add(o);}}
+ return {add,ell,bar,tube,plate,ring,finish};
+}
+// Model details are native geometry, visible both in the race and in the wardrobe.
+export function costumeDetail(f,parent,makeMat,hero=true){
+ const S=sculpt(parent,hero),{ell,bar,tube,plate,ring}=S;const id=f.id;
+ const main=makeMat(f.color,id==='iron'||id==='tiga'?.55:.05),accent=makeMat(f.accent,.18),dark=makeMat(0x202734,.15),gold=makeMat(0xd9a941,.58),face=makeMat(0xe9b58d),white=makeMat(0xf8f7ee),light=makeMat(0xc2f7ff,.1,0x52cfff),red=makeMat(0xc32e3d,.15);
+ const Y=2.02;const human=['moon','wukong'].includes(id),tubby=['tinky','dipsy','lala','po'].includes(id);
+ if(id==='classic'){
+  ell(main,0,Y,.04,.27,.305,.29);plate(dark,[[-.226,2.10],[-.185,2.16],[.185,2.16],[.226,2.10],[.18,1.97],[-.18,1.97]],-.248,.07,.018);
+  const visor=makeMat(0x537b98,.45);visor.roughness=.14;plate(visor,[[-.20,2.10],[-.16,2.13],[.16,2.13],[.20,2.10],[.16,2.00],[-.16,2.00]],-.275,.023,.012);
+  tube(accent,[[0,2.32,.08],[0,2.30,-.08],[0,2.23,-.19]],.024);for(const s of [-1,1]){ell(dark,s*.258,2.045,.025,.025,.08,.08);ell(accent,s*.277,2.045,.025,.014,.042,.042);bar(dark,[s*.055,1.91,-.25],[s*.12,1.925,-.25],.009);}
+ }else if(id==='iron'){
+  ell(main,0,Y,.04,.28,.32,.29);plate(gold,[[-.18,2.26],[.18,2.26],[.23,2.11],[.18,1.89],[.095,1.78],[-.095,1.78],[-.18,1.89],[-.23,2.11]],-.259,.075,.018);
+  for(const s of [-1,1]){plate(dark,[[s*.035,2.12],[s*.186,2.145],[s*.17,2.085],[s*.045,2.08]],-.286,.015,.006);plate(light,[[s*.055,2.112],[s*.167,2.128],[s*.157,2.10],[s*.055,2.092]],-.300,.008,.004);tube(dark,[[s*.2,2.24,-.245],[s*.22,2.12,-.257],[s*.18,1.91,-.26]],.009);ell(gold,s*.267,2.04,.025,.022,.089,.078);}
+  bar(dark,[-.09,1.905,-.28],[.09,1.905,-.28],.013);ell(light,0,1.53,-.025,.085,.085,.025);ring(gold,0,1.53,-.045,.095,.013);
+ }else if(id==='tiga'){
+  ell(main,0,Y,.035,.265,.32,.275);plate(main,[[-.025,2.12],[-.045,2.30],[0,2.45],[.045,2.30],[.025,2.12]],-.045,.16,.013);
+  for(const s of [-1,1]){ell(dark,s*.112,2.055,-.199,.12,.083,.087,s*.20);ell(light,s*.113,2.055,-.246,.102,.060,.046,s*.20);ell(accent,s*.255,2.035,.02,.022,.07,.09);tube(red,[[s*.28,1.73,.32],[s*.21,1.57,.49],[s*.09,1.31,.48]],.051);}
+  tube(dark,[[-.08,1.94,-.246],[0,1.91,-.263],[.08,1.94,-.246]],.010);ell(light,0,1.58,-.025,.085,.10,.035);ring(gold,0,1.58,-.047,.095,.014);
+ }else if(id==='spider'){
+  ell(main,0,Y,.03,.273,.31,.285);for(const s of [-1,1]){const eye=[[s*.037,2.045],[s*.077,2.16],[s*.218,2.225],[s*.197,2.04],[s*.13,1.993]];plate(dark,eye,-.256,.045,.015);plate(white,[[s*.057,2.05],[s*.092,2.15],[s*.197,2.20],[s*.175,2.055],[s*.13,2.019]],-.278,.020,.006);}
+  // Web contours sampled on the actual ellipsoid, not floating straight spokes.
+  const at=(a,p)=>[.278*Math.sin(p)*Math.cos(a),Y+.316*Math.cos(p),.03+.29*Math.sin(p)*Math.sin(a)];
+  for(let i=0;i<8;i++){let a=i*Math.PI/4;tube(dark,Array.from({length:8},(_,j)=>at(a,.14+j*.4)),.005);}
+  for(let p of [.6,1.1,1.6,2.1,2.6])tube(dark,Array.from({length:25},(_,j)=>at(j*Math.PI/12,p)),.005);
+  ell(dark,0,1.54,.55,.045,.10,.018);for(let s of [-1,1])for(let i=0;i<4;i++)bar(dark,[s*.02,1.48+i*.038,.55],[s*.17,1.42+i*.08,.49],.012);
+ }else if(id==='panda'){
+  ell(main,0,1.51,.27,.365,.44,.30);ell(main,0,Y,.04,.32,.315,.30);for(let s of [-1,1]){ell(accent,s*.237,2.265,.045,.12,.13,.105);ell(dark,s*.126,2.05,-.22,.105,.122,.072,s*.35);ell(white,s*.123,2.065,-.278,.039,.044,.021);ell(dark,s*.118,2.066,-.296,.022,.027,.014);ell(white,s*.112,2.08,-.306,.007);}
+  ell(main,0,1.955,-.242,.12,.085,.068);ell(dark,0,1.99,-.302,.058,.037,.025);tube(dark,[[-.055,1.947,-.289],[0,1.928,-.305],[.055,1.947,-.289]],.008);
+ }else if(human||tubby){
+  ell(human?gold:main,0,Y,.045,tubby?.31:.27,tubby?.325:.295,.29);ell(face,0,Y-.005,-.199,.215,.224,.105);
+  for(let s of [-1,1]){ell(white,s*.082,2.06,-.292,.051,.042,.018);ell(id==='moon'?accent:dark,s*.082,2.06,-.307,.026,.034,.013);ell(dark,s*.082,2.06,-.317,.012,.022,.008);ell(white,s*.074,2.075,-.326,.008);tube(dark,[[s*.035,2.119,-.30],[s*.083,2.131,-.298],[s*.126,2.121,-.28]],.009);ell(face,s*.143,1.999,-.269,.043,.022,.012);}
+  ell(face,0,2.008,-.302,.032,.039,.035);tube(makeMat(0xa85d54),[[-.051,1.963,-.286],[0,1.95,-.307],[.051,1.963,-.286]],.009);
+  if(id==='moon'){for(let s of [-1,1]){ell(gold,s*.24,2.24,.045,.135,.135,.13);tube(gold,[[s*.26,2.2,.10],[s*.34,1.86,.26],[s*.40,1.42,.58]],.069);ell(red,s*.235,2.22,-.062,.035,.039,.025);ell(gold,s*.232,2.01,.02,.06,.13,.085);}for(let i=0;i<7;i++)ell(gold,(i-3)*.052,2.207,-.207,.058,.09,.075,(i-3)*-.12);plate(gold,[[-.13,2.17],[0,2.125],[.13,2.17],[.11,2.19],[0,2.15],[-.11,2.19]],-.302,.012,.005);ell(red,0,2.155,-.325,.023,.027,.012);for(let s of [-1,1])ell(red,s*.12,1.54,.51,.15,.09,.065,s*.32);ell(gold,0,1.54,.57,.06);S.add(new T.CylinderGeometry(.25,.40,.24,24),accent,0,1.23,.30,1,1,1,-.24);for(let i=0;i<8;i++){let a=i*Math.PI/4;bar(white,[Math.cos(a)*.26,1.35,.30+Math.sin(a)*.26],[Math.cos(a)*.39,1.12,.30+Math.sin(a)*.39],.012);}}
+  else if(id==='wukong'){ring(gold,0,2.15,.03,.26,.027,Math.PI/2);for(let s of [-1,1]){ell(face,s*.26,2.04,.025,.075,.11,.077);tube(gold,[[s*.18,2.22,-.18],[s*.09,2.19,-.272],[s*.03,2.24,-.26]],.026);tube(red,[[s*.25,1.7,.35],[s*.15,1.4,.48]],.058);}ell(red,0,1.35,.52,.16,.07,.055);}
+  else{ell(main,0,1.51,.27,.36,.43,.29);for(let s of [-1,1]){ell(main,s*.29,2.03,.04,.10,.145,.10);ell(accent,s*.32,2.035,.04,.065,.09,.065);}const y=2.34;if(id==='tinky')tube(main,[[0,y,0],[-.15,y+.24,0],[.15,y+.24,0],[0,y,0]],.04);else if(id==='po'){bar(main,[0,y,0],[0,y+.12,0],.045);ring(main,0,y+.22,0,.104,.042);}else if(id==='lala')tube(main,[[0,y,0],[-.08,y+.13,0],[.09,y+.25,0],[.02,y+.38,0]],.043);else{bar(main,[0,y,0],[0,y+.35,0],.052);ell(main,0,y+.35,0,.052);}
+   plate(dark,[[-.18,1.63],[.18,1.63],[.18,1.37],[-.18,1.37]],-.065,.025,.022);plate(accent,[[-.14,1.59],[.14,1.59],[.14,1.41],[-.14,1.41]],-.081,.012,.015);plate(dark,[[-.18,1.63],[.18,1.63],[.18,1.37],[-.18,1.37]],.53,.025,.022);plate(accent,[[-.14,1.59],[.14,1.59],[.14,1.41],[-.14,1.41]],.557,.012,.015);}
+ }
+ // Visible from the rear camera: shoulder pads, spine panel and contrasting seams.
+ for(let s of [-1,1]){ell(accent,s*.255,1.69,.25,.118,.135,.13);tube(dark,[[s*.26,1.66,.40],[s*.20,1.49,.50],[s*.14,1.27,.45]],.014);}
+ if(!tubby&&id!=='panda'&&id!=='spider'){plate(accent,[[-.16,1.63],[.16,1.63],[.13,1.4],[0,1.34],[-.13,1.4]],.47,.025,.012);plate(dark,[[-.05,1.60],[.05,1.60],[.04,1.41],[-.04,1.41]],.51,.013,.008);}
+ S.finish();
+}
+export function bikeDetail(body,wheels,paint,mats,hero=true){
+ const s=sculpt(body,hero);const {ell,bar,plate}=s;for(let side of [-1,1]){ell(paint,side*.23,.91,-.29,.145,.24,.43);ell(mats.black,side*.28,.81,.15,.095,.17,.33);for(let i=0;i<4;i++)bar(mats.metal,[side*.37,.75+i*.042,-.29],[side*.37,.75+i*.042,.02],.012);bar(mats.metal,[side*.32,.69,.68],[side*.32,.86,.35],.032);ell(mats.red,side*.12,.98,1.075,.105,.037,.024);}
+ ell(mats.glass,0,1.17,-.87,.27,.20,.09);ell(mats.black,0,1.10,.49,.23,.075,.32);s.finish();
+ for(const w of wheels){const r=sculpt(w,hero);for(const side of [-1,1]){r.ring(mats.metal,side*.092,0,0,.238,.012,0,Math.PI/2);for(let i=0;i<6;i++){let a=i*Math.PI/3;r.bar(mats.black,[side*.103,0,0],[side*.103,Math.cos(a)*.223,Math.sin(a)*.223],.018);}}r.finish();}
+}
+export function makeEffects(audio,master){const buffers=new Map(),names=['shift','pickup','impact'];for(const name of names){fetch(asset('audio',name+'.wav')).then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()}).then(b=>audio.decodeAudioData(b)).then(b=>buffers.set(name,b)).catch(()=>{});}
+ return (name,volume=.3)=>{const buffer=buffers.get(name);if(!buffer||audio.state!=='running')return false;const src=audio.createBufferSource(),g=audio.createGain();src.buffer=buffer;g.gain.value=volume;src.connect(g).connect(master);src.start();src.onended=()=>{src.disconnect();g.disconnect();};return true;};
+}
+export function createSky(scene){
+ const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{horizon:{value:new T.Color(0x9faec4)},night:{value:0},clouds:{value:.2},clock:{value:0},sunHeight:{value:.3},celestial:{value:1}},vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+ varying vec3 dir; uniform vec3 horizon;uniform float night,clouds,clock,sunHeight,celestial;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ void main(){vec3 d=normalize(dir);float h=smoothstep(0.,.88,max(0.,d.y));vec3 top=horizon*vec3(.48,.70,1.02);vec3 col=mix(horizon,top,h);float band=exp(-abs(d.y)*8.);col+=horizon*.09*band;
+ vec3 sunDir=normalize(vec3(-.52,sunHeight,-.75));float a=max(0.,dot(d,sunDir));col+=vec3(1.,.65,.29)*pow(a,44.)*.24*(1.-night)*(1.-clouds)*celestial;col+=vec3(1.,.84,.55)*smoothstep(.9993,.9998,a)*(1.-night)*(1.-clouds)*celestial;
+ vec3 moonDir=normalize(vec3(.55,.48,-.65));col+=vec3(.75,.85,1.)*smoothstep(.9989,.9993,dot(d,moonDir))*night*(1.-clouds)*celestial;
+ vec2 uv=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)));vec2 cell=floor(uv*95.);float star=step(.986,hash(cell))*(1.-smoothstep(.04,.25,length(fract(uv*95.)-.5)));col+=vec3(.7,.83,1.)*star*night*smoothstep(.03,.25,d.y)*(1.-clouds)*celestial;
+ float wave=sin(uv.x*9.+clock*.12+sin(uv.y*17.))+sin(uv.x*17.-clock*.08+uv.y*12.)*.5+sin(uv.y*29.+uv.x*4.)*.4;float c=smoothstep(.38,1.1,wave)*smoothstep(.02,.15,d.y)*(1.-smoothstep(.45,.86,d.y))*clouds;col=mix(col,mix(vec3(.8,.85,.9),vec3(.15,.19,.27),night),c*.55);
+ gl_FragColor=vec4(col,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`});
+ const sky=new T.Mesh(new T.SphereGeometry(1000,24,14),mat);sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);return (camera,visual,clock=0)=>{sky.position.copy(camera.position);if(scene.background?.isColor)mat.uniforms.horizon.value.copy(scene.background);if(visual){mat.uniforms.night.value=visual.night;mat.uniforms.clouds.value=visual.cloud;mat.uniforms.clock.value=clock;mat.uniforms.sunHeight.value=visual.sunHeight;mat.uniforms.celestial.value=visual.celestial;}};
+}
