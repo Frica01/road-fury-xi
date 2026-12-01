@@ -76,3 +76,7 @@ body.mobile.playing #nitroBtn{grid-column:2;grid-row:1}body.mobile.playing #jump
 body.mobile.playing #touch .actionPad #rescueBtn{width:var(--rescue-size);height:var(--rescue-size);min-width:0;min-height:0;right:calc((var(--pad-size) - var(--rescue-size))/2);bottom:calc(100% + 8px);padding:0;border-radius:50%;aspect-ratio:1;white-space:pre-line;font:700 12px/1.05 system-ui;color:#ffebc1;background:#876125d9;border:1px solid #ffce7488;box-shadow:0 2px 8px #0005}
 body.mobile.playing #touch .actionPad #rescueBtn:disabled{background:#23334299;border-color:#8d9baa66;color:#c0cbd4;opacity:.55;box-shadow:none}
 @media (orientation:landscape) and (max-height:460px), (orientation:portrait) and (max-width:460px){body.mobile.playing #right{margin-right:calc(clamp(48px,calc(var(--game-h)*.17),82px) + 40px);margin-top:38px}}
+
+/* RC3 install help and offline preparation. */
+#overlay #pwaOpen{width:100%;margin:8px 0 0;padding:8px 6px;border-radius:8px;background:#142234;color:#cfdeec;border:1px solid var(--line);font-size:11px;text-align:left}
+#pwaDialog p{font-size:13px;line-height:1.5;color:#c7d5e2}#pwaDialog>button{margin:6px 5px 6px 0;padding:9px 12px;border-radius:7px;font-size:13px}#pwaDialog button[hidden]{display:none!important}#pwaDialog .pwa-note{font-size:11px;color:var(--muted)}

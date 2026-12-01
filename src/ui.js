@@ -45,5 +45,5 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  }
  function syncChips(){for(const [select,group] of chips)for(const btn of group.children){btn.disabled=select.disabled;btn.setAttribute('aria-pressed',String(btn.dataset.value===select.value));}}
  const oldMode=syncModeDescription;syncModeDescription=function(){oldMode();syncChips();};$('raceType').addEventListener('change',syncChips);syncChips();
- document.querySelector('.version').innerHTML='V12.0-RC2 <span>RIDECRAFT</span>';
+ document.querySelector('.version').innerHTML='V12.0-RC3 <span>RIDECRAFT</span>';
 })();
