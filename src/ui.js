@@ -14,3 +14,36 @@ document.getElementById('wardrobeClose').addEventListener('click',()=>{if(!windo
 const sessionDescriptions={item:'随机道具、格斗与障碍 · 21人竞速',classic:'保留格斗与随机灾难 · 仅氮气和金币道具',pure:'21人纯竞速 · 无攻击、道具及随机灾难，保留交通与固定地形',time:'单人6公里 · 无交通和随机灾难，独立最佳成绩',free:'单人自由驾驶 · 不计排名及奖励，6公里后可继续沿程序化公路行驶'};
 function syncModeDescription(){const mode=document.getElementById('raceType').value;document.getElementById('modeDescription').textContent=sessionDescriptions[mode];document.getElementById('weaponChoice').disabled=['pure','time','free'].includes(mode);document.getElementById('ghostToggle').disabled=mode==='free';document.getElementById('difficulty').disabled=['time','free'].includes(mode);const rifts=document.getElementById('randomRifts');if(rifts)rifts.disabled=['pure','time','free'].includes(mode);}
 document.getElementById('raceType').addEventListener('change',syncModeDescription);syncModeDescription();
+
+// RC2: organise the existing controls; never clone or replace their values/listeners.
+(()=>{
+ const $=id=>document.getElementById(id),make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
+ const groups=[['real','现实世界',['road','india','tibet','desert']],['fantasy','奇幻世界',['jungle','heaven','lava','candy']],['future','异次元世界',['rift','cyber','alien','ocean']]];
+ const cards=[...$('scenePicker').querySelectorAll('[data-scene]')],tabs=make('div','world-tabs');tabs.setAttribute('aria-label','世界分类');$('scenePicker').before(tabs);
+ const last={};let category='';
+ function showGroup(id){category=id;const group=groups.find(g=>g[0]===id);if(!group)return;for(const card of cards)card.hidden=!group[2].includes(card.dataset.scene);for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===id));}
+ for(const [id,name,maps] of groups){const tab=make('button','world-tab',name);tab.type='button';tab.dataset.category=id;tab.onclick=()=>{if(category===id)return;showGroup(id);const selected=cards.find(c=>c.dataset.scene===(last[id]||maps[0]));selected?.click();};tabs.append(tab);}
+ const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);const g=groups.find(g=>g[2].includes(id));if(g){last[g[0]]=id;showGroup(g[0]);}};
+ const selected=cards.find(c=>c.getAttribute('aria-pressed')==='true');syncSceneCard(selected?.dataset.scene||'rift');
+ const heading=$('scenePicker').parentElement.querySelector('.section-heading>span');if(heading)heading.textContent='3 个世界 · 12 张地图';
+ const settings=$('settings'),advanced=make('dialog','rc2-settings');advanced.id='advancedSettings';advanced.setAttribute('aria-labelledby','advancedTitle');
+ const head=make('header','rc2-dialog-head'),title=make('h2','','高级设置'),close=make('button','','完成');title.id='advancedTitle';close.type='button';close.onclick=()=>advanced.close();head.append(title,close);advanced.append(head);
+ const fields=make('div','rc2-fields');fields.id='advancedFields';advanced.append(fields);document.body.append(advanced);
+ for(const id of ['quality','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle'])fields.append($(id).closest('label'));
+ fields.append($('controlModeInfo'));const help=settings.querySelector('.control-hint');if(help)fields.append(help);
+ advanced.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
+ const advancedOpen=make('button','rc2-open','⚙ 高级设置 · 画质 / 天气 / 操作 ›');advancedOpen.type='button';advancedOpen.id='advancedOpen';advancedOpen.onclick=()=>{if(!advanced.open)advanced.showModal();};settings.after(advancedOpen);
+ const garage=make('section','rc2-garage'),garageTitle=make('h3','','车辆与装备'),garageFields=make('div','rc2-fields');garageFields.id='garageFields';garage.append(garageTitle,garageFields,$('upgrade'));
+ for(const id of ['weaponChoice','paintChoice','rimChoice','flameChoice'])garageFields.append($(id).closest('label'));
+ $('wardrobe').querySelector('.wardrobe-header h2').textContent='骑手车库';$('wardrobe').append(garage);
+ const riderHeading=document.querySelector('.rider-heading h2');if(riderHeading)riderHeading.textContent='车库';
+ const management=make('details','rc2-management'),summary=make('summary','','游戏管理 · 成就 / 存档 / 记录');management.append(summary);$('menuTools').before(management);management.append($('menuTools'));
+ // Keep native selects as the single source of truth, including persisted settings.
+ const chips=[];for(const [id,names] of [['raceType',['道具','经典','竞速','计时','自由']],['difficulty',['普通','困难','疯狂']]]){
+  const select=$(id),label=select.closest('label'),group=make('div','rc2-choice'),caption=make('span','rc2-choice-label',id==='raceType'?'比赛模式':'难度');group.setAttribute('role','group');group.setAttribute('aria-label',caption.textContent);label.before(caption,group);label.hidden=true;
+  [...select.options].forEach((option,i)=>{const btn=make('button','rc2-chip',names[i]);btn.type='button';btn.dataset.value=option.value;btn.onclick=()=>{if(select.disabled)return;select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));syncChips();};group.append(btn);});chips.push([select,group]);select.addEventListener('change',syncChips);
+ }
+ function syncChips(){for(const [select,group] of chips)for(const btn of group.children){btn.disabled=select.disabled;btn.setAttribute('aria-pressed',String(btn.dataset.value===select.value));}}
+ const oldMode=syncModeDescription;syncModeDescription=function(){oldMode();syncChips();};$('raceType').addEventListener('change',syncChips);syncChips();
+ document.querySelector('.version').innerHTML='V12.0-RC2 <span>RIDECRAFT</span>';
+})();
