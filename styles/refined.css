@@ -24,3 +24,30 @@ body:not(.playing) #hud{visibility:hidden}body:not(.playing) #boostLabel{visibil
 #riderInstruments{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:clamp(116px,18vw,192px);background:linear-gradient(145deg,#101a24e8,#20374aec);border:2px solid #657a89;border-radius:18px 18px 11px 11px;padding:8px 12px;text-align:center;pointer-events:none;z-index:5;box-shadow:0 4px 14px #0007;color:#b5efff;font:12px system-ui;}#riderInstruments[hidden]{display:none}.instrument-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.instrument-top b{font-size:16px;color:#ffd278}.instrument-top strong{font:800 clamp(20px,4vw,34px)/1 monospace}.instrument-top small{font-size:9px}.instrument-rpm{height:5px;background:#10232e;border-radius:3px;overflow:hidden;margin:6px 0 3px}.instrument-rpm i{display:block;height:100%;background:linear-gradient(90deg,#4dc8a4,#e8c36c,#ef655a)}.replay-options{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#clipStatus{font-size:12px;color:#bcd0e3;margin:6px 0}#clip3D:empty{display:none}
 .quality-dialog{max-width:min(440px,90vw);max-height:85vh;overflow:auto;background:#172438;color:#eef5ff;border:1px solid #57718a;border-radius:14px;padding:20px}.quality-dialog p{line-height:1.5}.quality-dialog button,.quality-dialog input{margin:6px 0;max-width:100%}.save-import{display:block;margin-top:10px}.quality-dialog::backdrop{background:#08121bc9}#engineRecovery{font-size:12px;color:#ffd49a}#engineRecovery[hidden]{display:none}
 .control-hint{font-size:10px;color:#aec3d5;line-height:1.4;margin:0 0 6px;grid-column:1/-1}
+
+/* Compact, low-opacity mobile race HUD. Desktop remains unchanged. */
+body.mobile.playing #right{
+  display:grid;grid-template-columns:minmax(0,1fr) 42px;
+  grid-auto-flow:row dense;align-items:center;column-gap:5px;row-gap:1px;
+  width:clamp(154px,calc(var(--game-w)*.23),184px);max-width:45%;
+  padding:3px 5px;background:rgba(11,23,44,.18);border:1px solid rgba(255,255,255,.08);
+  border-radius:6px;box-shadow:none;font-size:10px;line-height:1.15;text-shadow:0 1px 3px #000,0 0 2px #000;
+}
+body.mobile.playing #right > *{grid-column:1/-1;min-width:0;margin:0!important;overflow-wrap:anywhere}
+body.mobile.playing #right > :empty:not(canvas){display:none}
+body.mobile.playing #right #rank{grid-column:1;grid-row:1;font-size:14px;line-height:1.1;white-space:nowrap}
+body.mobile.playing #right #dist{grid-column:1;grid-row:2;font-size:10px;white-space:nowrap}
+body.mobile.playing #right #realm{grid-column:1;grid-row:3}
+body.mobile.playing #right #map{grid-column:2;grid-row:1/4;width:42px;height:42px;align-self:start;background:rgba(16,24,32,.20);border-color:rgba(255,255,255,.14);border-radius:5px}
+body.mobile.playing #right #sessionClock{grid-column:1/-1;order:0}
+body.mobile.playing #right #wanted{grid-column:1;order:1;font-size:9px}
+body.mobile.playing #right #kills{grid-column:2;order:1;font-size:9px;white-space:nowrap}
+body.mobile.playing #right #routeHUD{order:2;font-size:10px!important}
+body.mobile.playing #right #gradeHUD{order:3;font-size:10px!important}
+body.mobile.playing #right #weatherHUD{order:4;font-size:9px!important}
+body.mobile.playing #right #pursuit{order:5;font-size:10px;color:#ffcf9c}
+body.mobile.playing #right #ghostHUD{order:6;font-size:9px!important;max-width:none}
+/* On short landscape screens keep the text panel away from the driving buttons. */
+@media (orientation:landscape) and (max-height:360px), (orientation:portrait) and (max-width:360px){
+  body.mobile.playing #right{margin-right:calc(clamp(48px,calc(var(--game-h)*.17),82px) + 40px);margin-top:38px}
+}
