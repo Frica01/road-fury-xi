@@ -13,10 +13,13 @@ const profiles=Object.freeze({
  duck:{kind:'quack',pulses:[[0,.22,205,145,1],[.28,.23,232,160,.92]]},
  dragon:{kind:'growl',pulses:[[0,.67,87,44,1]]},
  chair:{kind:'creak',pulses:[[0,.26,750,320,1],[.30,.21,480,850,.7]]},
- fish:{kind:'splash',pulses:[[0,.17,460,120,1],[.21,.15,350,90,.8],[.39,.12,750,170,.55]]}
+ fish:{kind:'splash',pulses:[[0,.17,460,120,1],[.21,.15,350,90,.8],[.39,.12,750,170,.55]]},
+ horse:{kind:'whinny',pulses:[[0,.15,110,60,.8],[.16,.11,125,55,.65],[.29,.39,510,180,1]]},
+ broom:{kind:'magic',pulses:[[0,.31,360,960,1],[.30,.22,1060,620,.65]]},
+ carpet:{kind:'bells',pulses:[[0,.36,660,620,.8],[.16,.32,880,820,.75],[.34,.29,1100,990,.55]]}
 });
 export const mountVoiceIds=Object.freeze(Object.keys(profiles));
-export const organicMount=id=>['duck','owl','dragon','fish'].includes(id);
+export const organicMount=id=>['duck','owl','dragon','fish','horse'].includes(id);
 export function renderMountVoice(id){
  const p=Object.hasOwn(profiles,id)?profiles[id]:profiles.sport;
  const frames=Math.ceil((Math.max(...p.pulses.map(([at,d])=>at+d))+.025)*RATE),data=new Float32Array(frames);
@@ -35,6 +38,9 @@ export function renderMountVoice(id){
      for(let h=2;h<=12;h++){const f=h*hz;const form=Math.exp(-(((f-fA)/230)**2))+.48*Math.exp(-(((f-fB)/310)**2));resonant+=Math.sin(h*phase+.12*h)*form/h;}
      x=(.12*s+.15*r+.20*q+2.8*resonant+.29*(lp-slow))*flutter;break;
     }
+    case 'whinny':x=(.46*s+.24*r+.22*q+.23*lp)*(.55+.45*Math.sin(TAU*(14+18*u)*t));break;
+    case 'magic':x=.48*Math.sin(phase+1.8*Math.sin(phase*.47))+.24*(raw-lp)+.17*r;break;
+    case 'bells':x=.64*s+.25*Math.sin(phase*2.76)+.10*Math.sin(phase*4.08)+.12*lp;break;
     case 'hoot':x=.82*s+.13*r+.10*lp;break;
     case 'growl':x=(.48*s+.30*q+.21*Math.sin(phase*.5)+.42*lp)*(.65+.35*Math.sin(TAU*19*t));break;
     case 'splash':x=.52*(raw-lp)+.30*lp+.25*Math.sin(phase+2*Math.sin(phase*.47));break;
