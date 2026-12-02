@@ -539,3 +539,31 @@ body.landscape-ui #recordsDialog{font-size:13px}
 
 /* Isolated GPU experiment uses the same top-layer landscape rules as settings. */
 #gpuLabDialog{width:min(760px,94vw);padding:12px}#gpuLabDialog p{font-size:12px;line-height:1.45;margin:8px 0}#gpuLabResult{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#101d27;padding:8px;border-radius:7px;min-height:42px}#gpuLabDialog button{min-height:40px}#gpuLabDialog .rc2-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+
+/* MOBILE POLISH: logical landscape controls, regardless of physical orientation. */
+body.landscape-ui #overlay .menu-shell{grid-template-rows:auto auto minmax(0,1fr)}
+body.landscape-ui #overlay .drive-action{display:none!important}
+body.mobile.playing #attackBtn{grid-column:2;grid-row:1}
+body.mobile.playing #nitroBtn{grid-column:2;grid-row:2}
+body.landscape-ui #wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+body.landscape-ui #wardrobe .rc2-garage{margin:0;padding:7px;min-width:0}
+body.landscape-ui #wardrobe #garageFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body.landscape-ui #wardrobe #garageFields label{min-width:0}
+body.landscape-ui #wardrobe .garage-stage{padding:6px}
+body.landscape-ui #wardrobe .garage-preview-tip{margin:4px 0;font-size:10px}
+body.landscape-ui #wardrobe .wardrobe-header,body.landscape-ui dialog .rc2-dialog-head{position:sticky;top:0;z-index:3;background:#20323b}
+body.landscape-ui #wardrobe .wardrobe-header button,body.landscape-ui dialog .rc2-dialog-head button{min-height:44px}
+body.landscape-ui dialog[open]{width:min(900px,calc(var(--game-w) - 2*max(12px,var(--safe-l),var(--safe-r))))!important;max-height:calc(var(--game-h) - 2*max(8px,var(--safe-t),var(--safe-b)))!important}
+body.landscape-ui #racePause[open]{width:min(720px,calc(var(--game-w)*.86))!important}
+.landscape-choice-trigger{display:none}
+body.landscape-ui select.landscape-choice-source{display:none!important}
+body.landscape-ui .landscape-choice-trigger{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;margin:0!important;padding:6px!important;white-space:normal;overflow-wrap:anywhere;font:600 12px/1.2 system-ui;color:#e0ecf3;background:#243845;border:1px solid #6d8799;border-radius:7px;text-align:left}
+body.landscape-ui .landscape-choice-trigger:disabled{opacity:.48}
+#landscapeChoiceOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:6px 0}
+#landscapeChoiceOptions button{min-height:44px;min-width:0;margin:0;padding:7px;font-size:13px;overflow-wrap:anywhere;background:#243845;color:#e0ecf3;border:1px solid #6d8799;border-radius:7px}
+#landscapeChoiceOptions button[aria-pressed=true]{background:#eac17c;color:#13212b;border-color:#eac17c}
+#mobileEcoPanel{display:none}
+body.landscape-ui #mobileEcoPanel:not([hidden]){display:grid;gap:4px;margin-bottom:8px}
+#mobileEcoPreset{margin:0;padding:7px;min-height:44px;font-size:13px}
+#mobileEcoNote{font-size:11px;letter-spacing:0;color:#b5c8d5}

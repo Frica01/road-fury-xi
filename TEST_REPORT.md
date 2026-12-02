@@ -155,3 +155,7 @@
 
 - p34基线2fe002d：Game CI 46835749406 regression及container completed/success，Pages成功。
 - PERFORMANCE FINAL：源代码资源趋势抽查通过（5点进入3容量、保留首点/峰值/差值、重置）；performance_n_test.mjs扩展无效值和快照隔离，release_browser_test.py扩展schema 2和资源趋势；新增实际rAF benchmark smoke/full/soak及CI报告artifact。p35缓存同步。经GitHub连接器修改，未在本地执行完整Node/Chromium、full及soak；本轮新CI待核实。真实GPU FPS、温度、长局内存、手机及生产验收仍待完成。软件渲染不设最低FPS门槛，不能宣称实际性能提升百分比。
+
+
+- p35基线668dcd0：Game CI 46836597066 regression/container及18组合软件WebGL矩阵均通过，Pages成功。仍非真机硬件性能验收。
+- p36 MOBILE POLISH：playability_ui_test.py覆盖实体/逻辑横屏、单开赛入口、攻击/氮气位置、车库双列与自定义装备选择、全部静态弹窗含GPU实验室、图形设置及节能配置；同步guest_ui_test/v13a_ui_test的选择方式与历史性能门控断言。通过GitHub连接器修改，未执行本地完整Node/Chromium、iOS Safari/PWA实机或热量测量；新CI待核实。

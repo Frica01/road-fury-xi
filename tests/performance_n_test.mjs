@@ -45,7 +45,7 @@ test('intentional 30fps and display-limited 120fps do not trigger resolution dow
  }
  const p=createFramePacer(),s=adaptiveState();for(let i=0;i<120;i++)p.step(i*1000/60,'60');for(let i=0;i<180;i++){const f=p.step(2000+i*40,'60');if(f.draw&&f.intervalMs!==null)adaptiveStep(s,f.intervalMs,f.budgetMs);}assert(s.level>=1);
 });
-test('game render cap is applied only after simulation and online tick',()=>{const i=src.indexOf("const pacing=manual?null:renderPacer.step");assert(i>src.indexOf('if(onlineRace)onlineFrame(now,plan.total)'));assert(i>src.indexOf('for(let sub=0;sub<stepPlan.count;sub++)'));assert(src.includes('if(pacing?.draw){for(const r of rivals)if(r.root.visible)updateRivalDetail'));assert(src.includes('adaptFrame(pacing.intervalMs'));});
+test('game render cap is applied only after simulation and online tick',()=>{const i=src.indexOf("const pacing=manual?null:renderPacer.step");assert(i>src.indexOf('if(onlineRace)onlineFrame(now,plan.total)'));assert(i>src.indexOf('for(let sub=0;sub<stepPlan.count;sub++)'));assert(src.includes("if(pacing?.draw&&!(roadViewport.handheld&&!running&&$('wardrobe').open)){for(const r of rivals)if(r.root.visible)updateRivalDetail"));assert(src.includes('adaptFrame(pacing.intervalMs'));});
 
 
 test('PERFORMANCE III clarity-first drops bloom and decorations before resolution; fixed retains ratio',()=>{

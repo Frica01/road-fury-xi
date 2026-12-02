@@ -22,14 +22,18 @@ with sync_playwright() as w:
         p.evaluate("Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});Object.defineProperty(document,'webkitFullscreenEnabled',{value:false,configurable:true})")
         p.add_script_tag(content=(root/'src/viewport.js').read_text())
         p.add_script_tag(content=ui)
-        assert p.locator('.drive-action #quickStart').is_visible()
+        assert p.locator('.drive-action #quickStart').is_visible()==(width>=1000)
+        assert p.locator('#start').is_visible()
         assert p.evaluate('roadViewport.rotated') == (width<height)
         if width<1000:
             assert p.evaluate('roadViewport.width>roadViewport.height')
             assert p.locator('.menu-layout').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==2
             assert p.locator('#overlay').evaluate('d=>d.scrollHeight<=d.clientHeight+2')
-            bar=p.locator('.drive-action').bounding_box()
-            assert bar['x']>=-2 and bar['y']>=-2 and bar['x']+bar['width']<=width+2 and bar['y']+bar['height']<=height+2
+            assert not p.locator('.drive-action').is_visible()
+            p.evaluate("document.body.classList.add('playing')")
+            assert p.locator('#attackBtn').evaluate('e=>getComputedStyle(e).gridRowStart')=='1'
+            assert p.locator('#nitroBtn').evaluate('e=>getComputedStyle(e).gridRowStart')=='2'
+            p.evaluate("document.body.classList.remove('playing')")
         p.locator('#guideOpen').click()
         assert p.locator('#accessGuide').is_visible() and p.locator('#guidePractice').is_disabled()
         assert p.locator('#resultEquip').get_attribute('hidden') is not None
@@ -53,6 +57,12 @@ with sync_playwright() as w:
         p.locator('#wardrobeOpen').click()
         assert p.locator('#wardrobe').is_visible()
         assert p.locator('#garageFields').is_visible() and not p.locator('#skinPicker').is_visible()
+        if width<1000:
+            assert p.locator('#wardrobe .wardrobe-layout').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==2
+            p.locator('[data-select-id="paintChoice"]').click()
+            assert p.locator('#landscapeChoice').is_visible() and p.locator('#landscapeChoice').evaluate('d=>d.offsetWidth>d.offsetHeight')
+            p.locator('#landscapeChoiceOptions button:not([disabled])').first.click()
+            assert not p.locator('#landscapeChoice').is_visible()
         p.locator('.garage-tab[data-view="rider"]').click()
         assert p.locator('#skinPicker').is_visible() and not p.locator('#garageFields').is_visible()
         assert p.locator('#skinPicker [data-outfit]:visible').count()==17
@@ -78,25 +88,35 @@ with sync_playwright() as w:
         assert '现代公路' in p.locator('#driveSummary').inner_text()
         assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="road"] .map-name').inner_text()
         # All static top-layer dialogs fit the logical viewport; settings retain one input per ID.
-        for id in ('saveDialog','wardrobe','careerDialog','achievementDialog','accessGuide','pwaDialog','onlineDialog','advancedSettings'):
+        for id in ('saveDialog','wardrobe','careerDialog','achievementDialog','accessGuide','pwaDialog','onlineDialog','gpuLabDialog','advancedSettings'):
             p.evaluate("id=>document.getElementById(id).showModal()",id)
             d=p.locator('#'+id)
             bounds=d.bounding_box()
             assert bounds['x']>=-2 and bounds['y']>=-2 and bounds['x']+bounds['width']<=width+2 and bounds['y']+bounds['height']<=height+2,(id,bounds)
             assert d.evaluate('d=>d.offsetWidth>d.offsetHeight'),id
             if id=='advancedSettings':
-                assert d.locator('#quality').is_visible() and d.locator('#frameLimit').is_visible() and not d.locator('#touchSteer').is_visible()
+                def control(name): return d.locator('[data-select-id="'+name+'"]' if width<1000 else '#'+name)
+                assert control('quality').is_visible() and control('frameLimit').is_visible() and not control('touchSteer').is_visible()
                 assert d.locator('#frameLimit option').count()==5
                 assert d.locator('#resolutionScale option').count()==6
                 assert d.locator('#renderPolicy option').count()==3
-                assert d.locator('#postAA').is_visible() and d.locator('#sharpenMode').is_visible()
-                d.locator('#frameLimit').select_option('30')
+                assert control('postAA').is_visible() and control('sharpenMode').is_visible()
+                if width<1000:
+                    control('frameLimit').click()
+                    p.locator('#landscapeChoiceOptions [data-value="30"]').click()
+                    assert d.locator('#frameLimit').input_value()=='30'
+                else: d.locator('#frameLimit').select_option('30')
                 assert d.locator('#quality').input_value()=='high'
-                d.locator('#frameLimit').select_option('auto')
+                if width<1000:
+                    control('frameLimit').click()
+                    p.locator('#landscapeChoiceOptions [data-value="auto"]').click()
+                    d.locator('#mobileEcoPreset').click()
+                    assert d.locator('#quality').input_value()=='mid' and d.locator('#frameLimit').input_value()=='30'
+                else: d.locator('#frameLimit').select_option('auto')
                 d.locator('[data-settings-category="controls"]').click()
-                assert d.locator('#touchSteer').is_visible() and not d.locator('#quality').is_visible()
+                assert control('touchSteer').is_visible() and not control('quality').is_visible()
                 d.locator('[data-settings-category="driving"]').click()
-                assert d.locator('#cameraMode').is_visible()
+                assert control('cameraMode').is_visible()
                 d.locator('[data-settings-category="graphics"]').click()
             p.evaluate("id=>document.getElementById(id).close()",id)
         p.evaluate("document.querySelector('#raceType').value='free';document.querySelector('#raceType').dispatchEvent(new Event('change'))")

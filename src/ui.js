@@ -179,3 +179,47 @@ applyTouchPreferences();
 
 // A first-visit affordance, never a forced modal. The existing game configuration remains authoritative.
 (()=>{const b=document.getElementById('guideOpen'),key='rfGuideSeen';try{if(!localStorage.getItem(key))b.classList.add('guide-new');}catch{}b.addEventListener('click',()=>{b.classList.remove('guide-new');try{if(new URLSearchParams(location.search).get('qa')!=='1')localStorage.setItem(key,'1');}catch{}});})();
+
+
+// Landscape selection: native iOS pickers are system UI and cannot be rotated by CSS.
+// Keep the original select as the single authoritative value, and proxy interaction.
+(()=>{
+ const $=id=>document.getElementById(id),dialog=document.createElement('dialog');
+ dialog.id='landscapeChoice';dialog.className='rc2-settings';dialog.setAttribute('aria-labelledby','landscapeChoiceTitle');
+ dialog.innerHTML='<header class="rc2-dialog-head"><h2 id="landscapeChoiceTitle">选择设置</h2><button type="button" id="landscapeChoiceClose">取消</button></header><div id="landscapeChoiceOptions" role="group"></div>';
+ document.body.append(dialog);let current=null,opener=null;
+ const bindings=new Map();
+ function labelOf(select){return select.getAttribute('aria-label')||select.labels?.[0]?.childNodes[0]?.textContent?.trim()||'选择设置';}
+ function sync(select,button){button.disabled=select.disabled;const text=(select.selectedOptions[0]?.textContent||'请选择')+' ▾';if(button.textContent!==text)button.textContent=text;button.setAttribute('aria-label',labelOf(select)+'：'+text);}
+ function refresh(){if(current&&(!current.isConnected||current.disabled||(current.closest('dialog')&&!current.closest('dialog').open)))close();for(const [select,button] of bindings){if(!select.isConnected){button.remove();bindings.delete(select);continue;}sync(select,button);}}
+ function close(){if(dialog.open)dialog.close();}
+ $('landscapeChoiceClose').onclick=close;
+ dialog.addEventListener('close',()=>{current=null;const b=opener;opener=null;if(b?.isConnected&&!b.disabled)b.focus({preventScroll:true});refresh();});
+ function open(select,button){
+  if(!roadViewport.handheld||select.disabled||dialog.open)return;
+  current=select;opener=button;
+  $('landscapeChoiceTitle').textContent=labelOf(select);
+  const list=$('landscapeChoiceOptions');list.replaceChildren();
+  for(const option of select.options){const item=document.createElement('button');item.type='button';item.textContent=option.textContent;item.dataset.value=option.value;item.disabled=option.disabled||!!option.closest('optgroup[disabled]');item.setAttribute('aria-pressed',String(option.selected));item.onclick=()=>{if(current!==select||select.disabled||!option.isConnected||option.disabled||option.closest('optgroup[disabled]')||item.disabled)return;const changed=select.value!==option.value;select.value=option.value;close();if(changed){select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));}refresh();};list.append(item);}
+  dialog.showModal();
+ }
+ function scan(){for(const select of document.querySelectorAll('select')){if(select.multiple||select.size>1||bindings.has(select))continue;const button=document.createElement('button');button.type='button';button.className='landscape-choice-trigger';button.dataset.selectId=select.id;button.setAttribute('aria-haspopup','dialog');button.onclick=()=>open(select,button);select.classList.add('landscape-choice-source');select.after(button);bindings.set(select,button);sync(select,button);}refresh();}
+ let queued=false;const queue=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;scan();});};
+ // Only react to controls inserted/replaced or selection availability changes.
+ const observer=new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'?r.target.matches?.('select,option,optgroup,dialog'):Array.from(r.addedNodes).concat(Array.from(r.removedNodes)).some(n=>n.nodeType===1&&(n.matches?.('select,option,optgroup')||n.querySelector?.('select')))))queue();});
+ observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled','selected','open']});
+ document.addEventListener('change',refresh,true);window.addEventListener('gamecontrolchange',refresh);
+ document.addEventListener('click',e=>{if(!roadViewport.handheld||e.target.closest?.('button,input,select,a,textarea'))return;const label=e.target.closest?.('label'),select=label?.querySelector('select.landscape-choice-source');if(select&&bindings.has(select)){e.preventDefault();open(select,bindings.get(select));}},true);
+ const oldSync=syncModeDescription;syncModeDescription=function(){oldSync();refresh();};
+ window.roadRefreshChoices=refresh;scan();
+})();
+
+// One-tap opt-in thermal preset. No device temperature API or forced preference changes.
+(()=>{
+ const $=id=>document.getElementById(id),button=document.createElement('button');button.type='button';button.id='mobileEcoPreset';button.textContent='手机节能 · 30 FPS';
+ const note=document.createElement('small');note.id='mobileEcoNote';note.textContent='减少绘制负载，适合发热或电量不足时使用；可随时恢复自选画质。';
+ const panel=document.createElement('div');panel.id='mobileEcoPanel';panel.append(button,note);$('advancedFields').before(panel);
+ const update=()=>{panel.hidden=!roadViewport.handheld||document.querySelector('[data-settings-category="graphics"]')?.getAttribute('aria-pressed')!=='true';};
+ document.querySelector('.settings-nav').addEventListener('click',update);window.addEventListener('gamecontrolchange',update);update();
+ button.onclick=()=>{for(const [id,value] of Object.entries({quality:'mid',frameLimit:'30',resolutionScale:'1',renderPolicy:'smooth',postAA:'off',sharpenMode:'off',smoothMode:true})){const e=$(id);if(e.type==='checkbox')e.checked=value;else e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));}window.roadRefreshChoices?.();note.textContent='已应用节能配置：中画质 / 30 FPS / 100% / 流畅优先。';};
+})();

@@ -37,9 +37,9 @@ def main():
         with urllib.request.urlopen(base+path,timeout=10) as resp: return resp.read()
     health=json.loads(get('/healthz')); assert health['ok'] and health['version']=='13.6-RC1' and health['protocol']==6,health
     print('PASS health version and protocol')
-    html=get('/');assert b'onlineDialog' in html and b'v136rc1p35' in html
-    assert b'v136rc1p35' in get('/sw.js')
-    assert b'WebSocket' in get('/src/online.js?v=v136rc1p35')
+    html=get('/');assert b'onlineDialog' in html and b'v136rc1p36' in html
+    assert b'v136rc1p36' in get('/sw.js')
+    assert b'WebSocket' in get('/src/online.js?v=v136rc1p36')
     if not args.source:
         assert b'./vendor/three/' in html
         assert len(get('/vendor/three/build/three.module.js'))>100000

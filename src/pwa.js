@@ -1,6 +1,6 @@
 // RC3: progressive enhancement; no forced navigation or reload.
 (()=>{
- const cacheVersion='v136rc1p35';
+ const cacheVersion='v136rc1p36';
  const ua=navigator.userAgent||'',iphone=/iPhone|iPod/i.test(ua),ios=iphone||/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1),wechat=/MicroMessenger/i.test(ua),standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
  const $=id=>document.getElementById(id),open=$('pwaOpen'),dialog=$('pwaDialog'),hint=$('pwaHint'),install=$('pwaInstall'),prepare=$('pwaPrepare'),status=$('pwaStatus'),onlineFull=$('onlineFull');
  let prompt=null,registration=null;
@@ -19,7 +19,7 @@
    hint.textContent='已在独立应用中运行。请横持手机，系统状态栏和手势区域可能仍然可见。';
   }else if(ios){
    const safari='在 Safari 点分享 → 添加到主屏幕。如有「作为网页 App 打开」选项，请开启。添加后从主屏幕图标启动并横持手机。';
-   hint.textContent=(wechat?'在微信点右上角「···」选择在浏览器打开，或复制游戏链接到 Safari。':iphone?'iPhone 的普通网页标签无法由游戏隐藏浏览器栏。':'')+safari;
+   hint.textContent=(wechat?'在微信点右上角「···」选择在浏览器打开，或复制游戏链接到 Safari。':iphone?'iPhone 普通网页不能保证系统全屏；推荐通过主屏幕网页 App 启动。':'')+safari;
   }else{
    hint.textContent='浏览器支持安装时，可点击下方安装按钮，也可从浏览器菜单添加到主屏幕。';
   }

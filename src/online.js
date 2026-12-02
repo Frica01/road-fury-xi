@@ -34,9 +34,9 @@
  function render(){
   const mine=room?.players.find(p=>p.id===self),host=room?.host===self,lobby=room?.phase==='lobby';
   $('onlineEntry').hidden=!!room;$('onlineLobby').hidden=!room;
-  if(!room){signature='';lockEscape();return;}
+  if(!room){signature='';lockEscape();window.roadRefreshChoices?.();return;}
   const key=JSON.stringify([room.code,room.host,room.map,room.laps,room.target,room.mode,room.phase,room.reason,room.players.map(p=>[p.id,p.name,p.ready,p.finishMs]),room.phase==='results'?room.bots:undefined]);if(key===signature)return;signature=key;
-  $('onlineRoomCode').textContent=room.code;map.value=room.map;laps.value=String(room.laps);target.value=String(room.target??0);mode.value=room.mode||'pure';lockEscape(!host||!lobby);list.replaceChildren();
+  $('onlineRoomCode').textContent=room.code;map.value=room.map;laps.value=String(room.laps);target.value=String(room.target??0);mode.value=room.mode||'pure';lockEscape(!host||!lobby);window.roadRefreshChoices?.();list.replaceChildren();
   for(const p of (room.phase==='results'&&room.mode!=='escape'?[...room.players,...(room.bots||[])].sort((a,b)=>(a.finishMs??Infinity)-(b.finishMs??Infinity)||(b.state?.d||0)-(a.state?.d||0)):room.players)){const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small');label.textContent=p.name+(p.id===self?'（我）':'')+(p.id===room.host?' · 房主':'');state.textContent=p.finishMs!==null?(p.finishMs/1000).toFixed(2)+'s':lobby?(p.ready?'已准备':'未准备'):room.phase==='results'?'未完赛':'比赛中';li.append(label,state);list.append(li);}
   $('onlineReady').hidden=!lobby;$('onlineReady').textContent=mine?.ready?'取消准备':'准备';$('onlineStart').hidden=!lobby||!host;$('onlineStart').disabled=room.players.length<2||!room.players.every(p=>p.ready);
   $('onlineRematch').hidden=!host||!['results','aborted'].includes(room.phase);$('onlineCopy').hidden=!lobby;
