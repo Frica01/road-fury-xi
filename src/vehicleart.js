@@ -52,7 +52,7 @@ export function mountSpiritAudit(spirit){
 // Independent original meshes: no old motorcycle body is embedded here.
 // Only paint is borrowed. The caller owns/disposes every created geometry and material.
 export function makeCreativeMount(id,paint){
- const root=new T.Group(),materials=[],wings=[],engines=[],tails=[],legs=[],rollers=[];root.name='mountIdleRoot:'+id;
+ const root=new T.Group(),materials=[],wings=[],engines=[],tails=[],legs=[],rollers=[];let snack=null;root.name='mountIdleRoot:'+id;
  const mat=(color,metalness=0,emissive=0,roughness=.46)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
  const metal=mat(0x455464,.62,0,.30),dark=mat(0x202d37,.15,0,.72),glow=mat(0x67e6df,.2,0x36b8d6,.32),gold=mat(0xdab46a,.55,0,.32),cream=mat(0xf1ddba,0,0,.81),brown=mat(0x987047,0,0,.82),white=mat(0xfff7df,0,0,.28),black=mat(0x29252b,0,0,.22);
  function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
@@ -226,6 +226,7 @@ export function makeCreativeMount(id,paint){
   const pedal=new T.Group();pedal.position.set(0,.73,.08);root.add(pedal);rollers.push(pedal);for(const s of [-1,1]){rod(pedal,metal,[s*.15,0,0],[s*.15,.16*s,0],.025);box(pedal,dark,s*.24,.16*s,0,.20,.055,.12);}
   const basket=box(root,brown,0,.91,1.05,.69,.42,.58);const bunch=new T.Group();bunch.position.set(0,1.12,1.04);root.add(bunch);tails.push(bunch);
   for(let i=0;i<6;i++){const s=i%2?1:-1,x=(i%3-1)*.17,z=(i<3?-.13:.13);ell(bunch,yellow,x,.14,z,.10,.12,.28).rotation.y=s*.40;ell(bunch,cream,x,.18,z+.12,.06,.05,.13);ell(bunch,green,x,.16,z-.21,.035,.04,.055);}
+  snack=new T.Group();snack.name='mountBananaSnack';snack.visible=false;root.add(snack);ell(snack,yellow,0,0,.06,.055,.07,.14).rotation.x=-.3;ell(snack,cream,0,.035,-.05,.039,.05,.07);for(const s of [-1,1])ell(snack,yellow,s*.04,-.055,.12,.025,.07,.07).rotation.z=s*.7;
   box(root,pink,0,1.03,1.36,.35,.17,.035);engines.push(ell(root,glow,0,.51,1.32,.10,.08,.07));
  }else if(id==='eagle'){
   const chest=mat(0xb57642,0,0,.58),wingMat=mat(0x805332,0,0,.66),ivory=mat(0xfff1d4,0,0,.48),beakMat=mat(0xffbd36,0,0,.35);
@@ -302,7 +303,7 @@ export function makeCreativeMount(id,paint){
  // Record authored engine dimensions so each unique nozzle pulses without distortion.
  engines.forEach((o,i)=>{o.userData.restZ=o.scale.z;o.name='mountIdleEngine'+i;});
  const spirit=makeMountSpirit(id,root,materials);
- return {root,materials,wings,engines,tails,legs,rollers,spirit,time:0,voiceAt:-Infinity};
+ return {root,materials,wings,engines,tails,legs,rollers,snack,spirit,time:0,voiceAt:-Infinity};
 }
 
 

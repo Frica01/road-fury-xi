@@ -5,7 +5,7 @@ import fs from 'node:fs';
 assert.deepEqual([...mountVoiceIds].sort(),mountProfiles.map(p=>p.id).sort());
 const fingerprints=new Set();let bytes=0;
 for(const id of mountVoiceIds){const a=renderMountVoice(id),b=renderMountVoice(id);assert.deepEqual(a.data,b.data);assert.equal(a.rate,24000);assert(a.data.length<=24000);let peak=0,sum=0;for(const v of a.data){assert(Number.isFinite(v));peak=Math.max(peak,Math.abs(v));sum+=v*v;}assert(peak>.7&&peak<.8&&sum/a.data.length>.002);fingerprints.add(JSON.stringify([...a.data.slice(100,130)]));bytes+=a.data.byteLength;}
-assert.equal(fingerprints.size,15);
+assert.equal(fingerprints.size,20);
 const frame={race:true,ready:true,enabled:true,contacts:0,speed:50,boost:false,down:false,finished:false};
 let s=mountVoiceState();const step=(now,o={})=>mountVoiceEvent(s,{...frame,...o},now);
 assert.equal(step(0),'start');assert.equal(step(.1,{boost:true}),null);assert.equal(step(2,{boost:false}),null);assert.equal(step(3,{boost:true}),'boost');assert.equal(step(3.1,{boost:true}),null);assert.equal(step(5,{contacts:1}),'impact');assert.equal(step(5.8,{contacts:2,down:true}),'crash');assert.equal(step(6,{contacts:2,down:true}),null);
@@ -20,4 +20,4 @@ assert(player.greet('duck'));assert(!player.greet('owl'));player.stop();assert.e
 for(const id of mountVoiceIds){audio.currentTime+=3;assert(player.greet(id));player.stop();assert(player.audit().cached<=4);}
 audio.currentTime+=3;player.reset();player.update('duck',frame);assert(player.audit().playing);player.update('duck',{...frame,danger:true});assert(!player.audit().playing);assert.equal(active,0);
 const game=fs.readFileSync('src/game.js','utf8');assert(game.includes('mountVoice=createMountVoice(audio,engineBus)'));assert(game.includes('mountVoice?.reset();resetDanger()'));assert(game.includes('mountVoice?.greet(player.mount?.id)'));assert(game.includes('audioVolumes.engineVolume>0'));assert(game.includes('mountVoice?.update(mount.id'));
-console.log('PASS 15 distinct deterministic PCM voices, '+bytes+' bytes total uncached; 4-buffer limit, all 7 scene variants, event priority/cooldowns/danger stop and lifecycle');
+console.log('PASS 20 distinct deterministic PCM voices, '+bytes+' bytes total uncached; 4-buffer limit, all 7 scene variants, event priority/cooldowns/danger stop and lifecycle');

@@ -66,7 +66,7 @@ export const mountProfiles=Object.freeze([
  {id:'toilet',name:'思考者号 · 哲学冲刺',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.32,jetY:.39,jetZ:1.10},
  {id:'banana',name:'香蕉单车 · 彪起来',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.10,jetX:.27,jetY:.44,jetZ:1.35},
  {id:'eagle',name:'猛鹰快递 · 爪爪航空',family:'creature',posture:'hanging',recovery:'harness',wheels:[false,false],mechanical:false,custom:true,lift:.40,jetX:.45,jetY:3.0,jetZ:.72},
- {id:'cart',name:'超市逃亡号 · 满载起飞',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.49,jetX:.51,jetY:.50,jetZ:1.20},
+ {id:'cart',name:'超市逃亡号 · 满载起飞',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.26,jetX:.51,jetY:.50,jetZ:1.20},
  {id:'bath',name:'泡泡浴缸号 · 洗澡也要赢',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.10,jetX:.46,jetY:.48,jetZ:1.15}
 ].map(p=>Object.freeze({...p,wheels:Object.freeze(p.wheels)})));
 export const mountCategories=Object.freeze([
@@ -87,6 +87,7 @@ export function pedalPose(t,speed,boost=false,reduced=false){
  const v=Number.isFinite(speed)?clamp(Math.abs(speed)/55,0,1):0,p=(reduced||v===0?0:(Number.isFinite(t)?t:0)*(3+v*8+(boost?2:0)))%(Math.PI*2);
  const a=[p,p+Math.PI];return {phase:p,hip:a.map(x=>.57+.28*Math.cos(x)),knee:a.map(x=>-.85-.32*Math.sin(x)),arm:[0,0]};
 }
+export function bananaBite(t,speed,boost=false,attack=false,reduced=false){if(reduced||boost||attack||!Number.isFinite(t)||!Number.isFinite(speed)||Math.abs(speed)>35)return 0;const p=((t%7)+7)%7;return p>=3&&p<=4.5?Math.sin(Math.PI*(p-3)/1.5)**2:0;}
 export function mountProfile(id){return mountProfiles.find(p=>p.id===id)||mountProfiles[0];}
 export function recoveryApproach(distance,dt){
  const d=Number.isFinite(distance)?Math.max(0,distance):0,t=Number.isFinite(dt)?clamp(dt,0,.1):0;
