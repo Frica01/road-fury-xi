@@ -65,3 +65,14 @@ test('MOUNTS VI greetings are bounded, smooth, text-only when reduced and do not
  for(let t=.01;t<g.duration;t+=.01){const p=V.mountGreetingPose(id,idle,t);assert(Object.values(p).every(Number.isFinite));assert(Math.abs(p.bob)<=.21&&Math.abs(p.roll)<=.2&&Math.abs(p.yaw)<=.93&&Math.abs(p.headY)<=.49&&Math.abs(p.tail)<=.63&&Math.abs(p.wing)<=.44&&p.glow<=2&&p.blink>=.059&&p.blink<=1);assert.deepEqual(V.mountGreetingPose(id,idle,t,true),idle);assert.deepEqual(V.mountGreetingPose(id,idle,t,false,true),idle);}
  }assert.equal(V.mountGreeting('sport'),null);assert(!V.mountGreetingAllowed('constructor',10,0));assert(V.garageTap(8,.65));assert(!V.garageTap(9,.1));assert(!V.garageTap(0,.7));assert(!V.garageTap(NaN,.1));
 });
+
+
+test('MOUNTS FINAL contact targets, safe framing and preview resolution budgets',()=>{
+ for(const id of ['shuttle','duck','dragon','chair','owl']){const p=V.mountProfile(id),l=V.mountGrip(id,-1,p.lift),r=V.mountGrip(id,1,p.lift);assert(l.every(Number.isFinite)&&r.every(Number.isFinite));assert.equal(l[0],-r[0]);assert.deepEqual(l.slice(1),r.slice(1));const reach=Math.hypot(r[0]-.27,r[1]-1.70,r[2]-.22);assert(reach>.65&&reach<1.1,id);}
+ assert.equal(V.mountGrip('sport',1,0),null);assert.equal(V.mountGrip('fish',1,.51),null);assert.equal(V.mountProfile('fish').lift,.51);
+ for(const p of V.mountProfiles){const wide=V.mountCameraFrame(p.id,16/9),narrow=V.mountCameraFrame(p.id,1);assert(wide.distance>=1&&narrow.distance>=wide.distance&&narrow.distance<1.5&&wide.lift>=0&&wide.lift<=.6);}
+ assert(V.mountCameraFrame('owl').distance>V.mountCameraFrame('duck').distance);
+ const d=V.garageFitDistance(1,2,3,1,35);assert(d>V.garageFitDistance(1,2,1,1,35)&&d>V.garageFitDistance(1,2,3,2,35));assert(Number.isFinite(V.garageFitDistance(NaN,0,-1,0,NaN)));
+ assert.equal(V.garagePixelRatio('low',3),1);assert.equal(V.garagePixelRatio('high',3,true),1.35);assert.equal(V.garagePixelRatio('high',3,false),2);
+});
+test('authored mount grip uses actual arm adapter without replacing original anchor',()=>{const r=rig(true);for(const id of ['duck','chair','owl']){const p=V.mountProfile(id);for(let i=0;i<2;i++){const target=V.mountGrip(id,i?1:-1,p.lift);ctx.seatArm(r,i,false,target);const a=r.arms[i].arm,g=r.grip[i],end=a.position.toArray().map((v,j)=>v+a.to[j]*g.length()*a.scale.x);assert(end.every((v,j)=>Math.abs(v-target[j])<1e-8));}}});

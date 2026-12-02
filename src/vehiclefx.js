@@ -59,7 +59,7 @@ export const mountProfiles=Object.freeze([
  {id:'duck',name:'嘎嘎暴走',family:'toy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.13,jetX:.54,jetY:.68,jetZ:1.06},
  {id:'dragon',name:'实习龙王',family:'creature',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.48,jetY:.67,jetZ:1.02},
  {id:'chair',name:'下班冲刺号',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.52,jetY:.67,jetZ:.91},
- {id:'fish',name:'摸鱼专线',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.30,jetX:.20,jetY:.36,jetZ:1.33}
+ {id:'fish',name:'摸鱼专线',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.51,jetX:.20,jetY:.36,jetZ:1.33}
 ].map(p=>Object.freeze({...p,wheels:Object.freeze(p.wheels)})));
 export function mountProfile(id){return mountProfiles.find(p=>p.id===id)||mountProfiles[0];}
 export function recoveryApproach(distance,dt){
@@ -115,8 +115,8 @@ export function mountSpiritSample(id,index,time){
  const i=Number.isFinite(index)?Math.max(0,Math.floor(index)):0,t=Number.isFinite(time)?Math.max(0,time):0;
  const phase=(t*1.65+i*.61803398875)%1,a=i*2.399963+t*2,s=i%2?1:-1;
  const fade=Math.sin(Math.PI*phase),r=.09+phase*.34;
- let x=s*.28+Math.cos(a)*r,y=.68+Math.sin(a)*r,z=.92+phase*2.8,sx=.07*fade,sy=sx,sz=sx,rx=a,ry=a*.7,rz=a*.4;
- if(id==='dragon'){x=Math.cos(a)*(.05+phase*.27);y=1.16+Math.sin(a)*(.04+phase*.19);z=-1.30-phase*1.25;sx=.05+.12*fade;sy=sx;sz=.12+.23*fade;}
+ let x=s*(id==='duck'?.54:.28)+Math.cos(a)*r,y=.68+Math.sin(a)*r,z=(id==='duck'?1.06:.92)+phase*2.8,sx=.07*fade,sy=sx,sz=sx,rx=a,ry=a*.7,rz=a*.4;
+ if(id==='dragon'){x=Math.cos(a)*(.05+phase*.27);y=1.16+Math.sin(a)*(.04+phase*.19);z=-1.30-phase*.95;sx=.045+.10*fade;sy=sx;sz=.10+.20*fade;}
  else if(id==='chair'){x=s*(.45+phase*.52)+Math.cos(a)*.16;y=.85+phase*.46+Math.sin(a)*.13;z=.85+phase*2.4;sx=.19*fade;sy=.13*fade;sz=1;rx=t*4+i;ry=t*3+i;rz=t*5+i;}
  else if(id==='fish'){x=Math.cos(a)*(.10+phase*.45);y=.42+phase*.50;z=.98+phase*2.35;sx=.07+.11*fade;sy=sx;sz=sx;rx=.12*Math.sin(a);ry=.12*Math.cos(a);rz=0;}
  else if(id==='owl'){x=s*(.50+phase*.60);y=2.93-phase*.35+Math.sin(a)*.13;z=.52+phase*2.4;sx=.065*fade;sy=.21*fade;sz=1;rx=t*3+i;ry=a;rz=s*.6;}
@@ -173,4 +173,35 @@ export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
  else if(id==='sword'){mix('glow',1.85);mix('bob',.20);mix('roll',.09*beat);}
  else if(id==='shuttle'){mix('glow',1.95);mix('bob',.15);mix('roll',.06*beat);}
  return p;
+}
+
+
+// MOUNTS FINAL: authored contact targets and bounded camera/preview presentation.
+const contactGrips=Object.freeze(Object.fromEntries([
+ ['shuttle',[.42,1.26,-.55]],['duck',[.40,1.40,-.56]],['dragon',[.40,1.40,-.53]],
+ ['chair',[.41,1.40,-.55]],['owl',[.34,2.82,.15]]
+].map(([id,v])=>[id,Object.freeze(v)])));
+export function mountGrip(id,side,lift){
+ const p=Object.hasOwn(contactGrips,id)?contactGrips[id]:null;if(!p)return null;
+ return [(side<0?-1:1)*p[0],p[1]-(Number.isFinite(lift)?lift:0),p[2]];
+}
+const framing=Object.freeze({
+ owl:Object.freeze([1.24,.58]),fish:Object.freeze([1.08,.18]),sword:Object.freeze([1.08,.12]),
+ duck:Object.freeze([1.05,.03]),dragon:Object.freeze([1.08,.07]),chair:Object.freeze([1.06,.08]),shuttle:Object.freeze([1.06,.02])
+});
+export function mountCameraFrame(id,aspect=16/9){
+ const f=Object.hasOwn(framing,id)?framing[id]:[1,0],a=Number.isFinite(aspect)&&aspect>0?aspect:16/9;
+ return {distance:f[0]*clamp(1.45/a,1,1.18),lift:f[1]};
+}
+export function garageFitDistance(width,height,depth,aspect,fov,whole=true){
+ const safe=(v,f)=>Number.isFinite(v)&&v>0?v:f;
+ const w=safe(width,.8),h=safe(height,2),d=safe(depth,.8),a=safe(aspect,1),t=Math.tan(clamp(safe(fov,35),15,90)*Math.PI/360);
+ if(!whole)return Math.max(h/(2*t),w/(2*t*a))*1.12+d*.65;
+ // Rotation-safe horizontal footprint, plus bounded greeting/wing motion clearance.
+ const radial=Math.hypot(w,d)*.5;
+ return Math.max((h*.5+.22)/t,(radial+.14)/(t*a))*1.12+radial;
+}
+export function garagePixelRatio(quality,dpr,mobile=false){
+ const n=Number.isFinite(dpr)&&dpr>0?dpr:1;
+ return Math.min(n,quality==='low'?1:quality==='mid'||mobile?1.35:2);
 }

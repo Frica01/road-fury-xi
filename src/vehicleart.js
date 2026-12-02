@@ -14,8 +14,8 @@ export function animateVehicleRig(rig,input,dt){
  rig.state.near=detailNear(rig.state.near,input.distance||0,input.quality,rig.hero);rig.parts.forEach((o,i)=>o.visible=rig.state.near&&(i!==0||input.mechanical!==false));
 }
 // Preserve the original grip position when not attacking; keep attack and walking animation in charge of their own joints.
-export function seatArm(rig,i,active){const a=rig.arms[i].arm,shoulder=rig.shoulders[i],g=rig.grip[i];a.position.fromArray(rotateRidePoint(shoulder,rig.state.pitch,rig.state.roll));if(active){a.rotation.x=rig.state.pitch;return;}
- rig.target.set(shoulder[0]+g.x-a.position.x,shoulder[1]+g.y-a.position.y,shoulder[2]+g.z-a.position.z);const length=rig.target.length();rig.axis.copy(g).normalize();rig.target.normalize();a.quaternion.setFromUnitVectors(rig.axis,rig.target);a.scale.setScalar(length/g.length());
+export function seatArm(rig,i,active,contact=null){const a=rig.arms[i].arm,shoulder=rig.shoulders[i],g=rig.grip[i];a.position.fromArray(rotateRidePoint(shoulder,rig.state.pitch,rig.state.roll));if(active){a.rotation.x=rig.state.pitch;return;}
+ if(contact)rig.target.set(contact[0]-a.position.x,contact[1]-a.position.y,contact[2]-a.position.z);else rig.target.set(shoulder[0]+g.x-a.position.x,shoulder[1]+g.y-a.position.y,shoulder[2]+g.z-a.position.z);const length=rig.target.length();rig.axis.copy(g).normalize();rig.target.normalize();a.quaternion.setFromUnitVectors(rig.axis,rig.target);a.scale.setScalar(length/g.length());
 }
 export function vehicleRigAudit(rig){return {pitch:rig.state.pitch,roll:rig.state.roll,brake:rig.state.brake,tail:rig.tail.emissiveIntensity,front:rig.front.emissiveIntensity,detail:rig.state.near,geometryCache:cache.size};}
 
@@ -23,10 +23,11 @@ export function vehicleRigAudit(rig){return {pitch:rig.state.pitch,roll:rig.stat
 // One instanced mesh per selected mount, no per-frame mesh/material allocation.
 function makeMountSpirit(id,root,materials){
  const p=mountSpiritProfile(id);if(!p)return null;
+ const feather=new T.Shape();feather.moveTo(0,-.5);feather.quadraticCurveTo(-.62,-.05,0,.5);feather.quadraticCurveTo(.62,.12,0,-.5);
  const geometry=p.kind==='bubbles'?new T.TorusGeometry(1,.12,5,12):
-  p.kind==='paper'||p.kind==='feathers'?new T.PlaneGeometry(1,1):
+  p.kind==='feathers'?new T.ShapeGeometry(feather,4):p.kind==='paper'?new T.PlaneGeometry(1,1):
   p.kind==='breath'?new T.SphereGeometry(1,8,6):new T.OctahedronGeometry(1,0);
- const material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide});
+ const material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:p.kind==='breath'?.64:.86,depthWrite:false,side:T.DoubleSide});
  materials.push(material);
  const mesh=new T.InstancedMesh(geometry,material,24);mesh.name='mountSpirit:'+id;mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -52,22 +53,23 @@ export function mountSpiritAudit(spirit){
 // Only paint is borrowed. The caller owns/disposes every created geometry and material.
 export function makeCreativeMount(id,paint){
  const root=new T.Group(),materials=[],wings=[],engines=[],tails=[];root.name='mountIdleRoot:'+id;
- const mat=(color,metalness=0,emissive=0)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness:.46,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
- const metal=mat(0x455464,.55),dark=mat(0x202d37,.15),glow=mat(0x67e6df,.2,0x36b8d6),gold=mat(0xdab46a,.3),cream=mat(0xf1ddba),brown=mat(0x987047),white=mat(0xfff7df),black=mat(0x29252b);
+ const mat=(color,metalness=0,emissive=0,roughness=.46)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
+ const metal=mat(0x455464,.62,0,.30),dark=mat(0x202d37,.15,0,.72),glow=mat(0x67e6df,.2,0x36b8d6,.32),gold=mat(0xdab46a,.55,0,.32),cream=mat(0xf1ddba,0,0,.81),brown=mat(0x987047,0,0,.82),white=mat(0xfff7df,0,0,.28),black=mat(0x29252b,0,0,.22);
  function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
  const ell=(p,m,x,y,z,a,b,c)=>put(p,new T.SphereGeometry(1,18,12),m,x,y,z,a,b,c);
  const eye=(o,s)=>{o.userData.mountEye=s;return o;};
  const box=(p,m,x,y,z,a,b,c)=>put(p,new T.BoxGeometry(a,b,c),m,x,y,z);
  const cylinder=(p,m,x,y,z,a,b,h)=>put(p,new T.CylinderGeometry(a,b,h,16),m,x,y,z);
+ const ring=(p,m,x,y,z,r)=>put(p,new T.TorusGeometry(r,.018,6,16),m,x,y,z);
  const rod=(p,m,a,b,r)=>{const v=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(v),mid=v.clone().add(end).multiplyScalar(.5);const o=cylinder(p,m,mid.x,mid.y,mid.z,r,r,dir.length());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o;};
  if(id==='shuttle'){
   ell(root,paint,0,.64,-.08,.48,.34,1.03);ell(root,dark,0,.99,.36,.29,.20,.43);
-  ell(root,metal,0,.86,-.66,.35,.16,.38);box(root,dark,0,1.14,.49,.43,.13,.50);
+  ell(root,metal,0,.86,-.66,.35,.16,.38);box(root,dark,0,1.22,.43,.48,.19,.58);
   for(const s of [-1,1]){
    box(root,metal,s*.40,.61,.14,.42,.15,.78);
    ell(root,paint,s*.56,.68,.18,.24,.22,.85);
    const nozzle=cylinder(root,dark,s*.56,.68,.96,.20,.22,.28);nozzle.rotation.x=Math.PI/2;
-   const core=ell(root,glow,s*.56,.68,1.11,.145,.145,.055);engines.push(core);
+   ring(root,metal,s*.56,.68,1.11,.17);const core=ell(root,glow,s*.56,.68,1.11,.145,.145,.055);engines.push(core);
    rod(root,gold,[s*.19,1.06,-.46],[s*.42,1.26,-.55],.04);
    ell(root,glow,s*.28,.76,-.88,.085,.06,.14);
   }
@@ -75,7 +77,7 @@ export function makeCreativeMount(id,paint){
   // Wide faceted blade with a central luminous spine and compact guard.
   const shape=new T.Shape();shape.moveTo(0,-1.48);shape.lineTo(.35,-.94);shape.lineTo(.21,.87);shape.lineTo(0,1.10);shape.lineTo(-.21,.87);shape.lineTo(-.35,-.94);shape.closePath();
   const blade=put(root,new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelSize:.04,bevelThickness:.035,bevelSegments:1,steps:1}),paint,0,.18,0);blade.rotation.x=Math.PI/2;
-  box(root,glow,0,.225,-.12,.065,.035,1.95).name='mountIdleGlow';box(root,gold,0,.23,.92,.81,.14,.16);
+  box(root,glow,0,.225,-.12,.065,.035,1.95).name='mountIdleGlow';for(const s of [-1,1])box(root,dark,s*.17,.245,.38,.24,.07,.42);box(root,gold,0,.23,.92,.81,.14,.16);
   ell(root,gold,0,.22,1.31,.13,.10,.26);box(root,dark,0,.28,1.17,.16,.12,.44);
   for(const s of [-1,1]){ell(root,gold,s*.34,.23,.92,.11,.10,.12);engines.push(ell(root,glow,s*.12,.27,1.20,.055,.045,.18));}
  }else if(id==='owl'){
@@ -100,7 +102,7 @@ export function makeCreativeMount(id,paint){
   for(let i=0;i<3;i++)ell(root,brown,(i-1)*.12,3.08,.61,.12,.08,.28);
  }else if(id==='duck'){
   // Glossy rubber duck with a buoyant silhouette and twin rocket pods.
-  const yellow=mat(0xffd52d,.08),orange=mat(0xff832b,.05),light=mat(0xffee78);
+  const yellow=mat(0xffd52d,.02,0,.25),orange=mat(0xff832b,.02,0,.31),light=mat(0xffee78,0,0,.34);
   ell(root,yellow,0,.76,.10,.57,.49,.91);
   ell(root,yellow,0,1.24,-.72,.40,.43,.43);
   ell(root,orange,0,1.13,-1.11,.30,.115,.25);
@@ -114,18 +116,18 @@ export function makeCreativeMount(id,paint){
    ell(wing,light,s*.11,0,.17,.15,.23,.43);
    ell(root,paint,s*.54,.68,.47,.17,.17,.49);
    const nozzle=cylinder(root,metal,s*.54,.68,.95,.16,.18,.22);nozzle.rotation.x=Math.PI/2;
-   engines.push(ell(root,glow,s*.54,.68,1.06,.12,.12,.045));
+   ring(root,gold,s*.54,.68,1.06,.14);engines.push(ell(root,glow,s*.54,.68,1.06,.12,.12,.045));
    rod(root,gold,[s*.29,1.35,-.35],[s*.40,1.40,-.56],.035);
   }
   ell(root,yellow,0,.97,.95,.23,.27,.29).rotation.x=.50;
  }else if(id==='dragon'){
   // Rounded jade baby dragon: short horns, soft wings and an articulated tail.
-  const jade=mat(0x48caa1,.08),mint=mat(0xb5f5d1),teal=mat(0x258c87),coral=mat(0xff9a68),horn=mat(0xffe0a0);
+  const jade=mat(0x48caa1,.08,0,.38),mint=mat(0xb5f5d1,0,0,.55),teal=mat(0x258c87,0,0,.59),coral=mat(0xff9a68,0,0,.51),horn=mat(0xffe0a0,0,0,.44);
   ell(root,jade,0,.76,.03,.48,.48,.80);
   ell(root,mint,0,.64,-.31,.36,.28,.47);
   ell(root,jade,0,1.30,-.79,.43,.41,.43);
   ell(root,mint,0,1.12,-1.11,.31,.21,.25);
-  ell(root,paint,0,1.24,.39,.31,.10,.31);
+  ell(root,paint,0,1.24,.39,.34,.10,.35);for(const s of [-1,1])box(root,gold,s*.30,1.18,.41,.035,.055,.42);
   for(const s of [-1,1]){
    eye(ell(root,white,s*.30,1.43,-1.00,.105,.12,.06),s);
    eye(ell(root,black,s*.32,1.43,-1.045,.066,.079,.035),s);
@@ -148,7 +150,7 @@ export function makeCreativeMount(id,paint){
   for(let j=0;j<3;j++){const spike=put(root,new T.ConeGeometry(.085,.17,6),coral,0,1.18-j*.06,.61+j*.15);spike.rotation.x=.18;}
  }else if(id==='chair'){
   // Office chair, five caster pairs, padded back and visible rocket hardware.
-  const fabric=mat(0x354664),edge=mat(0x819ab8,.22),rubber=mat(0x202330);
+  const fabric=mat(0x354664,0,0,.92),edge=mat(0x819ab8,.22,0,.63),rubber=mat(0x202330,0,0,.9);
   box(root,fabric,0,1.24,.40,.68,.19,.70);
   ell(root,edge,0,1.30,.38,.34,.09,.34);
   const back=box(root,fabric,0,1.65,.82,.70,.73,.18);back.rotation.x=-.12;
@@ -168,15 +170,15 @@ export function makeCreativeMount(id,paint){
    rod(root,metal,[s*.34,1.35,-.04],[s*.41,1.40,-.55],.035);
    ell(root,paint,s*.52,.67,.42,.17,.19,.43);
    const nozzle=cylinder(root,metal,s*.52,.67,.83,.17,.19,.16);nozzle.rotation.x=Math.PI/2;
-   engines.push(ell(root,glow,s*.52,.67,.91,.12,.12,.04));
+   ring(root,metal,s*.52,.67,.91,.145);engines.push(ell(root,glow,s*.52,.67,.91,.12,.12,.04));
   }
  }else if(id==='fish'){
   // Deadpan salted fish: pale belly, silver scales, tiny fins and swaying fork tail.
-  const silver=mat(0x9aadb4,.32),belly=mat(0xf4e2bd),fin=mat(0x6c8995,.12),scale=mat(0xc8d4d2,.25);
+  const silver=mat(0x9aadb4,.28,0,.41),belly=mat(0xf4e2bd,0,0,.72),fin=mat(0x6c8995,.12,0,.64),scale=mat(0xc8d4d2,.25,0,.38);
   ell(root,silver,0,.34,-.13,.43,.30,1.01);
   ell(root,belly,0,.22,-.14,.38,.19,.86);
   ell(root,silver,0,.37,-.95,.35,.27,.38);
-  box(root,paint,0,.59,.12,.48,.085,.70);
+  box(root,paint,0,.59,.25,.60,.085,.85);for(const s of [-1,1])box(root,dark,s*.16,.642,.34,.23,.025,.49);
   for(const s of [-1,1]){
    ell(root,white,s*.29,.44,-1.06,.085,.094,.10);
    ell(root,black,s*.35,.44,-1.09,.038,.052,.06);

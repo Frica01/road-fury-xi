@@ -61,6 +61,8 @@ with sync_playwright() as p:
         page.evaluate("""()=>{document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""")
         audit=page.evaluate('roadQA.mountAudit()')
         assert audit['riderY']>0 and audit['attached'] and audit['standingLegs']==(posture!='cockpit'),audit
+        if mount in ('shuttle','duck','dragon','chair','owl'):
+            assert all(g is not None and g<.001 for g in audit['grips']),audit
         if mount in ('owl','duck','dragon'):
             assert len(audit['wings'])==2 and abs(sum(audit['wings']))<1e-6,audit
         if mount in ('dragon','fish'):
@@ -100,7 +102,7 @@ with sync_playwright() as p:
         before=page.evaluate('roadQA.garageAudit()')
         page.evaluate('roadQA.garageTick(60)')
         after=page.evaluate('roadQA.garageAudit()')
-        assert after['id']==mount and after['finite'] and after['nodes']>=2 and after['time']>before['time'],after
+        assert after['id']==mount and after['finite'] and after['nodes']>=2 and after['time']>before['time'] and after['pixelRatio']<=1,after
         assert before['liveHead']==after['liveHead'] and before['liveTail']==after['liveTail'],(before,after)
         assert after['pose']!=before['pose'],(before,after)
         page.emulate_media(reduced_motion='reduce')
