@@ -44,10 +44,11 @@
  function render(){
   const mine=room?.players.find(p=>p.id===self),host=room?.host===self,lobby=room?.phase==='lobby';
   $('onlineEntry').hidden=!!room;$('onlineLobby').hidden=!room;refreshTicket();
-  if(!room){signature='';lockEscape();window.roadRefreshChoices?.();return;}
-  const key=JSON.stringify([room.code,room.host,room.map,room.laps,room.target,room.mode,room.phase,room.reason,room.players.map(p=>[p.id,p.name,p.ready,p.finishMs,p.connected,p.autopilot,p.assisted]),room.phase==='results'?room.bots:undefined]);if(key===signature)return;signature=key;
+  if(!room){signature='';$('onlineSeries').hidden=true;lockEscape();window.roadRefreshChoices?.();return;}
+  const key=JSON.stringify([room.code,room.host,room.map,room.laps,room.target,room.mode,room.phase,room.reason,room.players.map(p=>[p.id,p.name,p.ready,p.finishMs,p.connected,p.autopilot,p.assisted]),room.phase==='results'?room.bots:undefined,room.series]);if(key===signature)return;signature=key;
   $('onlineRoomCode').textContent=room.code;map.value=room.map;laps.value=String(room.laps);target.value=String(room.target??0);mode.value=room.mode||'pure';lockEscape(!host||!lobby);window.roadRefreshChoices?.();list.replaceChildren();
   for(const p of (room.phase==='results'&&room.mode!=='escape'?[...(room.resultPlayers||room.players),...(room.bots||[])].sort((a,b)=>(a.finishMs??Infinity)-(b.finishMs??Infinity)||(b.state?.d||0)-(a.state?.d||0)):room.players)){const li=document.createElement('li'),label=document.createElement('span'),state=document.createElement('small');label.textContent=p.name+(p.id===self?'（我）':'')+(p.id===room.host?' · 房主':'');state.textContent=p.finishMs!==null?(p.finishMs/1000).toFixed(2)+'s':lobby?(p.ready?'已准备':'未准备'):room.phase==='results'?'未完赛':'比赛中';const live=room.players.find(a=>a.id===p.id);if(live?.autopilot)state.textContent='AI 代驾中';else if(live?.connected===false)state.textContent+=' · 离线';else if(!live&&room.resultPlayers&&room.resultPlayers.some(a=>a.id===p.id))state.textContent+=' · 已离房';if(p.assisted&&!live?.autopilot)state.textContent+=' · AI 辅助';li.append(label,state);list.append(li);}
+  const board=room.series,seriesBox=$('onlineSeries');seriesBox.hidden=!board;if(board){$('onlineSeriesCount').textContent='累计 '+board.rounds+' 场';const standings=$('onlineStandings');standings.replaceChildren();for(const [i,p] of board.standings.entries()){const li=document.createElement('li'),label=document.createElement('span'),score=document.createElement('small');label.textContent=(i+1)+'. '+p.name+(p.id===self?'（我）':'')+(!p.present?' · 已离房':!p.connected?' · 离线':'');score.textContent=p.points+' 分 · '+p.wins+' 胜';li.append(label,score);standings.append(li);}const mineRound=board.last.find(p=>p.id===self);$('onlineSeriesLast').textContent=mineRound?(mineRound.assisted?'本局 AI 辅助 · 不计分':mineRound.rank===null?'本局未完赛 · 0分':'本局 +'+mineRound.points+' 分'+(mineRound.awards.length?' · '+mineRound.awards.join(' / '):'')):'';$('onlineSeriesReset').hidden=!host||!lobby;$('onlineSeriesReset').disabled=!board.rounds;}
   $('onlineReady').hidden=!lobby;$('onlineReady').textContent=mine?.ready?'取消准备':'准备';$('onlineStart').hidden=!lobby||!host;$('onlineStart').disabled=room.players.length<2||!room.players.every(p=>p.ready);
   $('onlineRematch').hidden=!host||!['results','aborted'].includes(room.phase);$('onlineCopy').hidden=!lobby;
   $('onlinePhase').textContent=room.phase==='lobby'?room.players.length+'/8 真人 · '+(room.mode==='escape'?'合作逃亡 · 6KM':room.target?Math.max(0,room.target-room.players.length)+' AI 补位':'无 AI')+' · 等待准备':room.phase==='results'?(room.mode==='escape'?(room.escape?.outcome==='escaped'?'全员逃亡成功':room.reason||'逃亡失败'):'本场比赛结束'):room.phase==='aborted'?room.reason:'比赛进行中';
@@ -93,7 +94,7 @@
  $('onlineClose').onclick=()=>{if(room){send('leave');closeSocket();}else closeSocket(true);dialog.close();};
  dialog.addEventListener('cancel',e=>{e.preventDefault();$('onlineClose').click();});dialog.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation();});
  $('onlineCreate').onclick=()=>enter('create');$('onlineJoin').onclick=()=>enter('join');$('onlineReady').onclick=()=>{if(room){const mine=room.players.find(p=>p.id===self);send('ready',{ready:!mine?.ready});}};
- $('onlineStart').onclick=()=>send('start');map.onchange=()=>{if(room)send('map',{map:map.value});};$('onlineRematch').onclick=()=>send('rematch');
+ $('onlineStart').onclick=()=>send('start');map.onchange=()=>{if(room)send('map',{map:map.value});};$('onlineRematch').onclick=()=>send('rematch');$('onlineSeriesReset').onclick=()=>{if(room?.phase==='lobby'&&room.host===self&&room.series?.rounds&&confirm('重置当前比赛模式的累计积分？其他模式积分不受影响。'))send('series_reset');};
  laps.onchange=()=>{if(room)send('laps',{laps:Number(laps.value)});};
  mode.onchange=()=>{if(room)send('mode',{mode:mode.value});else lockEscape();};
  target.onchange=()=>{if(room)send('target',{target:Number(target.value),mode:mode.value});};
@@ -109,7 +110,7 @@
  $('onlineResume').onclick=()=>restore('resume');
  $('onlineAbandon').onclick=()=>{if(confirm('彻底退出原比赛？此操作无法恢复。'))restore('abandon');};
  $('onlineForget').onclick=()=>{if(confirm('仅清除本机重连凭证？服务端席位会继续保留至超时。')){closeSocket();report('已清除本机重连凭证');}};
- window.roadOnline={serverNow,canSuspend,suspendRace(){if(!canSuspend())return false;closeSocket(true);return true;},get room(){return room},get self(){return self},send,show,leaveRace(){if(room)send('leave');closeSocket();},backToLobby(){show();report('可以等待房主再来一局，或者退出房间');}};
+ window.roadOnline={serverNow,canSuspend,suspendRace(){if(!canSuspend())return false;closeSocket(true);return true;},get room(){return room},get self(){return self},send,show,leaveRace(){if(room)send('leave');closeSocket();},backToLobby(){show();report('查看累计积分 · 等待房主开启下一场准备，或者退出房间');}};
  refreshTicket();
  const invite=new URLSearchParams(location.search).get('room');if(/^\d{6,12}$/.test(invite||'')){code.value=invite;show();report('好友邀请 · 请输入昵称并加入');}
 })();

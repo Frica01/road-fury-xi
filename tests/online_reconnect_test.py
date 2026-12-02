@@ -234,6 +234,62 @@ def final_rules():
     print('PASS assisted ranking archive, results host failover, rematch and hard race deadline')
 
 
+def series_rules():
+    with patch.object(srv,'now') as clock:
+        clock.return_value=100
+        a,b,r,ta,tb=setup()
+        aid,bid=a.id,b.id
+        a.finished,b.finished=1000,2000
+        r.settle(106)
+        first=r.snapshot()['series']
+        assert first['rounds']==1 and [p['points'] for p in first['standings']]==[10,8]
+        assert first['last'][0]['awards']==['最快骑手']
+        r.settle(107)
+        assert r.snapshot()['series']==first
+        clock.return_value=108
+        send(a,'rematch')
+        assert r.phase=='lobby' and r.snapshot()['series']['rounds']==1
+        send(a,'ready',ready=True);send(b,'ready',ready=True);send(a,'start')
+        assert 'series' not in r.snapshot()
+        tickets=[x for x in messages(a) if x['type']=='resume_ticket']
+        clock.return_value=114
+        r.phase='race';srv.disconnect(a);a.assist_seconds=2
+        a.finished,b.finished=1000,2000
+        r.settle(115)
+        snap=r.snapshot()['series']
+        assert snap['rounds']==2 and r.host==bid
+        assert {p['id']:p['points'] for p in snap['standings']}=={aid:10,bid:18}
+        assert next(p for p in snap['last'] if p['id']==aid)['assisted']
+        fresh=srv.Peer(object())
+        ticket=tickets[-1];send(fresh,'resume',code=r.code,race=r.race,token=ticket['token'])
+        assert fresh.id==aid and r.snapshot()['series']['rounds']==2
+        send(b,'rematch');send(fresh,'series_reset')
+        assert r.snapshot()['series']['rounds']==2
+        send(b,'mode',mode='combat');assert r.snapshot()['series']['rounds']==0
+        send(b,'mode',mode='pure');assert r.snapshot()['series']['rounds']==2
+        send(fresh,'leave')
+        assert next(p for p in r.snapshot()['series']['standings'] if p['id']==aid)['present'] is False
+        send(b,'series_reset');assert r.snapshot()['series']['rounds']==0
+
+        clock.return_value=300
+        a,b,r,_,_=setup(mode='item')
+        a.finished=b.finished=1000;a.hits=3;b.pickups=2
+        r.settle(306)
+        board=r.snapshot()['series']
+        assert [p['points'] for p in board['standings']]==[10,10]
+        assert next(p for p in board['last'] if p['id']==a.id)['awards']==['最快骑手','公路斗士']
+        assert next(p for p in board['last'] if p['id']==b.id)['awards']==['最快骑手','道具达人']
+        clock.return_value=400
+        a,b,r,_,_=setup(mode='combat')
+        r.cancel('cancelled');r.settle(406)
+        assert r.snapshot()['series']['rounds']==0
+        clock.return_value=500
+        a,b,r,_,_=setup(mode='escape')
+        srv.escape.finish(r,'escaped','ok',506)
+        assert 'series' not in r.snapshot()
+    print('PASS friend series settlement, tie, assisted exclusion, resume, mode isolation, reset and escape')
+
+
 async def wire(port):
     url=f'ws://127.0.0.1:{port}/ws'
     origin=f'http://127.0.0.1:{port}'
@@ -326,6 +382,7 @@ if __name__=='__main__':
     unit()
     autopilot_rules()
     final_rules()
+    series_rules()
     root=Path(__file__).resolve().parents[1]
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
