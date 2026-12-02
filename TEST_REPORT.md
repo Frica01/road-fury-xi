@@ -223,3 +223,5 @@
 - 接力：src/racecraft.js tactics/rivalIntent/resetRivalBoost/rivalBoostStep/planRival/rivalTarget；src/game.js assignRivals、updateRivalLabels及单机rival substep。PWA p42。更新旧追赶/末段加速测试以匹配用户批准的公平策略，新增五类差异、氮气预算、障碍净空、风险中断、非格斗行为隔离测试。
 
 基线 6d5d8f6 的 Game CI 46849286681：regression 与 container 均成功，PLAYABILITY III 的完整 CI 已确认通过。p42 的完整CI及真实浏览器/手机验收待确认。
+
+- p42 隔离 JS 执行实际提交的 racecraft_test.mjs（Node assert/文件读取适配）30/30；game.js 移除模块 import 后语法编译通过。相同60秒模拟路况（周期性安全窗口、末10秒冲刺意愿）下狂暴/技术/稳健/冲刺/机会的主动氮气累计分别19.4/14.6/9.8/18.3/17.0秒，启动次数21/11/11/7/11，体现决策差异；不代表真实比赛耗时或难度。完整CI与真机验证仍待核实。
