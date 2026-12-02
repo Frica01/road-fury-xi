@@ -334,3 +334,19 @@ export function riderShowPose(id,time=0,{speed=0,steer=0,boost=false,attack=fals
  else {pitch+=.035*v*Math.sin(t*4);roll+=.035*v*Math.sin(t*3);}
  return {pitch:clamp(pitch,-.22,.22),yaw:clamp(yaw,-.3,.3),roll:clamp(roll,-.22,.22),wave:0};
 }
+
+// MOUNTS IV: shuffle only the cosmetic grid, never AI pace or physics.
+export const rivalMountIds=Object.freeze(['toilet','duck','broom','carpet','cart']);
+export function rivalMountGrid(random=Math.random){
+ const ids=[...rivalMountIds],grid=Array(20).fill(null);
+ const pick=n=>Math.min(n-1,Math.max(0,Math.floor(random()*n)));
+ for(let i=ids.length-1;i>0;i--){const j=pick(i+1);[ids[i],ids[j]]=[ids[j],ids[i]];}
+ [[0,3],[3,8],[8,12],[12,15],[15,20]].forEach(([a,b],i)=>{grid[a+pick(b-a)]=ids[i];});
+ return grid;
+}
+// Distance hysteresis and a hard simultaneous full-model budget. Hidden actors never win a slot.
+export function rivalMountNear(entries,quality){
+ const limit=quality==='high'?2:1,enter=quality==='high'?24:quality==='mid'?19:14;
+ return entries.map((e,i)=>({i,...e})).filter(e=>e.visible&&Number.isFinite(e.distance)&&e.distance<=enter+(e.near?6:0))
+  .sort((a,b)=>(a.distance-(a.near?3:0))-(b.distance-(b.near?3:0))||a.i-b.i).slice(0,limit).map(e=>e.i);
+}

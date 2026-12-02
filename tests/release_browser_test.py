@@ -153,6 +153,21 @@ with sync_playwright() as p:
     assert engine['warmup']['status'] in ('complete','fallback') and 1<=engine['warmup']['attempted']<=3 and engine['workBudget']['chunkMax'] in (1,2,4),engine
     page.evaluate("document.querySelector('#debugToggle').click();roadQA.menu();roadQA.step(1)")
     print('PASS shared rival geometry, instancing, LOD hysteresis and pre-countdown shader warmup',flush=True)
+    # Actual Three.js fun mount models, bounded LOD, reuse and no-rival mode isolation.
+    page.evaluate("document.querySelector('#raceType').value='item';syncModeDescription();roadQA.start('road',true)")
+    fun=page.evaluate("roadQA.funRivalProbe(0,'high')")
+    assert fun['cached']==5 and sorted(r['id'] for r in fun['rows'])==['broom','carpet','cart','duck','toilet'],fun
+    assert sum(r['full'] for r in fun['rows'])==2 and all(r['full']!=r['simple'] and not r['shell'] and not r['wheels'] and r['riderAttached'] and 0<r['simpleMeshes']<r['fullMeshes'] for r in fun['rows']),fun
+    fun=page.evaluate("roadQA.funRivalProbe(0,'low')")
+    assert sum(r['full'] for r in fun['rows'])==1,fun
+    fun=page.evaluate("roadQA.funRivalProbe(120,'high')")
+    assert all(r['simple'] and not r['full'] for r in fun['rows']),fun
+    page.evaluate('roadQA.menu()')
+    assert page.evaluate('roadQA.funRivalAudit()')=={'cached':5,'rows':[]}
+    page.evaluate("document.querySelector('#raceType').value='time';syncModeDescription();roadQA.start('road',true)")
+    assert page.evaluate('roadQA.funRivalAudit()')['rows']==[]
+    page.evaluate('roadQA.menu()')
+    print('PASS solo rival creative mount grid, actual geometry, full-model budget and menu/time isolation',flush=True)
     # Exercise actual geometry/material creation for all legacy save IDs in QA.
     ids=page.locator('#skinPicker [data-outfit]').evaluate_all('(cards)=>cards.map(c=>c.dataset.outfit)')
     assert len(ids)==len(set(ids))==17

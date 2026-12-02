@@ -51,7 +51,7 @@ export function mountSpiritAudit(spirit){
 
 // Independent original meshes: no old motorcycle body is embedded here.
 // Only paint is borrowed. The caller owns/disposes every created geometry and material.
-export function makeCreativeMount(id,paint){
+export function makeCreativeMount(id,paint,withSpirit=true){
  const root=new T.Group(),materials=[],wings=[],engines=[],tails=[],legs=[],rollers=[];let snack=null;root.name='mountIdleRoot:'+id;
  const mat=(color,metalness=0,emissive=0,roughness=.46)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
  const metal=mat(0x455464,.62,0,.30),dark=mat(0x202d37,.15,0,.72),glow=mat(0x67e6df,.2,0x36b8d6,.32),gold=mat(0xdab46a,.55,0,.32),cream=mat(0xf1ddba,0,0,.81),brown=mat(0x987047,0,0,.82),white=mat(0xfff7df,0,0,.28),black=mat(0x29252b,0,0,.22);
@@ -302,7 +302,7 @@ export function makeCreativeMount(id,paint){
  wings.forEach((o,i)=>o.name='mountIdleWing'+i);tails.forEach((o,i)=>o.name='mountIdleTail'+i);legs.forEach((o,i)=>o.name='mountIdleLeg'+i);rollers.forEach((o,i)=>o.name='mountIdleRoller'+i);
  // Record authored engine dimensions so each unique nozzle pulses without distortion.
  engines.forEach((o,i)=>{o.userData.restZ=o.scale.z;o.name='mountIdleEngine'+i;});
- const spirit=makeMountSpirit(id,root,materials);
+ const spirit=withSpirit?makeMountSpirit(id,root,materials):null;
  return {root,materials,wings,engines,tails,legs,rollers,snack,spirit,time:0,voiceAt:-Infinity};
 }
 
@@ -333,4 +333,32 @@ export function stepMountIdle(rig,time,reduced=false,dragging=false,reactionAge=
 export function mountIdleAudit(rig){
  if(!rig)return {id:null,nodes:0,pose:null,finite:true};
  return {id:rig.id,nodes:rig.nodes.length,pose:{...rig.pose},finite:rig.nodes.every(({o})=>[...o.position.toArray(),...o.scale.toArray(),o.rotation.x,o.rotation.y,o.rotation.z].every(Number.isFinite))};
+}
+
+// Five bounded, low-poly silhouettes. Local geometry/materials are reused for the
+// lifetime of the rival pool; no textures, lights, shadows or particles.
+export function makeSimpleRivalMount(id){
+ const root=new T.Group(),sphere=new T.SphereGeometry(1,8,6),cube=new T.BoxGeometry(1,1,1);
+ const palette=new Map();
+ function part(g,color,x,y,z,a,b,c){if(!palette.has(color))palette.set(color,new T.MeshStandardMaterial({color,roughness:.65}));const o=new T.Mesh(g,palette.get(color));o.position.set(x,y,z);o.scale.set(a,b,c);root.add(o);return o;}
+ const ell=(color,...v)=>part(sphere,color,...v),box=(color,...v)=>part(cube,color,...v);
+ const dark=0x29252b,white=0xfffbf1,gold=0xffdb65,metal=0x667988;
+ if(id==='duck'){
+  ell(0xffd52d,0,.76,.10,.57,.49,.91);ell(0xffd52d,0,1.24,-.72,.40,.43,.43);ell(0xff832b,0,1.13,-1.11,.30,.115,.25);
+  for(const s of [-1,1]){ell(dark,s*.30,1.37,-.87,.075,.092,.06);ell(0xffee78,s*.54,.84,.19,.15,.23,.43);}
+ }else if(id==='toilet'){
+  ell(white,0,.42,.21,.33,.35,.46);ell(white,0,.92,.04,.53,.37,.69);ell(dark,0,1.17,-.04,.40,.10,.46);
+  box(white,0,1.17,.78,.76,.65,.35);box(0xff5d82,0,1.27,.97,.29,.15,.035);
+ }else if(id==='broom'){
+  box(0x987047,0,.81,-.25,.15,.15,2.30);ell(0x9455e8,0,1.24,.31,.28,.11,.41);
+  ell(0xffca63,0,.73,1.1,.29,.23,.58);box(0x9455e8,0,.73,.79,.43,.43,.13);box(gold,0,1.01,-1.49,.17,.17,.17).rotation.z=Math.PI/4;
+ }else if(id==='carpet'){
+  box(0xff557c,0,.42,0,1.42,.065,2.28);box(0x7353cf,0,.46,0,1.13,.035,1.69);box(0x42d5d1,0,.49,0,.55,.03,.55).rotation.y=Math.PI/4;
+  for(const s of [-1,1])box(gold,s*.64,.46,0,.065,.035,1.8);
+ }else if(id==='cart'){
+  box(metal,0,.47,.15,1.02,.09,1.54);box(0xff526e,0,1.08,-.72,.88,.28,.09);
+  for(const s of [-1,1]){box(metal,s*.55,.90,.14,.055,.53,1.54);for(const z of [-.63,.83])ell(dark,s*.49,.20,z,.08,.15,.15);}
+  box(0x72e3d4,0,1.83,-.62,.84,.09,.09);box(gold,0,.71,.77,.45,.40,.24);
+ }
+ return root;
 }

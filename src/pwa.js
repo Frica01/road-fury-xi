@@ -1,6 +1,6 @@
 // RC3: progressive enhancement; no forced navigation or reload.
 (()=>{
- const cacheVersion='v136rc1p63';
+ const cacheVersion='v136rc1p64';
  const ua=navigator.userAgent||'',iphone=/iPhone|iPod/i.test(ua),ios=iphone||/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1),wechat=/MicroMessenger/i.test(ua),standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
  const $=id=>document.getElementById(id),open=$('pwaOpen'),dialog=$('pwaDialog'),hint=$('pwaHint'),install=$('pwaInstall'),prepare=$('pwaPrepare'),status=$('pwaStatus'),onlineFull=$('onlineFull');
  let prompt=null,registration=null;
