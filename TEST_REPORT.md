@@ -47,3 +47,5 @@
 - SPEED 第一轮：增加 6 个纯函数测试（点火、帧率一致性、释放、reduced-motion、暂停、巡航）；本次未执行 Node/Chromium 或真实 3D，待新提交 CI。PWA 缓存更新 p3。
 
 - 12894f7：Actions 46806150951 container 成功；regression 的 npm test 失败（landmarks_test.mjs 固定字符串 cruiseFov*(1-rush) 已废弃）。本轮修正测试检查新 speedFeedback 集成，新增 HUD/结算/设置 DOM 检查。未在当前聊天运行 Chromium/Node；新 CI 待验证。
+
+- 12894f7：Game CI 46806150951 的 npm test 失败于旧镜头断言，容器成功。fa52e7c：Game CI 46807073729 的 npm test 已通过，容器成功，但 online_visibility_test.cjs 的4个测试因 DOM 替身缺少 classList.toggle 失败。当前已补齐替身，增加横屏设置和 GLORY 冠军/未完赛断言；尚未运行新 CI 或真实手机。GitHub Pages 自动构建与 Game CI 分开，不等于回归验收。

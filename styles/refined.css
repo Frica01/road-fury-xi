@@ -280,3 +280,32 @@ body.game-rotated :is(#advancedSettings,#raceReplay){width:min(720px,calc(var(--
 #raceReplay button{min-height:44px;padding:7px 14px;font-size:13px;margin:3px}
 #raceReplay :is(#clipCanvas,#clip3D canvas){max-height:min(45dvh,320px);object-fit:contain}
 body.game-rotated #raceReplay :is(#clipCanvas,#clip3D canvas){max-height:calc(var(--game-h)*.45)}
+
+/* Landscape-first in-race settings: fit the logical game viewport, not a portrait form. */
+#advancedSettings.in-race{padding:12px 16px;max-height:calc(100dvh - 24px)!important}
+#advancedSettings.in-race .rc2-dialog-head{margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#advancedSettings.in-race .rc2-dialog-head h2{font-size:20px;margin:0}
+#advancedSettings.in-race .rc2-dialog-head button{min-height:44px;padding:6px 16px;font-size:14px;margin:0}
+#advancedSettings.in-race .rc2-fields{gap:8px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#advancedSettings.in-race .rc2-fields select{min-height:44px;font-size:13px}
+#advancedSettings.in-race .rc2-fields label:has(input[type=checkbox]){min-height:44px;margin:0}
+#advancedSettings.in-race #controlModeInfo{grid-column:1/-1;letter-spacing:0}
+#advancedSettings.in-race .control-hint{font-size:10px;margin:0}
+@media(orientation:landscape){
+ #advancedSettings.in-race{width:min(760px,92vw);max-width:none}
+ #advancedSettings.in-race .rc2-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+body.game-rotated #advancedSettings.in-race{width:min(760px,calc(var(--game-w)*.92))!important;max-height:calc(var(--game-h) - 24px)!important;transform:translate(-50%,-50%) rotate(90deg)}
+body.game-rotated #advancedSettings.in-race .rc2-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* GLORY: short, non-blocking result reveal with honest result-specific emphasis. */
+#resultGlory[hidden]{display:none!important}
+#resultGlory{grid-column:1/-1;border:1px solid #9cddd54d;border-left:3px solid #9cddd5;border-radius:8px;padding:8px 12px;text-align:left;display:grid;gap:3px;background:#9cddd50d}
+#gloryHeadline{font-size:clamp(15px,2.8vmin,21px);letter-spacing:.4px;color:#c3ebe3}
+#gloryHighlights{font-size:11px;line-height:1.35;color:#c6d8e3;overflow-wrap:anywhere}
+#resultPanel[data-glory=champion] #resultGlory,#resultPanel[data-glory=record] #resultGlory,#resultPanel[data-glory=podium] #resultGlory{border-color:#ebbd7777;border-left-color:#ebbd77;background:linear-gradient(105deg,#ebbd7720,#ebbd7705)}
+#resultPanel:is([data-glory=champion],[data-glory=record],[data-glory=podium]) #gloryHeadline{color:#ffd799}
+#resultPanel[data-glory=retry] #resultGlory{border-left-color:#a6b4bd;background:#a6b4bd0d}
+@media(prefers-reduced-motion:no-preference){
+ #raceResult:not([hidden]) #resultGlory:not([hidden]){animation:gloryReveal .35s ease-out both}
+ @keyframes gloryReveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+}

@@ -48,7 +48,21 @@ with sync_playwright() as w:
         if width<height:
             p.evaluate("document.body.classList.add('game-rotated');document.body.style.setProperty('--game-w', innerHeight+'px');document.body.style.setProperty('--game-h', innerWidth+'px');document.body.style.width=innerHeight+'px';document.body.style.height=innerWidth+'px';document.body.style.transform='translateX('+innerWidth+'px) rotate(90deg)'")
             check_layout(True)
+            p.locator('#raceSettings').click()
+            assert p.locator('#advancedSettings').is_visible()
+            assert p.locator('#advancedSettings .rc2-fields').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==4
+            settings_box=p.locator('#advancedSettings').bounding_box()
+            assert settings_box['x']>=-2 and settings_box['y']>=-2
+            assert settings_box['x']+settings_box['width']<=width+2 and settings_box['y']+settings_box['height']<=height+2
+            p.locator('#advancedSettings .rc2-dialog-head button').click()
+            assert p.locator('#racePause').is_visible() and p.evaluate('paused')
             p.evaluate("document.body.classList.remove('game-rotated');document.body.style.transform='none';document.body.style.width=innerWidth+'px';document.body.style.height=innerHeight+'px';document.body.style.setProperty('--game-w', innerWidth+'px');document.body.style.setProperty('--game-h', innerHeight+'px')")
+        if width>height:
+            p.locator('#raceSettings').click()
+            assert p.locator('#advancedSettings .rc2-fields').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==4
+            assert p.locator('#advancedSettings').evaluate('d=>d.offsetWidth>d.offsetHeight&&d.scrollWidth<=d.clientWidth+2')
+            p.locator('#advancedSettings .rc2-dialog-head button').click()
+            assert p.evaluate('paused')
         p.locator('#raceResume').click()
         p.wait_for_function('!paused')
         assert p.evaluate('running')
@@ -72,12 +86,20 @@ with sync_playwright() as w:
             assert p.locator('#'+key).is_visible(), key
         p.evaluate("document.querySelector('#routeHUD').classList.remove('hud-quiet');document.querySelector('#routeHUD').textContent='断桥 80m'")
         assert p.locator('#routeHUD').is_visible()
-        p.evaluate("document.querySelector('#raceResult').hidden=false")
+        p.evaluate("""()=>{document.querySelector('#resultRankLabel').textContent='最终排名';document.querySelector('#resultRank').textContent='1 / 21';document.querySelector('#resultTime').textContent='1:30';document.querySelector('#resultSpeed').textContent='301';document.querySelector('#raceResult').hidden=false}""")
+        p.wait_for_function("document.querySelector('#resultPanel').dataset.glory==='champion'")
+        assert '冠军' in p.locator('#gloryHeadline').inner_text()
+        assert '301' in p.locator('#gloryHighlights').inner_text()
         assert p.locator('#resultPanel').evaluate('d=>d.scrollWidth<=d.clientWidth+2')
         for key in ['resultRetry','resultReplay','resultMenu']:
             assert p.locator('#'+key).is_visible(), key
         if width>height:
             assert p.locator('#resultPanel').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length") == 2
+        p.evaluate("document.querySelector('#raceResult').hidden=true")
+        p.wait_for_function("document.querySelector('#resultGlory').hidden")
+        p.evaluate("""()=>{document.querySelector('#resultTime').textContent='未完赛';document.querySelector('#raceResult').hidden=false}""")
+        p.wait_for_function("document.querySelector('#resultPanel').dataset.glory==='retry'")
+        assert '冠军' not in p.locator('#gloryHeadline').inner_text()
         p.evaluate("document.querySelector('#raceResult').hidden=true;document.querySelector('#advancedSettings').showModal()")
         assert p.locator('#advancedSettings').is_visible()
         assert p.locator('#advancedSettings').evaluate('d=>d.scrollWidth<=d.clientWidth+2')

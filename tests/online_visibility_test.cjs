@@ -26,9 +26,9 @@ function setup(mobile) {
     window: { roadOnline: { room, serverNow: () => 0, send() {} } },
     mobile, player, renderSettings: { q: 'low' }, pose: (target) => poseCalls.push(target.d),
     manual: true, now: 0, lastMap: 0, center: () => 0, branchAt: () => null, nextBranch: () => null,
-    landmarkAt: () => null, landmarkAhead: () => null, crossingAhead: () => null, roadSurface: () => ({ label: 'road' }),
+    landmarkAt: () => null, landmarkAhead: () => null, crossingAhead: () => null, roadSurface: () => ({ id: 'main', label: 'road' }),
     raceTerrain: { id: 'road' }, mode: 'road', rules: { rivals: false }, rivals: [],
-    $: (id) => id === 'map' ? { getContext: () => painter } : {},
+    $: (id) => id === 'map' ? { getContext: () => painter } : {classList:{toggle(){}},textContent:''},
   });
   runInContext(`${mapHelpers}\n${onlineFrame}`, context);
   return {

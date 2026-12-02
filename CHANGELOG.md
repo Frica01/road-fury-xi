@@ -1,6 +1,8 @@
 # CHANGELOG
 
 ## V13.6-RC2 · ENGINEERING（开发中）
+- 修复联机地图测试夹具与被捕获后速度特效；比赛设置横屏四列布局，设置关闭保留暂停，结束比赛关闭嵌套设置。
+- GLORY 第一轮：冠军/领奖台/个人最佳/完赛/未完赛/团队结果反馈，基于结算数据的真实亮点与冠军音效，尊重 reduced-motion。PWA v136rc1p5。
 - IMMERSION：比赛 HUD 隐藏普通路况、无通缉/击倒、晴昼和骑手装饰信息，保留危险、网络、状态及关键操作反馈；结算双栏、设置和回放横屏适配。修正 SPEED 的旧镜头集成断言。PWA v136rc1p4。
 - SPEED 第一轮：氮气点火脉冲、渐进速度线、有限镜头扩展、风声/尾焰反馈；低中画质限制速度线数量，遵循 reduced-motion；物理与协议不变。PWA 缓存 v136rc1p3。
 - 新增 deploy.sh、rollback.sh 与 tools/deploy.py；标准 Compose 接管、SQLite 备份校验、固定镜像、部署日志状态、失败回滚。CI 增加隔离部署演练。

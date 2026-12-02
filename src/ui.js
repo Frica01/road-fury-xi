@@ -58,3 +58,34 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  function filter(key){for(const c of cards)c.hidden=key==='female'?!female.has(c.dataset.outfit):female.has(c.dataset.outfit);for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.group===key));}
  for(const [key,name] of [['female','原创女性 · 6'],['classic','经典收藏 · 11']]){const b=document.createElement('button');b.type='button';b.className='world-tab';b.dataset.group=key;b.textContent=name;b.onclick=()=>filter(key);tabs.append(b);}
  const old=syncPortrait;syncPortrait=function(f){old(f);filter(female.has(f.id)?'female':'classic');};filter(female.has(cards.find(c=>c.getAttribute('aria-pressed')==='true')?.dataset.outfit)?'female':'classic');})();
+
+
+// GLORY: derive celebration only from finalized result fields; never grant rewards.
+(()=>{
+ const $=id=>document.getElementById(id),result=$('raceResult'),panel=$('resultPanel'),glory=$('resultGlory');
+ function refreshGlory(){
+  if(result.hidden){glory.hidden=true;panel.removeAttribute('data-glory');return;}
+  const rankLabel=$('resultRankLabel').textContent,rank=Number.parseInt($('resultRank').textContent,10),time=$('resultTime').textContent.trim(),title=$('resultTitle').textContent;
+  const completed=/^(?:\d+(?:\.\d+)?\s*s|\d+:\d{2})$/.test(time),team=rankLabel==='团队逃生',teamWin=team&&title==='全员逃亡成功！';
+  const record=completed&&!team&&$('resultBest').textContent.includes('NEW RECORD');
+  const ranked=rankLabel==='最终排名'&&completed&&Number.isFinite(rank)&&rank>0;
+  let mood='finish',headline='挑战结束 · 下一局再战';
+  if(team){mood=teamWin?'champion':'retry';headline=teamWin?'全队凯旋':'并肩再战';}
+  else if(!completed){mood='retry';headline='下一次，继续挑战';}
+  else if(ranked&&rank===1){mood='champion';headline='冠军车手 · FIRST PLACE';}
+  else if(record){mood='record';headline='突破自我 · NEW RECORD';}
+  else if(ranked&&rank<=3){mood='podium';headline='登上领奖台 · TOP 3';}
+  else{headline='成功完赛 · FINISHER';}
+  const highlights=[];
+  if(record)highlights.push('新个人最佳');
+  const speed=Number($('resultSpeed').textContent);
+  if(Number.isFinite(speed)&&speed>=280)highlights.push('极速 '+Math.round(speed)+' km/h');
+  if($('resultAchievements').textContent.trim())highlights.push($('resultAchievements').textContent.trim());
+  const count=Number($('resultKills').textContent);
+  if(count>0)highlights.push((team?'成功救援':$('resultKills').nextElementSibling.textContent)+' '+count);
+  $('gloryHeadline').textContent=headline;$('gloryHighlights').textContent=highlights.join(' · ')||'每一场比赛，都是下一次突破的起点。';
+  panel.dataset.glory=mood;glory.hidden=false;
+ }
+ new MutationObserver(refreshGlory).observe(result,{attributes:true,attributeFilter:['hidden']});
+ refreshGlory();
+})();
