@@ -73,6 +73,7 @@ class Peer:
     escape_grace: float = 0
     rescues: int = 0
     reconnect: bool = False
+    weather_v1: bool = False
     resume_digest: str = field(default='', repr=False)
     reserved_until: float | None = None
     seat_lane: float = 0
@@ -111,6 +112,7 @@ class Room:
     rescue_since: float = 0
     escape_outcome: str = ""
     reconnect_race: bool = False
+    weather_seed: str = ''
     result_players: list | None = None
     series: dict = field(default_factory=dict)
     def advance_bots(self, t):
@@ -120,7 +122,7 @@ class Room:
             self.bot_states=[previous.get(b.id) or b.snapshot(elapsed,self.laps*LAP_LENGTH) for b in self.bots]
     def snapshot(self):
         league=series.snapshot(self)
-        return {'type':'room',**({'series':league} if league is not None else {}),'protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,'serverTime':now()*1000,'reason':self.reason,**({'resultPlayers':self.result_players} if self.result_players is not None else {}),**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':p.seat_lane if self.reconnect_race else (i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,'connected':p.reserved_until is None,'autopilot':self.reconnect_race and p.reserved_until is not None and p.finished is None and self.phase in ('countdown','race'),'assisted':p.assist_seconds>0,'assistSeconds':round(p.assist_seconds,3),**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
+        return {'type':'room',**({'series':league} if league is not None else {}),'protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,**({'weatherSeed':self.weather_seed} if self.weather_seed else {}),'serverTime':now()*1000,'reason':self.reason,**({'resultPlayers':self.result_players} if self.result_players is not None else {}),**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':p.seat_lane if self.reconnect_race else (i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,'connected':p.reserved_until is None,'autopilot':self.reconnect_race and p.reserved_until is not None and p.finished is None and self.phase in ('countdown','race'),'assisted':p.assist_seconds>0,'assistSeconds':round(p.assist_seconds,3),**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
     def ensure_results_host(self):
         # Keep the racing host's identity until settlement; an online player can then rematch.
         if self.reconnect_race and self.phase=='results':
@@ -219,6 +221,7 @@ def resume(p, data, t, abandon=False):
     if not old: return denied()
     if old.reserved_until is None: return denied(True)
     if t>=old.reserved_until or not old.closing: return denied()
+    if not abandon and r.weather_seed and data.get('weatherV1') is not True: return denied()
     if abandon:
         detach(old); p.send({'type':'abandoned','code':code,'race':race}); return
     advance_assist(r,t)
@@ -271,7 +274,7 @@ def handle(p, data):
         elif not r: return fail(p,'房间不存在')
         if r.phase!='lobby' or len(r.peers)>=MAX_PLAYERS: return fail(p,'房间已满或比赛已经开始')
         p.name=clean_name(data.get('name')); outfit=data.get('outfit'); p.outfit=outfit if isinstance(outfit,str) and outfit in OUTFITS else 'classic'
-        combat.reset(p); world.reset(p); escape.reset(p); p.room=r; p.ready=False; p.finished=None; p.state={}; p.reconnect=data.get('reconnect') is True; p.resume_digest=''; p.reserved_until=None; p.assist_at=p.assist_seconds=0; r.peers.append(p); r.updated=t; r.broadcast(); return
+        combat.reset(p); world.reset(p); escape.reset(p); p.room=r; p.ready=False; p.finished=None; p.state={}; p.reconnect=data.get('reconnect') is True; p.weather_v1=data.get('weatherV1') is True; p.resume_digest=''; p.reserved_until=None; p.assist_at=p.assist_seconds=0; r.peers.append(p); r.updated=t; r.broadcast(); return
     if kind=='leave': detach(p); p.send({'type':'left'}); return
     r=p.room
     if not r: return fail(p,'请先加入房间')
@@ -317,6 +320,7 @@ def handle(p, data):
         if r.phase!='lobby' or p.id!=r.host or len(r.peers)<2 or not all(a.ready for a in r.peers): return fail(p,'仅房主可在至少两人全部准备后开始')
         r.phase='countdown'; r.race=secrets.token_hex(8); r.start_at=t+START_DELAY; r.reason=''; r.updated=t
         r.reconnect_race=r.mode=='pure' and all(a.reconnect for a in r.peers)
+        r.weather_seed=r.race if all(a.weather_v1 for a in r.peers) else ''
         for i,a in enumerate(r.peers):
             a.seat_lane=(i-(len(r.peers)-1)/2)*1.6; a.assist_at=a.assist_seconds=0
             combat.reset(a); world.reset(a)
@@ -332,7 +336,7 @@ def handle(p, data):
             if a.reserved_until is not None: detach(a)
         for a in r.peers: a.resume_digest=''; a.assist_at=a.assist_seconds=0
         r.reconnect_race=False; r.result_players=None
-        r.phase='lobby'; r.race=''; r.reason=''; r.start_at=0; r.updated=t; r.bots=[]; r.bot_states=[]; r.items.clear(); r.contacts.clear(); r.escape_outcome=''; r.rescue_helper=''; r.rescue_since=0; r.rex_d=-65; r.rex_x=0
+        r.phase='lobby'; r.race=''; r.weather_seed=''; r.reason=''; r.start_at=0; r.updated=t; r.bots=[]; r.bot_states=[]; r.items.clear(); r.contacts.clear(); r.escape_outcome=''; r.rescue_helper=''; r.rescue_since=0; r.rex_d=-65; r.rex_x=0
         for a in r.peers: combat.reset(a); world.reset(a); escape.reset(a); a.ready=False; a.finished=None; a.state={}
         r.broadcast(); return
     if kind=='state':

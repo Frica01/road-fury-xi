@@ -89,7 +89,7 @@
   if(!window.roadEngineReady){report('请等待3D引擎加载完成');return;}
   if((type==='join'||code.value.trim())&&!/^\d{6,12}$/.test(code.value.trim())){report('请输入6～12位数字房间号');return;}
   $('onlineCreate').disabled=$('onlineJoin').disabled=true;report('正在连接联机服务器…');
-  try{await connect();if(intentional||!dialog.open)return;const selected=document.querySelector('[data-outfit][aria-pressed="true"]');send(type,{code:code.value.trim(),name:name.value,outfit:selected?.dataset.outfit||'classic',map:map.value,laps:Number(laps.value),target:Number(target.value),mode:mode.value,reconnect:true});report('等待房间响应…');}catch(e){report(e.message);}finally{refreshTicket();}
+  try{await connect();if(intentional||!dialog.open)return;const selected=document.querySelector('[data-outfit][aria-pressed="true"]');send(type,{code:code.value.trim(),name:name.value,outfit:selected?.dataset.outfit||'classic',map:map.value,laps:Number(laps.value),target:Number(target.value),mode:mode.value,reconnect:true,weatherV1:true});report('等待房间响应…');}catch(e){report(e.message);}finally{refreshTicket();}
  }
  open.onclick=()=>{if(!room){const selected=document.querySelector('[data-scene][aria-pressed="true"]')?.dataset.scene;if(mode.value!=='escape'&&[...map.options].some(o=>o.value===selected))map.value=selected;}show();report(ticket&&!room?'有未结束的比赛，请恢复或放弃原席位':'竞速 / 格斗 / 道具 / 合作逃亡 · 2～8人');};
  $('onlineClose').onclick=()=>{if(room){send('leave');closeSocket();}else closeSocket(true);dialog.close();};
@@ -109,7 +109,7 @@
   if(!ticket||pending||room)return;
   if(kind==='resume'&&(!window.roadEngineReady||!window.roadOnlineGame?.canResume?.())){show();report('请先结束当前游戏并等待引擎就绪');return;}
   show();pending=kind;refreshTicket();report(kind==='resume'?'正在恢复原比赛…':'正在放弃原席位…');
-  try{await connect();if(pending!==kind||!ticket||!dialog.open)return;if(!send(kind,{code:ticket.code,race:ticket.race,token:ticket.token}))throw Error('连接尚未就绪');
+  try{await connect();if(pending!==kind||!ticket||!dialog.open)return;if(!send(kind,{code:ticket.code,race:ticket.race,token:ticket.token,weatherV1:true}))throw Error('连接尚未就绪');
    resumeTimer=setTimeout(()=>{closeSocket(true);report('服务器响应超时，请重试');},8000);
   }catch(e){closeSocket(true);report(e.message);}
  }

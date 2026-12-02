@@ -4,25 +4,60 @@ export const PHASE_LABEL={dawn:'日出',day:'晴昼',dusk:'黄昏',night:'夜间
 const MAPS={road:['rain','leaves'],rift:['rain','leaves'],jungle:['rain','leaves'],india:['rain','leaves'],tibet:['snow','snow'],desert:['dust','dust'],cyber:['rain','none'],heaven:['cloud','cloud'],lava:['embers','embers'],alien:['dust','dust'],candy:['petals','petals'],ocean:['bubbles','bubbles']};
 const NAMES={rain:'降雨',snow:'飘雪',dust:'风沙',cloud:'流云',embers:'火山灰',petals:'花瓣',bubbles:'水下气泡',none:'晴朗',leaves:'落叶'};
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-export function climateState(){return {progress:0,override:null,phase:'dawn',visual:null,clock:0,rgb:null};}
+export function climateState(plan=null){return {progress:0,override:null,phase:'dawn',visual:null,clock:0,rgb:null,plan};}
 export function nextPhase(phase){return PHASES[(PHASES.indexOf(phase)+1)%PHASES.length];}
 export function phaseAt(progress){return progress<900?'dawn':progress<2100?'day':progress<3300?'storm':progress<4500?'dusk':progress<5400?'night':'fog';}
+// FUN REVOLUTION III: bounded authored weather stories, seeded once per race.
+// The manual six-phase cycle is unchanged; clearing is an automatic-only phase.
+const stories=[
+ ['storm','clearing','day','dusk'],
+ ['day','storm','clearing','day'],
+ ['fog','day','storm','clearing'],
+ ['dawn','day','storm','clearing'],
+ ['storm','clearing','dusk','night'],
+ ['night','dawn','fog','day']
+];
+export function climatePlan(seed,distance=6000){
+ let h=2166136261;for(const ch of String(seed)){h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;}
+ const phases=stories[h%stories.length].slice(),length=Math.max(1,Number.isFinite(distance)?distance:6000);
+ const first=.22+(h>>>8)%9*.01,second=.49+(h>>>16)%8*.01,third=.74+(h>>>24)%8*.01;
+ return {phases,starts:[0,first*length,second*length,third*length],length};
+}
+export function plannedPhase(plan,progress){
+ if(!plan)return phaseAt(progress);
+ let at=Math.max(0,Number.isFinite(progress)?progress:0),i=0;
+ while(i+1<plan.starts.length&&at>=plan.starts[i+1])i++;
+ return plan.phases[i];
+}
+// Shared room clock, independent of player position, frame rate or reconnect history.
+const blendKeys=['mix','hemi','sun','fog','night','precip','cloud','rain','particles','sunHeight','celestial','wet'];
+export function sharedClimate(state,map,seconds){
+ const plan=state.plan;if(!plan)return advanceClimate(state,map,0,0,false,'day',true);
+ const t=Math.max(0,Number.isFinite(seconds)?seconds:0),cycle=Math.min(t,plan.length),phase=plannedPhase(plan,cycle),i=plan.phases.indexOf(phase);
+ // Duplicate phases are legal; find the current index by its boundary instead.
+ let index=0;while(index+1<plan.starts.length&&cycle>=plan.starts[index+1])index++;
+ const target=cachedTarget(map,phase),previous=cachedTarget(map,index?plan.phases[index-1]:phase);
+ const u=index?clamp((cycle-plan.starts[index])/7,0,1):1,a=u*u*(3-2*u),v=state.visual||(state.visual={...target});
+ for(const k of blendKeys)v[k]=previous[k]+(target[k]-previous[k])*a;
+ let tint=0;for(const shift of [16,8,0])tint|=Math.round(((previous.tint>>shift)&255)+(((target.tint>>shift)&255)-((previous.tint>>shift)&255))*a)<<shift;
+ v.tint=tint;v.kind=target.kind;v.label=target.label;v.phase=phase;state.phase=phase;state.clock=t;state.progress=t;return v;
+}
 // The palette is mixed with the current realm's original colors, not a universal blue sky.
 export function climateTarget(map,phase){
  const [event,ambient]=MAPS[map]||MAPS.road;
- const p={dawn:[0xf4b994,.26,.91,1.12,1,0,0,.24],day:[0xa8d6f1,.20,1,1,0,0,0,.19],dusk:[0xf0a079,.35,.72,.78,1,0,0,.32],night:[0x182847,.64,.34,.17,1,1,0,.08],storm:[0x718899,.48,.67,.40,1.8,0,.85,.72],fog:[0xb0bec1,.40,.78,.55,2.5,0,0,.56]}[phase]||[0xa8d6f1,.20,1,1,0,0,0,.19];
+ const p={dawn:[0xf4b994,.26,.91,1.12,1,0,0,.24],day:[0xa8d6f1,.20,1,1,0,0,0,.19],dusk:[0xf0a079,.35,.72,.78,1,0,0,.32],night:[0x182847,.64,.34,.17,1,1,0,.08],storm:[0x718899,.48,.67,.40,1.8,0,.85,.72],fog:[0xb0bec1,.40,.78,.55,2.5,0,0,.56],clearing:[0xc8dce6,.27,.89,.82,1.35,0,.08,.42]}[phase]||[0xa8d6f1,.20,1,1,0,0,0,.19];
  const [tint,mix,hemi,sun,fog,night,precip,cloud]=p;
  const special=['cyber','lava','alien','ocean'].includes(map);
- const kind=phase==='storm'?event:ambient;
- return {phase,label:phase==='storm'?NAMES[event]:PHASE_LABEL[phase]||'晴昼',kind,tint,mix:special?mix*.45:mix,hemi,sun,fog:Math.max(1,fog),night:special&&map!=='ocean'?Math.max(.45,night):night,precip,cloud:map==='ocean'?0:cloud,celestial:map==='ocean'?0:1,sunHeight:phase==='day'?.78:phase==='dusk'||phase==='dawn'?.15:.35,rain:event==='rain'?precip:0,particles:kind==='none'||kind==='rain'?0:phase==='storm'?1:.35};
+ const kind=phase==='storm'||phase==='clearing'?event:ambient;
+ return {phase,label:phase==='clearing'?({rain:'雨歇 · 云散',snow:'雪歇 · 云散',dust:'风沙渐息',cloud:'云海渐开',embers:'火山灰消散',petals:'花雨渐歇',bubbles:'水流渐静'}[event]||'云开雾散'):phase==='storm'?NAMES[event]:PHASE_LABEL[phase]||'晴昼',kind,tint,mix:special?mix*.45:mix,hemi,sun,fog:Math.max(1,fog),night:special&&map!=='ocean'?Math.max(.45,night):night,precip,cloud:map==='ocean'?0:cloud,celestial:map==='ocean'?0:1,sunHeight:phase==='day'?.78:phase==='dusk'||phase==='dawn'?.15:.35,rain:event==='rain'?precip:0,wet:event==='rain'?(phase==='storm'?1:phase==='clearing'?.65:0):0,particles:kind==='none'||kind==='rain'?0:phase==='storm'?1:phase==='clearing'?.18:.35};
 }
 const targetCache=new Map();
 function cachedTarget(map,phase){const key=(Object.hasOwn(MAPS,map)?map:'road')+':'+phase;if(!targetCache.has(key))targetCache.set(key,Object.freeze(climateTarget(map,phase)));return targetCache.get(key);}
 export function advanceClimate(state,map,d,dt,active,setting='auto',snap=false){
  if(active){state.progress=Math.max(state.progress,Number.isFinite(d)?d:0);state.clock+=clamp(dt,0,.1);}
- const phase=state.override||(setting==='auto'?phaseAt(state.progress):PHASES.includes(setting)?setting:'day');
- const target=PHASES.includes(phase)?cachedTarget(map,phase):climateTarget(map,phase),a=snap||!state.visual?1:1-Math.exp(-clamp(dt,0,.1)*1.35);
- if(a===1){state.visual={...target};state.rgb=[16,8,0].map(b=>(target.tint>>b)&255);}else {const v=state.visual;for(const k of ['mix','hemi','sun','fog','night','precip','cloud','rain','particles','sunHeight','celestial'])v[k]+=(target[k]-v[k])*a; // color blend component-wise, without integer interpolation artifacts
+ const phase=state.override||(setting==='auto'?plannedPhase(state.plan,state.progress):PHASES.includes(setting)?setting:'day');
+ const target=PHASES.includes(phase)||phase==='clearing'?cachedTarget(map,phase):climateTarget(map,phase),a=snap||!state.visual?1:1-Math.exp(-clamp(dt,0,.1)*1.35);
+ if(a===1){state.visual={...target};state.rgb=[16,8,0].map(b=>(target.tint>>b)&255);}else {const v=state.visual;for(const k of blendKeys){const rate=k==='wet'&&target.wet<v.wet?1-Math.exp(-clamp(dt,0,.1)*.22):a;v[k]+=(target[k]-v[k])*rate;} // color blend component-wise, without integer interpolation artifacts
  for(let i=0;i<3;i++)state.rgb[i]+=(((target.tint>>(16-i*8))&255)-state.rgb[i])*a;v.tint=(Math.round(state.rgb[0])<<16)|(Math.round(state.rgb[1])<<8)|Math.round(state.rgb[2]);v.kind=target.kind;v.label=target.label;v.phase=phase;}
  state.phase=phase;return state.visual;
 }
