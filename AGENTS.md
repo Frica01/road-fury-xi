@@ -9,3 +9,5 @@
 - Node: npm test；额外运行联机客户端/PWA 测试。Python: tests/launch_test.py、tests/guest_save_test.py 等；Docker: 构建、健康检查、tools/smoke.py。
 - 真实 WebGL、手机及公网验收不能被 mock 测试替代。
 - 发布前更新文档与版本标识，保留提交历史；不使用 force push，不直接部署生产环境。
+
+- 部署由 Codex + SSH 手动触发：先核对 DEPLOYMENT.md 与真实 Compose 配置，采用脚本接管、备份、固定版本升级、健康检查及回滚；不启用 push 自动生产发布。配置不匹配立即停止。

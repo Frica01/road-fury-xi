@@ -37,3 +37,8 @@
 - 新增 `tests/playability_ui_test.py`：本地真实 Chromium DOM + 引擎状态 doubles，3/3 视口（390×844、844×390、1440×900）通过世界分类、地图箭头循环、暂停/继续、联机不暂停、取消/确认退出。初始测试夹具缺少 viewport 初始化，修正后通过。CI 已加入该测试；真实触屏手势、WebGL、实际联机尚未验收。
 
 - 横屏暂停面板增量：已增加原生横屏、竖屏及模拟横屏的边界、列数、纵向溢出断言；本次未执行 Chromium 或全量回归，待 CI 及手机实测。此前 p1 的测试结果不代表 p2 已通过。
+
+
+## RC2 工程化增量
+- 已核实 GitHub Actions run 46804724675，提交 3de0621 的 regression/container 均成功，包括 Chromium playability、Node 回归与 Docker smoke。
+- 新部署/回滚脚本及隔离 CI 演练已加入；本次尚未执行新脚本，不能沿用上次 CI 结果。生产服务器的实际 Compose 配置、备份恢复和公网验收仍待核实。
