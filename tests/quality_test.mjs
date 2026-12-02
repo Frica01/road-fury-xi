@@ -47,3 +47,5 @@ test('independent clarity settings round-trip in existing backup schema',()=>{co
 
 test('glory optional counters and daily progress round trip in existing backup version',()=>{const storage=sample(),save={...rawSave,progress:{...rawSave.progress,glory:{races:4,km:18,clean:2,podiums:1,tasks:2,daily:{day:'2026-12-02',values:{finish:2,clean:1},maps:[]}}}};storage.setItem('roadfury8',JSON.stringify(save));const cleaned=cleanSave(save),backup=exportBackup(storage);assert.equal(backup.version,1);assert.deepEqual(parseBackup(JSON.stringify(backup)).roadfury8,cleaned);assert.equal(cleaned.progress.glory.races,4);assert.equal(cleaned.progress.glory.km,18);});
 console.log(`${n}/${n} quality checks passed`);
+
+test('audio volume settings persist and old backups remain valid',()=>{const s=sample();writeSettings(s,{musicVolume:0,engineVolume:85,effectsVolume:100});assert.equal(readSettings(s).musicVolume,0);assert.equal(readSettings(s).engineVolume,85);assert.deepEqual(parseBackup(JSON.stringify(exportBackup(s)))[settingsKey],readSettings(s));assert.deepEqual(cleanSettings({musicVolume:-1,engineVolume:101,effectsVolume:'80'}),{});});
