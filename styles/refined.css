@@ -461,3 +461,6 @@ body.mobile[data-touch-opacity=solid] :is(#joystick,.actionPad button:not(.activ
 
 #overlay #guideOpen{background:#263b46;color:#edf3f4;border-radius:7px;font-size:12px;padding:7px 10px;min-height:44px}
 body.landscape-ui #overlay .menu-header #guideOpen{margin:0;flex:none}
+
+/* ACCESSIBILITY II: explicit reward equip action and unobtrusive first-visit guide. */
+#resultEquip[hidden]{display:none!important}#resultEquip:not([hidden]){background:#34554d;color:#e5fff4;border:1px solid #9cddd5;min-height:44px}#resultEquip:disabled{opacity:.7}#flameRewardList article button{min-height:44px;margin:0;padding:6px 8px;font-size:12px;border-radius:6px}#flameRewardList .flame-swatch{opacity:1}#overlay #guideOpen.guide-new{border:1px solid #ebbd77;color:#ffe0a6}#overlay #guideOpen.guide-new:after{content:' · 新手';font-size:10px}

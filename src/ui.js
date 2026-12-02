@@ -82,6 +82,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  picker.addEventListener('click',e=>{if(suppressClick&&e.isTrusted){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
  window.addEventListener('gameviewportchange',()=>{const id=last[category];if(id){userScroll=false;clearTimeout(settle);centerCard(cards.find(c=>c.dataset.scene===id),false);}});
  $('raceType').addEventListener('change',()=>brief(last[category]));
+ const previousModeDescription=syncModeDescription;syncModeDescription=function(){previousModeDescription();brief(last[category]);};
 
  function showGroup(id){category=id;const group=groups.find(g=>g[0]===id);if(!group)return;for(const card of cards)card.hidden=!group[2].includes(card.dataset.scene);for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===id));}
  for(const [id,name,maps] of groups){const tab=make('button','world-tab',name);tab.type='button';tab.dataset.category=id;tab.onclick=()=>{if(category===id)return;showGroup(id);const selected=cards.find(c=>c.dataset.scene===(last[id]||maps[0]));selected?.click();};tabs.append(tab);}
@@ -184,7 +185,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
 })();
 
 // ACCESSIBILITY I: optional quick guide, no mandatory tutorial or extra game state.
-(()=>{const $=id=>document.getElementById(id),dialog=$('accessGuide');$('guideOpen').onclick=()=>{ $('guideControls').textContent=roadViewport.mobile?'方向摇杆：向上加速、左右转向、向下刹车/倒车。动作按钮：氮气、飞跃、攻击。':'W / ↑ 加速，A/D 或左右方向键转向，S / ↓ 刹车，Shift 氮气，空格飞跃，J 攻击。';dialog.showModal();};$('guideClose').onclick=()=>dialog.close();$('guidePractice').onclick=()=>{if($('start').disabled)return;dialog.close();window.roadPracticeRequested=true;$('raceType').value='free';$('raceType').dispatchEvent(new Event('change',{bubbles:true}));$('start').click();};$('guideFull').onclick=()=>roadViewport.fullscreen();new MutationObserver(()=>{$('guidePractice').disabled=$('start').disabled;}).observe($('start'),{attributes:true,attributeFilter:['disabled']});$('guidePractice').disabled=$('start').disabled;})();
+(()=>{const $=id=>document.getElementById(id),dialog=$('accessGuide');$('guideOpen').onclick=()=>{ $('guideControls').textContent=roadViewport.mobile?'方向摇杆：向上加速、左右转向、向下刹车/倒车。动作按钮：氮气、飞跃、攻击。':'W / ↑ 加速，A/D 或左右方向键转向，S / ↓ 刹车，Shift 氮气，空格飞跃，J 攻击。';dialog.showModal();};$('guideClose').onclick=()=>dialog.close();$('guidePractice').onclick=()=>{if($('start').disabled)return;dialog.close();window.roadPracticeRequested=true;window.roadPracticePrevious=$('raceType').value;$('raceType').value='free';syncModeDescription();$('start').click();};$('guideFull').onclick=()=>roadViewport.fullscreen();new MutationObserver(()=>{$('guidePractice').disabled=$('start').disabled;}).observe($('start'),{attributes:true,attributeFilter:['disabled']});$('guidePractice').disabled=$('start').disabled;})();
 
 function applyTouchPreferences(){
  const $=id=>document.getElementById(id),body=document.body;
@@ -194,3 +195,6 @@ function applyTouchPreferences(){
 }
 for(const id of ['touchSize','touchOpacity','touchHand'])document.getElementById(id).addEventListener('change',applyTouchPreferences);
 applyTouchPreferences();
+
+// A first-visit affordance, never a forced modal. The existing game configuration remains authoritative.
+(()=>{const b=document.getElementById('guideOpen'),key='rfGuideSeen';try{if(!localStorage.getItem(key))b.classList.add('guide-new');}catch{}b.addEventListener('click',()=>{b.classList.remove('guide-new');try{if(new URLSearchParams(location.search).get('qa')!=='1')localStorage.setItem(key,'1');}catch{}});})();

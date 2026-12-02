@@ -6,9 +6,11 @@ const ctx=vm.createContext({onlineRace:null,Math,Number,Set,groundFX:{clear(){}}
 vm.runInContext(['chooseRescuePoint','canRescue','emergencyRescue'].map(fn).join('\n'),ctx);
 let n=0;const test=(name,f)=>{f();n++;console.log('PASS',name)};
 const choose=ctx.chooseRescuePoint;
-test('light impact chooses safe lateral lane, no forward progress',()=>{const t=choose(100,0,100,false,0,(d,x)=>x!==0);assert.equal(t.d,100);assert.notEqual(t.x,0)});
+test('solo light impact retreats 10m and prefers a clear lateral route',()=>{const t=choose(100,0,100,false,0,(d,x)=>d<96||x!==0);assert.equal(t.d,90);assert.notEqual(t.x,0)});
+test('online legacy light impact retains same-distance safe lane',()=>{const t=choose(100,0,100,false,0,(d,x)=>x!==0,undefined,true);assert.equal(t.d,100);assert.notEqual(t.x,0)});
+test('solo searches farther for maneuvering room and uses safe fallback if needed',()=>{assert.equal(choose(100,0,100,false,0,d=>d<=85).d,70);assert.equal(choose(100,0,100,false,0,d=>d===90).d,90);assert.equal(choose(105,0,100,false,0,()=>true).d,90);});
 test('heavy collision retreats 10m',()=>assert.equal(choose(100,0,100,true,0,()=>true).d,90));
-test('blocked point searches farther back',()=>assert.equal(choose(100,0,100,true,0,d=>d<=80).d,80));
+test('blocked point searches farther back',()=>assert.equal(choose(100,0,100,true,0,d=>d<=80).d,55));
 test('safe lane checked before longer retreat',()=>{let t=choose(100,0,100,true,0,(d,x)=>d===90&&x===3.5);assert.equal(t.d,90);assert.equal(t.x,3.5)});
 test('never retreats across start or portal boundary',()=>{assert.equal(choose(5,0,5,true,0,()=>true).d,0);assert.equal(choose(1255,0,1255,true,1250,()=>true).d,1250)});
 test('no safe destination returns null',()=>assert.equal(choose(100,0,100,false,0,()=>false),null));
