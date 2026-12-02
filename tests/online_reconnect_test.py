@@ -1,4 +1,4 @@
-"""ONLINE I: race-scoped reservation and legacy compatibility."""
+"""ONLINE FINAL: race-scoped reservation, repeated wire reconnects and settlement."""
 import asyncio
 import json
 import socket
@@ -177,8 +177,11 @@ def autopilot_rules():
         fresh=srv.Peer(object())
         send(fresh,'resume',code=r.code,race=r.race,token=ta[0]['token'])
         assert fresh.finished==result and fresh.assist_seconds>0
-        send(fresh,'rematch')
-        assert r.phase=='lobby' and not r.reconnect_race and fresh.assist_seconds==0
+        assert r.host==b.id and r.result_players is not None
+        assert next(x for x in r.result_players if x['id']==fresh.id)['assisted']
+        send(fresh,'rematch'); assert r.phase=='results'  # returning host does not reclaim ownership
+        send(b,'rematch')
+        assert r.phase=='lobby' and not r.reconnect_race and fresh.assist_seconds==0 and r.result_players is None
         clock.return_value=200
         a,b,r,ta,tb=setup()
         clock.return_value=206
@@ -192,6 +195,43 @@ def autopilot_rules():
         srv.expire_reserved(r,326)
         assert r.phase=='results' and r.host==b.id and len(r.peers)==1
     print('PASS conservative pace, no catch-up, countdown/down recovery, assisted finish, expiry completion')
+
+
+def final_rules():
+    with patch.object(srv,'now') as clock:
+        clock.return_value=100
+        a,b,r,ta,tb=setup()
+        r.phase='race'; clock.return_value=106
+        srv.disconnect(a)
+        a.state.update(d=11999,v=42); b.finished=1000
+        srv.advance_assist(r,107)
+        assert r.phase=='results' and r.host==b.id
+        frozen=json.loads(json.dumps(r.result_players))
+        assert len(frozen)==2 and frozen[0]['assisted'] and frozen[0]['finishMs'] is not None
+        # The archived ranking remains available after the original host's ticket expires.
+        clock.return_value=226; srv.expire_reserved(r,226)
+        assert len(r.peers)==1 and r.snapshot()['resultPlayers']==frozen
+        send(b,'rematch')
+        assert r.phase=='lobby' and r.result_players is None
+
+        clock.return_value=300
+        a,b,r,ta,tb=setup()
+        r.phase='race'; a.finished=1000; b.finished=2000
+        assert srv.finish_if_complete(r,306)
+        srv.disconnect(a); assert r.host==b.id
+        srv.disconnect(b)
+        fresh=srv.Peer(object())
+        send(fresh,'resume',code=r.code,race=r.race,token=ta[0]['token'])
+        assert r.host==fresh.id and fresh.finished==1000
+        assert len(r.snapshot()['resultPlayers'])==2
+
+        clock.return_value=500
+        a,b,r,ta,tb=setup()
+        r.phase='race'; a.state.update(d=11999,v=42); a.sent_at=r.start_at+1199
+        clock.return_value=r.start_at+srv.LAP_TIME_LIMIT*r.laps+.01
+        send(a,'state',race=r.race,state=dict(d=12000,x=0,v=42,y=0,seq=1))
+        assert r.phase=='results' and a.finished is None and r.result_players[0]['finishMs'] is None
+    print('PASS assisted ranking archive, results host failover, rematch and hard race deadline')
 
 
 async def wire(port):
@@ -233,10 +273,59 @@ async def wire(port):
         await send(a,'leave');await recv(a,lambda m:m['type']=='left')
     print('PASS real local WebSocket disconnect, moving autopilot, resume and permanent leave')
 
+    async with websockets.connect(url,origin=origin) as a, websockets.connect(url,origin=origin) as b, websockets.connect(url,origin=origin) as c:
+        for ws in (a,b,c): await recv(ws,lambda m:m['type']=='hello')
+        await send(a,'create',code='456789',reconnect=True)
+        await recv(a,lambda m:m['type']=='room')
+        await send(b,'join',code='456789',reconnect=True)
+        await recv(b,lambda m:m['type']=='room')
+        await send(c,'join',code='456789',reconnect=True)
+        await recv(c,lambda m:m['type']=='room' and len(m['players'])==3)
+        for ws in (a,b,c): await send(ws,'ready',ready=True)
+        await recv(a,lambda m:m['type']=='room' and len(m['players'])==3 and all(p['ready'] for p in m['players']))
+        await send(a,'start')
+        ticket=await recv(a,lambda m:m['type']=='resume_ticket')
+        ident=ticket['id']; credentials={k:ticket[k] for k in ('code','race','token')}
+        def seat(m): return next((p for p in m['players'] if p['id']==ident),None)
+        initial=await recv(b,lambda m:m['type']=='room' and m['phase']=='race')
+        lane=seat(initial)['lane']
+        await a.close()
+        last_d=0
+        for cycle in range(3):
+            offline=await recv(b,lambda m:m['type']=='room' and m['race']==ticket['race'] and seat(m) and seat(m)['autopilot'] and seat(m)['state']['d']>last_d)
+            assert len(offline['players'])==3 and offline['host']==ident and seat(offline)['lane']==lane
+            async with websockets.connect(url,origin=origin) as fresh:
+                await recv(fresh,lambda m:m['type']=='hello')
+                await send(fresh,'resume',**credentials)
+                ack=await recv(fresh,lambda m:m['type']=='resumed')
+                assert ack['id']==ident and ack['state']['d']>=seat(offline)['state']['d'] and ack['assisted']
+                joined=await recv(c,lambda m:m['type']=='room' and m['race']==ticket['race'] and seat(m) and seat(m)['connected'] and seat(m)['state']['d']>=ack['state']['d'])
+                assert len(joined['players'])==3 and seat(joined)['lane']==lane
+                last_d=ack['state']['d']
+                async with websockets.connect(url,origin=origin) as duplicate:
+                    await recv(duplicate,lambda m:m['type']=='hello')
+                    await send(duplicate,'resume',**credentials)
+                    denied=await recv(duplicate,lambda m:m['type']=='resume_denied')
+                    assert denied['retryable'] is True
+                if cycle==1: fresh.transport.abort()  # abrupt TCP loss, no WebSocket close handshake
+                else: await fresh.close()
+        await recv(b,lambda m:m['type']=='room' and m['race']==ticket['race'] and seat(m) and not seat(m)['connected'])
+        async with websockets.connect(url,origin=origin) as fresh:
+            await recv(fresh,lambda m:m['type']=='hello')
+            await send(fresh,'abandon',**credentials)
+            await recv(fresh,lambda m:m['type']=='abandoned')
+        remaining=await recv(b,lambda m:m['type']=='room' and m['race']==ticket['race'] and len(m['players'])==2)
+        assert remaining['phase']=='race' and remaining['host']==remaining['players'][0]['id'] and seat(remaining) is None
+        await send(b,'leave'); await recv(b,lambda m:m['type']=='left')
+        await recv(c,lambda m:m['type']=='room' and len(m['players'])==1)
+        await send(c,'leave'); await recv(c,lambda m:m['type']=='left')
+    print('PASS three real clients, three resumes, TCP loss, duplicate rejection and host abandonment')
+
 
 if __name__=='__main__':
     unit()
     autopilot_rules()
+    final_rules()
     root=Path(__file__).resolve().parents[1]
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
