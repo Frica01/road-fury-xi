@@ -581,3 +581,6 @@ body.mobile.playing #right #racePulseHUD{grid-column:1/-1;order:0;font-size:9px;
 
 /* PLAYABILITY VII: compact room-local standings, no in-race UI. */
 #onlineSeries{border-top:1px solid var(--line);margin:8px 0;padding-top:4px}#onlineStandings{list-style:none;padding:0;margin:5px 0;max-height:22dvh;overflow:auto;overscroll-behavior:contain}#onlineStandings li{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px solid var(--line)}#onlineStandings li span{min-width:0;overflow-wrap:anywhere}#onlineStandings small{white-space:nowrap;color:#f4d19a;font-size:11px;letter-spacing:0}
+
+/* PLAYABILITY FINAL: keep next-race controls before optional history on small screens. */
+#onlineLobby>.online-actions{margin:6px 0 10px}#resultButtons button:disabled{opacity:.46;cursor:not-allowed}#resultAchievements,#resultNote{overflow-wrap:anywhere;min-width:0}

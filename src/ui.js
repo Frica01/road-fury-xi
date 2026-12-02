@@ -117,7 +117,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
   if(record){const best=$('resultBest').textContent;const gain=best.match(/提升 ([0-9.]+)s/);highlights.push(gain?'个人最佳提升 '+gain[1]+'s':best.includes('首次记录')?'建立个人最佳':'新个人最佳');}
   const speed=Number($('resultSpeed').textContent);
   if(Number.isFinite(speed)&&speed>=280)highlights.push('极速 '+Math.round(speed)+' km/h');
-  if($('resultAchievements').textContent.trim())highlights.push($('resultAchievements').textContent.trim());
+  // New honors already occupy their own live region; don't repeat a long list in the headline.
   const count=Number($('resultKills').textContent);
   if(count>0)highlights.push((team?'成功救援':$('resultKills').nextElementSibling.textContent)+' '+count);
   $('gloryHeadline').textContent=headline;$('gloryHighlights').textContent=highlights.join(' · ')||'每一场比赛，都是下一次突破的起点。';
