@@ -49,6 +49,9 @@ with sync_playwright() as w:
                 assert all(0.005<layer['rms']<0.5 and layer['peak']<1 for layer in m['layers']),m
             print('PASS real offline Web Audio score rendering',metrics,flush=True)
         assert p.locator('.drive-action #quickStart').is_visible()==(width>=1000)
+        assert p.locator('#start').evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none' && e.offsetHeight>=44")
+        for key in ('onlineOpen','careerOpen','wardrobeOpen','achievementOpen'):
+            assert p.locator('#'+key).evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none'")
         assert p.locator('#start').is_visible()
         assert p.evaluate('roadViewport.rotated') == (width<height)
         if width<1000:

@@ -3,7 +3,8 @@
 Real Three.js and WebGL via Chromium SwiftShader; not a real phone/GPU benchmark.
 Use a fresh browser context and QA mode. Never run against production.
 """
-import sys
+import sys, os
+from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
@@ -334,6 +335,15 @@ with sync_playwright() as p:
     page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
     assert page.locator('#mountBrowser [data-mount-id]').count()==20
     assert page.locator('#vehicleChoice optgroup').count()==4
+    page.evaluate('roadQA.garageTick(180)')
+    page.wait_for_function("roadQA.mountThumbAudit().count===20 && [...document.querySelectorAll('#mountBrowser .mount-thumb')].every(i=>i.complete && i.naturalWidth===160 && i.naturalHeight===100)")
+    thumb=page.evaluate('roadQA.mountThumbAudit()')
+    assert thumb['count']==20 and not thumb['failed'] and thumb['bytes']<2400000 and thumb['selected']=='sport',thumb
+    assert page.locator('#mountBrowser [aria-pressed=true][data-mount-id]').count()==1
+    evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+    evidence.mkdir(parents=True,exist_ok=True)
+    page.screenshot(path=str(evidence/'garage-640x360.png'))
+    print('PASS all 20 actual model thumbnail captures and bounded cache',thumb,flush=True)
     for category,count in [('mechanical',5),('pets',5),('magic',4),('comedy',6)]:
         page.locator(f'[data-mount-category={category}]').click()
         assert page.locator('#mountBrowser [data-mount-id]').count()==count
@@ -346,8 +356,25 @@ with sync_playwright() as p:
     assert page.locator('#vehicleChoice').input_value()=='carpet'
     page.locator('[data-mount-category=all]').click()
     page.locator('[data-mount-id=sport]').click()
+    assert page.evaluate('roadQA.mountThumbAudit().count')==20
     page.locator('#wardrobeClose').click()
+    page.screenshot(path=str(evidence/'menu-640x360.png'))
     print('PASS 20 mounts partitioned into four category tabs, no selection side effect',flush=True)
+    # Additional real mobile landscape layout; same live WebGL model pipeline.
+    mobile=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1')
+    try:
+        mobile.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
+        mobile.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+        mobile.evaluate("document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'))")
+        assert mobile.locator('#start').evaluate("e=>e.offsetHeight>=44 && getComputedStyle(e,'::before').maskImage!=='none'")
+        mobile.screenshot(path=str(evidence/'menu-mobile-844x390.png'))
+        mobile.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(180)")
+        mobile.wait_for_function("roadQA.mountThumbAudit().count===20 && [...document.querySelectorAll('#mountBrowser .mount-thumb')].every(i=>i.complete && i.naturalWidth===160)")
+        assert mobile.locator('#mountBrowser').evaluate("e=>e.scrollWidth<=e.clientWidth+2")
+        mobile.screenshot(path=str(evidence/'garage-mobile-844x390.png'))
+        print('PASS mobile landscape action icons, 20 model thumbnails and no card overflow',flush=True)
+    finally:
+        mobile.close()
     # Showroom clones animate without mutating live race head/tail transforms.
     page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
     assert page.evaluate('roadQA.artAudit().preview') and page.locator('#skinPreview canvas').count()==1
