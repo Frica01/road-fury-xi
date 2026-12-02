@@ -202,3 +202,13 @@
 基线 bee0f0f 的 CI 46846673624：container 成功，regression 在 npm test 因 session/release/v131b_gameplay/career 独立结算夹具未注入 speedStats 而失败。本轮修复夹具并增加结果统计断言，不跳过原测试。当前环境 git ls-remote 因 DNS 失败；通过连接器交付，新增 CI 待核实，真实 GPU、设备音画体验未测。
 
 - 隔离 JS 执行已提交纯函数及现有 drive_feel_test.mjs（断言适配）31/31；提取真实 resolveStrike 验证命中/反击/击倒/挥空/格挡 5/5，原氮气及命中停顿断言通过；canvas mock 低画质/减动效/暂停清理/挥空 4/4；game.js 去除 import 后语法编译通过。非完整 Node/浏览器/真机运行。
+
+
+### PLAYABILITY III · 瞬息万变（开发候选）
+- 11个实际世界主题共23个地图专属事件模板；时空裂隙按当前世界选择。单机经典/道具赛沿用原事件系统，随机选取且同主题不连续重复，落石、散落货物、临时封道、巨兽、能量屏障、碎冰和沙尘路障复用低多边形资源。恐龙/巨兽类为局部障碍表现，沙尘为局部路障而非整屏天气模拟。
+- 事件提前至少420米（或当前车速×4秒），仅在终点前220米之外、允许绕行的路段生成；红色危险带、绿色绕行标记、HUD方向及剩余距离，筛选主路候选安全侧和已知断桥、时空门；不能找到合适位置则延期。普通事件与现有巨兽互斥，穿越世界清理旧事件。安全侧是几何与道路检查，不保证没有动态交通。
+- 保留原成功避险150金币奖励，不新增经济机制；只在实际前进、从入口接近、无命中且完整通过时结算一次，拒绝逆向及大跨度跳变。保留原碰撞、飞跃/能量冲刺规则的基本机制，事件尺寸与生成位置按新模板调整。纯竞速/计时/自由驾驶、联机、存档和协议6不变。PWA p41。
+- 复用一次活动事件、原事件物体和材质释放流程；不新增常驻灯光、纹理、渲染循环；事件模型关闭阴影，危险带不闪烁。实际GPU与手机观感仍需验证。
+- 接力：src/drive-feel.js roadEventOptions/planRoadEvent/roadEventWarning/roadEventDue；src/game.js spawnEvent/chaosStep/clearEvent/extraStep/worldUpdate。回归修复 p40 CI 的 v131b_gameplay_test.mjs 敌方攻击片段重复 const rivalContacts、闪避 beep mock，并更新旧 hazard 测试夹具，保持原断言。
+
+基线 73d6c48 的 CI 46848051123：Docker container 成功，regression 在 npm test 因 v131b_gameplay_test.mjs 抽取片段重复声明 rivalContacts 失败。本轮修复测试片段边界，保留原AI攻击逻辑测试。本环境此前无法直接克隆 GitHub，连接器交付；新 CI 待核实。真实浏览器与设备未验收。
