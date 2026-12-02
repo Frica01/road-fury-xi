@@ -1,6 +1,6 @@
 # ROAD FURY XI — V13.6-RC1 · POLISH 上线候选版
 
-本工程以 `road-fury-xi-v13.5-a-source.zip` 为直接基线（继承用户上传的 R4），保留四种联机模式、职业生涯及全部单机玩法。联机协议保持 6，PWA v136rc1p41（PLAYABILITY III 开发候选）。V13.6-RC1 聚焦网络背压、弱网提示/异常退出、输入校验、存档服务启动检查、SQLite 一致性备份、上线 smoke 与回滚流程；不是新增玩法版，纯竞速在全员支持时允许比赛中途断线续赛。前端与联机服务同域部署，Docker 构建时本地化 Three.js 0.160.1。基线 a526781 的 Linux CI 容器与完整回归已通过（Game CI 46815656991）；RELEASE 01 扩展验收门槛，新增测试结果以最新 CI 为准。Windows Docker Desktop、真实 3D、手机、公网和生产验收尚未完成。
+本工程以 `road-fury-xi-v13.5-a-source.zip` 为直接基线（继承用户上传的 R4），保留四种联机模式、职业生涯及全部单机玩法。联机协议保持 6，PWA v136rc1p42（PLAYABILITY IV 开发候选）。V13.6-RC1 聚焦网络背压、弱网提示/异常退出、输入校验、存档服务启动检查、SQLite 一致性备份、上线 smoke 与回滚流程；不是新增玩法版，纯竞速在全员支持时允许比赛中途断线续赛。前端与联机服务同域部署，Docker 构建时本地化 Three.js 0.160.1。基线 a526781 的 Linux CI 容器与完整回归已通过（Game CI 46815656991）；RELEASE 01 扩展验收门槛，新增测试结果以最新 CI 为准。Windows Docker Desktop、真实 3D、手机、公网和生产验收尚未完成。
 
 **已运行腾讯云服务升级优先按 [DEPLOYMENT.md](DEPLOYMENT.md) 使用固定 SHA、备份及回滚脚本，不直接以浮动 main 发布。**
 
@@ -400,3 +400,10 @@ full默认每案例20秒、soak默认每案例600秒，运行耗时另含加载�
 - 保留原成功避险150金币奖励，不新增经济机制；只在实际前进、从入口接近、无命中且完整通过时结算一次，拒绝逆向及大跨度跳变。保留原碰撞、飞跃/能量冲刺规则的基本机制，事件尺寸与生成位置按新模板调整。纯竞速/计时/自由驾驶、联机、存档和协议6不变。PWA p41。
 - 复用一次活动事件、原事件物体和材质释放流程；不新增常驻灯光、纹理、渲染循环；事件模型关闭阴影，危险带不闪烁。实际GPU与手机观感仍需验证。
 - 接力：src/drive-feel.js roadEventOptions/planRoadEvent/roadEventWarning/roadEventDue；src/game.js spawnEvent/chaosStep/clearEvent/extraStep/worldUpdate。回归修复 p40 CI 的 v131b_gameplay_test.mjs 敌方攻击片段重复 const rivalContacts、闪避 beep mock，并更新旧 hazard 测试夹具，保持原断言。
+
+
+### PLAYABILITY IV · 宿敌降临（开发候选）
+- 单机20名对手分配5类固定驾驶性格（每类4名）：狂暴、技术、稳健、冲刺、机会。性格统一控制观察距离、安全间距、换道倾向、弯道速度、攻击概率、氮气时机与持续时间；附近对手姓名标签追加短性格名，沿用原显示数量/距离限制。
+- 新增对手独立氮气池（100初始、每秒消耗16/恢复8，使用原 nitroStep），有起步阈值、有限冲刺时间和间隔；危险、弯道、坡度、路段锁定、减速或腾空时不启动/继续主动氮气。最后500米只提高使用意愿，不额外免费提速；道具赛既有道具冲刺不叠加主动氮气。取消原按玩家差距的战斗追赶和免费末段速度加成，保留出场档位和难度基础速度，目标速度上限91m/s，非立即硬截断已有速度。
+- 普通随机事件及巨兽纳入现有AI障碍快照，保留断桥/分支强制走线优先、已有攻击前摇/伤害/冷却；不改玩家动力、奖励、联机协议6及服务器AI。不新增3D资源/光源/纹理，不提高原避障规划频率；真实帧时间仍待测。
+- 接力：src/racecraft.js tactics/rivalIntent/resetRivalBoost/rivalBoostStep/planRival/rivalTarget；src/game.js assignRivals、updateRivalLabels及单机rival substep。PWA p42。更新旧追赶/末段加速测试以匹配用户批准的公平策略，新增五类差异、氮气预算、障碍净空、风险中断、非格斗行为隔离测试。
