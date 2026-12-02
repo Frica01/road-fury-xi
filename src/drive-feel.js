@@ -140,3 +140,49 @@ export function combatMoment(cue,reduced=false,quality='high'){
  const particles=kind==='miss'||kind==='dodge'?0:kind==='blocked'?8:style.particles;
  return {label,color,light:style.light,progress,alpha:Math.min(1,(1-progress)*1.5),particles:reduced?0:Math.min(particles,quality==='low'?6:quality==='mid'?10:14),side:cue.side<0?-1:1,spread:style.spread,kind,reduced};
 }
+
+
+// PLAYABILITY III: bounded, map-specific solo hazard plans. Randomness is injectable for tests.
+const eventCatalog=Object.freeze({
+ road:[['rock','山体落石'],['train','临时列车封道'],['cargo','货车散落物']],
+ jungle:[['beast','恐龙横穿'],['rock','古树倒塌']],
+ india:[['cargo','集市货物散落'],['train','临时车流封道']],
+ tibet:[['rock','高原落石'],['snow','雪崩碎冰']],
+ desert:[['beast','沙虫突袭'],['dust','沙尘路障']],
+ cyber:[['beam','激光封锁'],['cargo','无人机货物坠落']],
+ heaven:[['beast','神龙掠过'],['beam','云海能量屏障']],
+ lava:[['rock','火山落石'],['beam','岩浆喷发']],
+ alien:[['beam','UFO 牵引光束'],['rock','异星陨石']],
+ candy:[['rock','巨型糖果滚落'],['cargo','糖果货箱散落']],
+ ocean:[['beast','巨型触手横扫'],['beam','深海能量屏障']]
+});
+const eventWidths={rock:2.7,train:3.2,cargo:2.6,beast:3.1,snow:2.8,dust:3,beam:3};
+export function roadEventOptions(map){return (eventCatalog[map]||eventCatalog.road).map(([kind,name])=>({id:map+':'+kind,kind,name,half:eventWidths[kind]}));}
+export function planRoadEvent({map,d,speed,finish,previous='',exclusions=[],safe=()=>true,random=Math.random}){
+ if(!Number.isFinite(d)||!Number.isFinite(speed)||!Number.isFinite(finish)||speed<=15)return null;
+ const choices=roadEventOptions(map),eligible=choices.filter(x=>x.id!==previous);
+ const sample=arr=>arr[Math.min(arr.length-1,Math.max(0,Math.floor(random()*arr.length)))];
+ const selected=sample(eligible.length?eligible:choices),lead=Math.max(420,Math.max(0,speed)*4);
+ for(const extra of [0,50,100,150]){
+  const at=Math.ceil((d+lead+extra)/10)*10;
+  if(at>finish-220)break;
+  if(exclusions.some(p=>Number.isFinite(p)&&Math.abs(at-p)<260))continue;
+  for(const x of [sample([-2.5,0,2.5]),0,-2.5,2.5]){
+   const preferred=x<0?5.5:-5.5;
+   for(const safeX of [preferred,-preferred]){
+    if(Math.abs(safeX-x)<selected.half+1.1)continue;
+    let clear=true;for(let z=at-100;z<=at+20;z+=10)if(!safe(z,safeX)){clear=false;break;}
+    if(clear)return {...selected,d:at,x,safeX,action:safeX<0?'左侧绕行':'右侧绕行'};
+   }
+  }
+ }
+ return null;
+}
+export function roadEventWarning(event,playerD){
+ const gap=event.d-playerD;
+ return gap< -15?'':'⚠ '+event.name+' · '+event.action+' · '+Math.max(0,Math.round(gap))+'m';
+}
+export function roadEventDue(event,prevD,playerD){
+ // Never reward a reverse traversal, a teleport, or a hazard first seen beyond its entrance.
+ return !event.passed&&!event.hit&&event.approached===true&&prevD<=event.d+6&&playerD>event.d+6&&playerD>prevD&&playerD-prevD<=20;
+}
