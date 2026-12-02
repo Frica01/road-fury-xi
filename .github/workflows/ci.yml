@@ -54,7 +54,16 @@ jobs:
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - name: Release gate — actual WebGL engine in software Chromium
+        env:
+          RF_UI_EVIDENCE: ${{ runner.temp }}/rf-ui-evidence
         run: python tests/release_browser_test.py http://127.0.0.1:18080
+      - name: Retain FUN REVOLUTION UI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fun-revolution-i-ui
+          path: ${{ runner.temp }}/rf-ui-evidence
+          if-no-files-found: warn
       - name: Performance FINAL — actual rendering matrix (software, no FPS pass threshold)
         timeout-minutes: 10
         run: python tools/performance_benchmark.py http://127.0.0.1:18080 --suite smoke --output "${{ runner.temp }}/rf-performance.json"
