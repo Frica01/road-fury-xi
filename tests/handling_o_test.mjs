@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {tactics,planRival,rivalTarget} from '../src/racecraft.js';
 import {modeRules} from '../src/session.js';
 const s=fs.readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
-const names=['steerRate','sweptContact','trafficCollision','trafficFollow','trafficImpact','vehicleContact','staticContact','obstacleProtected','obstacleImpact'];
+const names=['steerRate','sweptContact','trafficCollision','trafficFollow','trafficImpact','bikeFollow','bikeImpact','vehicleContact','staticContact','obstacleProtected','obstacleImpact'];
 const code=names.map(n=>s.split('\n').find(l=>l.startsWith('function '+n+'('))).join('\n');
 let n=0;function test(name,f){f();n++;console.log('PASS '+name)}
 function setup(v=50,tv=48,side=false,lat=0){const dt=.02,r={d:100+tv*dt,x:0,v:tv},pd=side?100:100-2-(v-tv)*dt/2,px=side?-.88-lat*dt/2:0;const player={d:pd+v*dt,x:px+lat*dt,v,down:0,contacts:0};const c=vm.createContext({player,jumpY:0,jumpV:0,shield:0,cleanD:0,flash:0,obstacleLock:0,boostActive:true,contactLatch:new Set(),relativeAltitude:()=>0,police:{},beep(){},say(){},impact(n){if(n>=18)player.down=1;player.contacts++;}});vm.runInContext(code,c);return {c,player,r,hit:()=>c.vehicleContact(r,pd,px,100,0,2,.88,1.55,false,'摩托车',dt)};}
