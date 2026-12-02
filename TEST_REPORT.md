@@ -245,3 +245,5 @@
 - 接力：src/session.js cleanGlory/gloryDay/dailyChallenges/glorySummary/completeGlory/completeProgress；src/game.js renderGlory/finishSession；index.html achievementDialog。PWA p44。修复p43 CI 的同距离后车间距负零（-0）；新增荣誉轮换、日期回拨、无效模式、旧存档与备份回归。
 
 基线 cbef6bf 的 CI 46850997855：regression 在 racecraft snapshot 严格断言因 -0 与 0 不同失败；本轮修复实际函数而非放宽断言。p44 完整CI与真实设备、云备份实机操作待确认。
+
+- p44 隔离 JS 运行实际 session_test.mjs（严格 Object.is 深比较及小型 VM/文件读取适配）30/30、racecraft_test.mjs 36/36（含负零修复），新增 quality_test.mjs 备份往返专项通过；game.js 去除模块 import 后语法编译通过。将 session 统计/退出状态移动至全部测试之后，避免末尾测试失败被掩盖。上述不是完整 Node、浏览器、云服务器或真实设备验收。
