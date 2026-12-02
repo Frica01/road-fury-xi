@@ -272,3 +272,13 @@
 基线 1a3760d 的 Game CI 46853102979 / 46853104886 均已成功。p46新增专项与浏览器流程待验证；当前容器 git ls-remote 无法解析 GitHub，不能本地完整 checkout 或真实设备游玩。以实际专项、Actions与最终实机记录为准。
 
 - p46 专项：实际提交 racecraft_test.mjs 在隔离JS运行环境（严格断言/文件读取适配）37/37；online_resilience_test.cjs 使用同一环境与DOM/Socket doubles 20/20（真实榜单两个第一名文本）；game/online/ui JS语法通过（game移除模块import），七个PWA引用均为p46，按钮位于榜单前。复制实际 server/online_series.py 至本机并确认 Git blob 87d32ca4540ae9ab85e70a784b928b827702eefa，在Python执行6组断言通过：并列与代驾、幂等、离房保留、重赛、模式隔离、赛中不发榜单。完整Room/WebSocket与软件WebGL新增四模式流程由CI执行，真实设备与真人多局仍未验收。
+
+
+### MOBILE FINAL · 横屏确认与首页全屏（p47）
+- 用户反馈暂停→返回主菜单触发系统竖屏 confirm。退出单机、退出联机、重开比赛统一使用原 racePause 内的游戏确认视图；取消/ESC 返回暂停菜单，不提前恢复操作，确认后执行原退出/重开路径。保持逻辑横屏和实体横屏，不新增原生对话框或新的独立渲染层。
+- 手机首次有效可信点击从首页 overlay 扩展到整个游戏页面（非比赛阶段），包括其他可用入口；不依赖开始比赛、不增加确认页，不劫持输入、系统选择器或分享/安装/显式全屏等操作。浏览器需要 transient user activation；不支持、拒绝、主动退出后不循环强制，PWA独立模式无需重复请求。直接打开网址不能保证系统全屏；iPhone建议主屏幕Web App，横屏布局始终保留。
+- 接力：src/game.js raceMenuConfirm/openRaceMenu；src/viewport.js firstMenuGesture；styles/refined.css。更新真实Chromium DOM布局、取消/ESC/确认、手机非overlay首次触摸和桌面保持原策略测试，PWA p47。协议6、物理、存档不变；不自动部署。
+
+基线 be97ea7 的 Game CI 46854766754 / 46854764852 已全部通过；p47 新增测试与真实iPhone/Android验收待确认。
+
+- p47 实际提交 JS 语法编译通过（game.js 去除 import）；实际 raceMenuConfirm/openRaceMenu 函数 DOM doubles 9/9（暂停、退出确认、取消、ESC、重开、完赛防迟到确认、联机不暂停、联机文案、退出）；viewport.js 可信交互策略 doubles 5/5（手机/桌面/独立PWA/不支持/拒绝，均核对无加载请求与不重复申请）；7处缓存版本一致。git ls-remote DNS 失败，完整真实 Chromium DOM 测试已更新并交由CI执行，未实测iOS/Android系统全屏。
