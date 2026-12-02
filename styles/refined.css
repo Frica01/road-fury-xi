@@ -567,3 +567,6 @@ body.landscape-ui .landscape-choice-trigger:disabled{opacity:.48}
 body.landscape-ui #mobileEcoPanel:not([hidden]){display:grid;gap:4px;margin-bottom:8px}
 #mobileEcoPreset{margin:0;padding:7px;min-height:44px;font-size:13px}
 #mobileEcoNote{font-size:11px;letter-spacing:0;color:#b5c8d5}
+
+/* ONLINE III: reuse logical landscape dialogs and menu action sizing. */
+#onlineResumeBanner[hidden],#onlineResumePanel[hidden],#raceSuspend[hidden]{display:none!important}#onlineResumePanel{border:1px solid #698b80;border-radius:9px;padding:8px;margin-bottom:8px;background:#203830}#onlineResumePanel p{font-size:12px;margin:4px 0}#onlineResumeMenu,#raceSuspend{background:#eac17c!important;color:#172630!important}#onlineResumeBanner{min-width:0}#onlineResumeMenu{width:100%;min-height:40px}body.landscape-ui #onlineResumePanel .online-actions{flex-wrap:wrap}body.landscape-ui #onlineResumePanel button{min-height:44px}

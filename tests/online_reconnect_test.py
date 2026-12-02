@@ -134,6 +134,20 @@ def unit():
         assert r.code not in srv.rooms and not r.peers
         print('PASS all disconnected seats reclaimed')
 
+        a,b,r,ta,tb=setup()
+        fresh=srv.Peer(object());ticket=ta[0]
+        send(fresh,'abandon',code=r.code,race=r.race,token=ticket['token'])
+        assert any(x.get('retryable') is True for x in messages(fresh)) and a.room is r
+        srv.disconnect(a)
+        send(fresh,'abandon',code=r.code,race=r.race,token='0'*64)
+        assert a.room is r and any(x.get('retryable') is False for x in messages(fresh))
+        send(fresh,'abandon',code=r.code,race=r.race,token=ticket['token'])
+        assert a.room is None and r.host==b.id and r.phase=='countdown'
+        assert any(x['type']=='abandoned' for x in messages(fresh))
+        send(fresh,'resume',code=r.code,race=r.race,token=ticket['token'])
+        assert fresh.room is None
+        print('PASS authenticated offline abandonment and retryable live-seat rejection')
+
 
 def autopilot_rules():
     initial=dict(d=0,x=0,v=0,y=0,down=False,boost=True,seq=7)

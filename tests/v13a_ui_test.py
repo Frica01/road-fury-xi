@@ -15,7 +15,7 @@ for f in (root/'assets').rglob('*.svg'):
 # Runtime doubles simulate server hello, and expose sent messages and engine hook counts.
 s=s.replace('</head>','''<script>
 window.roadEngineReady=true;window.events=[];window.sent=[];
-window.roadOnlineGame={start(m,id){events.push(['start',m.race,id])},result(m){events.push(['result',m.race])},abort(){events.push(['abort'])},correct(m){events.push(['correct',m.race])},combat(m){events.push(['combat',m.outcome])},world(m){events.push(['world',m.outcome])}};
+window.roadOnlineGame={canResume(){return true},start(m,id,resuming=false){events.push(['start',m.race,id,resuming,m.players.find(p=>p.id===id)?.state])},result(m){events.push(['result',m.race])},abort(){events.push(['abort'])},correct(m){events.push(['correct',m.race])},combat(m){events.push(['combat',m.outcome])},world(m){events.push(['world',m.outcome])}};
 class TestWS {static OPEN=1;constructor(url){this.readyState=1;window.mockSocket=this;this.url=url;setTimeout(()=>this.receive({type:'hello',protocol:6,id:'a',serverTime:Date.now()}),0)}send(data){sent.push(JSON.parse(data))}receive(m){this.onmessage?.({data:JSON.stringify(m)})}close(){this.readyState=3;this.onclose?.({})}}
 window.WebSocket=TestWS;
 </script></head>''')
@@ -40,6 +40,42 @@ with sync_playwright() as w:
   room.update(phase='results',bots=[{'id':f'ai-{i}','name':f'AI {i}', 'ready':True,'finishMs':100000+i,'state':{'d':12000}} for i in range(19)]);p.evaluate('(m)=>mockSocket.receive(m)',room);assert p.evaluate("events.some(e=>e[0]==='result')")
   p.evaluate('roadOnline.backToLobby()');assert p.locator('#onlinePlayers li').count()==21;assert p.locator('#onlineTarget').is_disabled();p.locator('#onlineRematch').click();assert p.evaluate("sent.some(m=>m.type==='rematch')")
   p.locator('#onlineClose').click();assert p.evaluate("sent.some(m=>m.type==='leave')");assert not errors,errors
+  # Opt-in pure race ticket, explicit suspend, retry, authoritative resume and results.
+  p.locator('#onlineOpen').click();p.locator('#onlineCode').fill('123456');choose('onlineMode','pure');p.locator('#onlineCreate').click()
+  p.wait_for_function("sent.filter(m=>m.type==='create').length===2")
+  assert p.evaluate("sent.filter(m=>m.type==='create').at(-1).reconnect===true")
+  room.update(phase='lobby',race='',mode='pure',bots=[],startAt=0)
+  p.evaluate('(m)=>mockSocket.receive(m)',room)
+  race='1'*16;ticket={'type':'resume_ticket','code':'123456','race':race,'id':'a'*16,'token':'b'*64,'ttlSeconds':120}
+  # The mock hello uses id 'a'; set the first ticket id to the actual valid hex seat.
+  # Reconnect hello uses a different transport id, as on the real server.
+  p.evaluate("mockSocket.receive({type:'hello',protocol:6,id:'aaaaaaaaaaaaaaaa',serverTime:Date.now()})")
+  room['players'][0]['id']=ticket['id'];room['host']=ticket['id']
+  for peer in room['players']: peer.update(state={'d':0,'x':0,'v':0,'y':0,'seq':0},finishMs=None,connected=True)
+  room.update(phase='race',race=race,startAt=5000)
+  p.evaluate('([t,m])=>{mockSocket.receive(t);mockSocket.receive(m)}',[ticket,room])
+  assert p.evaluate('roadOnline.canSuspend()')
+  assert p.evaluate('roadOnline.suspendRace()')
+  assert p.locator('#onlineOpen').inner_text()=='重返赛场'
+  p.locator('#onlineOpen').click();assert p.locator('#onlineResumePanel').is_visible()
+  p.locator('#onlineResume').click();p.wait_for_function("sent.some(m=>m.type==='resume')")
+  p.evaluate("mockSocket.receive({type:'resume_denied',retryable:true,message:'retry'})")
+  assert p.locator('#onlineResumePanel').is_visible() and not p.locator('#onlineResume').is_disabled()
+  p.locator('#onlineResume').click();p.wait_for_function("sent.filter(m=>m.type==='resume').length===2")
+  room['players'][0].update(state={'d':321,'x':5.7,'v':42,'y':0,'seq':17},assisted=True,assistSeconds=8)
+  ack={'type':'resumed','code':ticket['code'],'race':race,'id':ticket['id'],'state':room['players'][0]['state'],'finishMs':None}
+  p.evaluate('([a,m])=>{mockSocket.receive(a);mockSocket.receive(m);mockSocket.receive(m)}',[ack,room])
+  assert p.evaluate("events.filter(e=>e[0]==='start'&&e[3]===true).length")==1
+  assert p.evaluate("events.filter(e=>e[0]==='start'&&e[3]===true)[0][4].seq")==17
+  assert p.evaluate("roadOnline.self") == ticket['id']
+  p.evaluate('mockSocket.close()');assert p.locator('#onlineResumePanel').is_visible()
+  p.locator('#onlineResume').click();p.wait_for_function("sent.filter(m=>m.type==='resume').length===3")
+  room.update(phase='results');room['players'][0]['finishMs']=123456
+  p.evaluate('([a,m])=>{mockSocket.receive(a);mockSocket.receive(m)}',[ack,room])
+  assert p.evaluate("events.filter(e=>e[0]==='start'&&e[3]===true).length")==2
+  p.evaluate('roadOnline.backToLobby()');assert 'AI 辅助' in p.locator('#onlinePlayers').inner_text()
+  p.locator('#onlineClose').click();assert p.locator('#onlineOpen').inner_text()=='好友联机'
+  assert not errors,errors
   results.append({'viewport':[width,height],'dialog':True,'validation':True,'room_flow':True,'single_start':True,'no_overflow':True,'no_page_errors':True});print('PASS',width,height,flush=True);p.close()
  b.close()
 (root/'tests/v13a_ui_results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2));print('5/5 viewports passed with engine/WebSocket doubles')

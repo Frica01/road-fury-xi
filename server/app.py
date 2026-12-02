@@ -186,17 +186,21 @@ def expire_reserved(r, t):
         if p.reserved_until is not None and t>=p.reserved_until:
             detach(p)
 
-def resume(p, data, t):
+def resume(p, data, t, abandon=False):
     code,race,token=data.get('code'),data.get('race'),data.get('token')
-    denied='重连资格无效、已过期或原连接仍有效'
+    def denied(retryable=False):
+        p.send({'type':'resume_denied','retryable':retryable,'message':'原连接仍有效，请稍后重试' if retryable else '重连资格无效或已过期'})
     if p.room or not isinstance(code,str) or not isinstance(race,str) or not isinstance(token,str) or not re.fullmatch(r'[0-9a-f]{64}',token):
-        return fail(p,denied)
+        return denied()
     r=rooms.get(code)
     if not r or r.race!=race or r.mode!='pure' or r.phase not in ('countdown','race','results'):
-        return fail(p,denied)
+        return denied()
     old=next((a for a in r.peers if a.resume_digest and hmac.compare_digest(a.resume_digest,hashlib.sha256(token.encode('ascii')).hexdigest())),None)
-    if not old or old.reserved_until is None or t>=old.reserved_until or not old.closing:
-        return fail(p,denied)
+    if not old: return denied()
+    if old.reserved_until is None: return denied(True)
+    if t>=old.reserved_until or not old.closing: return denied()
+    if abandon:
+        detach(old); p.send({'type':'abandoned','code':code,'race':race}); return
     advance_assist(r,t)
     # Preserve the game identity, never copy the socket, queue or limiter.
     transport={'ws','queue','seen','rate_at','rate_count','closing','reserved_until'}
@@ -222,7 +226,7 @@ def handle(p, data):
     if not isinstance(kind,str): return fail(p,'消息类型无效')
     if kind=='ping':
         stamp=data.get('stamp'); p.send({'type':'pong','stamp':stamp if finite(stamp) else 0,'serverTime':t*1000}); return
-    if kind=='resume': return resume(p,data,t)
+    if kind in ('resume','abandon'): return resume(p,data,t,kind=='abandon')
     if kind in ('create','join'):
         if p.room: return fail(p,'请先退出当前房间')
         code=data.get('code','')
