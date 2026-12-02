@@ -309,3 +309,17 @@ body.game-rotated #advancedSettings.in-race .rc2-fields{grid-template-columns:re
  #raceResult:not([hidden]) #resultGlory:not([hidden]){animation:gloryReveal .35s ease-out both}
  @keyframes gloryReveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 }
+
+/* GLORY II: no extra waiting, no flash, no additional WebGL objects. */
+#msg.finish-moment{top:32%;font-size:clamp(20px,4.5vmin,38px);font-weight:900;letter-spacing:2px;color:#ffe1a2;text-shadow:0 2px 8px #101820,0 0 20px #ebbd7777;max-width:75%;width:max-content}
+body.game-rotated #msg.finish-moment{font-size:clamp(20px,calc(var(--game-h)*.07),34px)}
+#resultPanel[data-glory=champion]{border-color:#ebbd77aa;box-shadow:0 16px 50px #0008,0 0 26px #ebbd7725}
+#resultPanel[data-glory=champion] #resultRank,#resultPanel[data-glory=podium] #resultRank{color:#ffd799}
+#resultPanel[data-glory=record] #resultBest,#resultPanel[data-glory=champion] #resultBest{color:#ffe0a6;font-weight:700}
+#resultPanel[data-glory=champion] #resultGlory{position:relative;overflow:hidden}
+#resultRetry:not([hidden]){background:#ebbd77;color:#16232b}
+#resultReplay:not([hidden]){background:#304957;color:#ecf3f5}
+@media(prefers-reduced-motion:no-preference){
+ #resultPanel[data-glory=champion] #resultGlory::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 25%,#ffe0a626 49%,transparent 73%);transform:translateX(-100%);animation:gloryGold .65s ease-out 1}
+ @keyframes gloryGold{to{transform:translateX(100%)}}
+}

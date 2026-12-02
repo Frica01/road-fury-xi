@@ -23,3 +23,17 @@ export function replayAt(frames,time){
 }
 export function playbackTime(elapsed,first,last,rate=1){return Math.min(last,first+Math.max(0,elapsed)*rate);}
 export function cockpitReadout(speed,mix){return {speed:Math.round(Math.abs(speed)*3.6),gear:speed<-.1?'R':speed<.15?'N':String(mix.gear),rpm:Math.round(mix.rpm),fraction:clamp(mix.rpm/9800,0,1)};}
+
+// Presentation only: bounded offset during the existing solo result delay.
+export function finishCameraOffset(remaining,reduced=false){
+ if(reduced||!Number.isFinite(remaining)||remaining<=0||remaining>=.65)return {yaw:0,lift:0};
+ const envelope=Math.sin(Math.PI*clamp(1-remaining/.65,0,1));
+ return {yaw:.20*envelope,lift:.24*envelope};
+}
+// Keep the replay list chronological; recommend the most relevant existing clip.
+export function preferredReplayIndex(clips){
+ const score=name=>/^冲线时刻/.test(name)?5:/^飞跃卡车/.test(name)?4:/^精彩超车|^成功避险/.test(name)?3:/^坡顶飞跃/.test(name)?2:/^碰撞摔车/.test(name)?0:1;
+ let best=-1,priority=-1;
+ clips.forEach((clip,i)=>{if(!Array.isArray(clip.frames)||clip.frames.length<2)return;const p=score(String(clip.name||''));if(p>=priority){priority=p;best=i;}});
+ return best;
+}

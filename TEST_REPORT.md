@@ -49,3 +49,6 @@
 - 12894f7：Actions 46806150951 container 成功；regression 的 npm test 失败（landmarks_test.mjs 固定字符串 cruiseFov*(1-rush) 已废弃）。本轮修正测试检查新 speedFeedback 集成，新增 HUD/结算/设置 DOM 检查。未在当前聊天运行 Chromium/Node；新 CI 待验证。
 
 - 12894f7：Game CI 46806150951 的 npm test 失败于旧镜头断言，容器成功。fa52e7c：Game CI 46807073729 的 npm test 已通过，容器成功，但 online_visibility_test.cjs 的4个测试因 DOM 替身缺少 classList.toggle 失败。当前已补齐替身，增加横屏设置和 GLORY 冠军/未完赛断言；尚未运行新 CI 或真实手机。GitHub Pages 自动构建与 Game CI 分开，不等于回归验收。
+
+- 6d35da5：Game CI 46807542410 regression/container 全部成功，包括上一轮修复及横屏设置/GLORY DOM。
+- GLORY II 新增3项 CPU/集成检查与3视口纪录反馈检查，本次未本地运行 Node/Chromium；等待该提交 CI。无实机帧率或音效验证，未部署腾讯云。

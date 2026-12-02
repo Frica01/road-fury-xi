@@ -77,7 +77,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
   else if(ranked&&rank<=3){mood='podium';headline='登上领奖台 · TOP 3';}
   else{headline='成功完赛 · FINISHER';}
   const highlights=[];
-  if(record)highlights.push('新个人最佳');
+  if(record){const best=$('resultBest').textContent;const gain=best.match(/提升 ([0-9.]+)s/);highlights.push(gain?'个人最佳提升 '+gain[1]+'s':best.includes('首次记录')?'建立个人最佳':'新个人最佳');}
   const speed=Number($('resultSpeed').textContent);
   if(Number.isFinite(speed)&&speed>=280)highlights.push('极速 '+Math.round(speed)+' km/h');
   if($('resultAchievements').textContent.trim())highlights.push($('resultAchievements').textContent.trim());
