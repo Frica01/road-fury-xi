@@ -32,6 +32,23 @@ with sync_playwright() as w:
         p.add_script_tag(content='''const $=id=>document.getElementById(id);let running=true,finished=false,contextUnavailable=false,onlineRace=null,paused=false,clears=0,resets=0,exits=0;function clearControls(){clears++}function resetCountdownClock(){}function reset(){resets++}function returnToMenu(){exits++;running=false;closeRaceMenu()}'''+menu)
         p.evaluate('openRaceMenu()')
         assert p.locator('#racePause').is_visible() and p.evaluate('paused')
+        # Verify actual layout, not just menu behavior. A native landscape viewport
+        # and the rotated mobile fallback must both preserve a two-column panel.
+        def check_layout(rotated=False):
+            layout=p.locator('#racePause').evaluate("""d=>{const r=d.getBoundingClientRect(),g=d.querySelector('.race-pause-body'),a=d.querySelector('.race-pause-actions');return {x:r.x,y:r.y,w:r.width,h:r.height,logicalWidth:d.offsetWidth,logicalHeight:d.offsetHeight,columns:getComputedStyle(g).gridTemplateColumns.split(' ').length,actionColumns:getComputedStyle(a).gridTemplateColumns.split(' ').length,overflow:d.scrollHeight>d.clientHeight+2}}""")
+            assert layout['x']>=-2 and layout['y']>=-2,layout
+            assert layout['x']+layout['w']<=width+2 and layout['y']+layout['h']<=height+2,layout
+            assert layout['actionColumns']==2,layout
+            assert not layout['overflow'],layout
+            if width>height or rotated:
+                assert layout['columns']==2 and layout['logicalWidth']>layout['logicalHeight']*1.6,layout
+            else:
+                assert layout['columns']==1,layout
+        check_layout()
+        if width<height:
+            p.evaluate("document.body.classList.add('game-rotated');document.body.style.setProperty('--game-w', innerHeight+'px');document.body.style.setProperty('--game-h', innerWidth+'px');document.body.style.width=innerHeight+'px';document.body.style.height=innerWidth+'px';document.body.style.transform='translateX('+innerWidth+'px) rotate(90deg)'")
+            check_layout(True)
+            p.evaluate("document.body.classList.remove('game-rotated');document.body.style.transform='none';document.body.style.width=innerWidth+'px';document.body.style.height=innerHeight+'px';document.body.style.setProperty('--game-w', innerWidth+'px');document.body.style.setProperty('--game-h', innerHeight+'px')")
         p.locator('#raceResume').click()
         p.wait_for_function('!paused')
         assert p.evaluate('running')

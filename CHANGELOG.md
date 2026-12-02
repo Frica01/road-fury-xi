@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## V13.6-RC2 · ENGINEERING（开发中）
+- 比赛菜单横屏双栏适配、2×2 操作网格，兼容模拟横屏；PWA 缓存 v136rc1p2。
 - 比赛暂停菜单、退出/重开确认、世界地图轮播、氮气平衡（16/s 消耗、8/s 恢复、擦身 +12）。
 - 独立 PWA 缓存 v136rc1p1，运行时 RC1 / protocol 6 不变。
 - 建立可复用游戏开发 Skill 与 AGENTS.md。
