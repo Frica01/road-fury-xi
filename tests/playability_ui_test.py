@@ -18,6 +18,8 @@ with sync_playwright() as w:
         p=b.new_page(viewport={'width':width,'height':height},is_mobile=width<1000,has_touch=width<1000,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1' if width<1000 else 'Mozilla/5.0')
         p.set_default_timeout(3000)
         p.set_content(s)
+        # Layout regression holds the physical viewport fixed; fullscreen has a separate test.
+        p.evaluate("Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});Object.defineProperty(document,'webkitFullscreenEnabled',{value:false,configurable:true})")
         p.add_script_tag(content=(root/'src/viewport.js').read_text())
         p.add_script_tag(content=ui)
         assert p.locator('.drive-action #quickStart').is_visible()

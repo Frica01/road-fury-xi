@@ -482,3 +482,5 @@ body.mobile.playing #touch button.active{border-color:#ffe0a6;box-shadow:inset 0
 
 /* One rider library, no gender/category filters. */
 #wardrobe #skinPicker{grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:6px}#wardrobe #skinPicker button{min-height:88px;padding:5px 3px}#wardrobe #skinPicker .avatarName{font-size:11px;line-height:1.25;overflow-wrap:anywhere}body.landscape-ui #wardrobe #skinPicker{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+
+#overlay #menuFull{min-height:44px;margin:0;flex:none;padding:5px 10px;font-size:12px;background:#263b46;color:#edf3f4;border-radius:7px}#menuFull[hidden]{display:none!important}#overlay #menuFull[aria-pressed=true]{border-color:#9cddd5;color:#d9f9eb}body.landscape-ui #overlay #menuFull{padding:4px 8px;font-size:11px}

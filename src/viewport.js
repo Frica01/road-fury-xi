@@ -8,24 +8,39 @@
  const modeSelect=document.getElementById('controlMode'),b=document.body;
  const rescue=document.getElementById('rescueBtn'),toolbar=document.querySelector('#touch .actionPad');
  const home=rescue.parentNode,next=rescue.nextSibling;
- let mobile=false,handheld=false,active=false,w=0,h=0,rotated=false,physicalW=0,left=0,top=0,ownsFullscreen=false,pending=false;
+ let mobile=false,handheld=false,active=false,w=0,h=0,rotated=false,physicalW=0,left=0,top=0,pending=false,autoAttempted=false;
  const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ const fullButton=document.getElementById('menuFull'),root=document.documentElement;
+ const qa=new URLSearchParams(location.search).get('qa')==='1';
+ const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||(!fullElement()&&matchMedia('(display-mode: fullscreen)').matches);
+ const request=()=>typeof root.requestFullscreen==='function'&&document.fullscreenEnabled!==false?root.requestFullscreen:typeof root.webkitRequestFullscreen==='function'&&document.webkitFullscreenEnabled!==false?root.webkitRequestFullscreen:null;
+ function updateFullButton(){if(!fullButton)return;const full=!!fullElement();fullButton.hidden=standalone()||!request();fullButton.textContent=full?'退出全屏':'全屏';fullButton.setAttribute('aria-pressed',String(full));fullButton.disabled=pending;}
  function unlock(){try{screen.orientation?.unlock?.();}catch(_){}}
  function lock(){if(!handheld||!fullElement())return;try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{});}catch(_){}}
- function exitOwned(){if(!ownsFullscreen)return;ownsFullscreen=false;if(!fullElement())return;try{const exit=document.exitFullscreen||document.webkitExitFullscreen;exit?.call(document)?.catch?.(()=>{});}catch(_){}}
  function fullscreen(){
-  if(pending||fullElement()||new URLSearchParams(location.search).get('qa')==='1'||navigator.userActivation?.isActive===false)return;
-  const root=document.documentElement,request=root.requestFullscreen||root.webkitRequestFullscreen;
-  if(!request)return;
-  pending=true;ownsFullscreen=true;
-  try{Promise.resolve(request.call(root)).then(()=>{pending=false;if(!handheld){exitOwned();return;}layout();lock();},()=>{pending=false;ownsFullscreen=false;layout();});}
-  catch(_){pending=false;ownsFullscreen=false;layout();}
+  if(pending||fullElement()||qa||standalone()||navigator.userActivation?.isActive===false)return;
+  const fn=request();if(!fn)return;
+  autoAttempted=true;pending=true;updateFullButton();
+  const done=ok=>{pending=false;updateFullButton();layout();if(ok)lock();};
+  try{Promise.resolve(fn.call(root)).then(()=>done(true),()=>done(false));}
+  catch(_){done(false);}
  }
+ // First trusted menu interaction, not the race lifecycle. Do not hijack scrolling,
+ // text entry, native select menus, or repeatedly request after a voluntary exit.
+ function firstMenuGesture(e){
+  if(autoAttempted||qa||active||e.isTrusted!==true||standalone()||!request())return;
+  if(!e.target.closest?.('#overlay')||e.target.closest('input,select,textarea,label,[contenteditable],#menuFull'))return;
+  if(e.type==='keydown'&&(e.repeat||!['Enter',' '].includes(e.key)))return;
+  if(navigator.userActivation?.isActive===false)return;
+  autoAttempted=true;fullscreen();
+ }
+ fullButton?.addEventListener('click',()=>{autoAttempted=true;if(fullElement()){const exit=document.exitFullscreen||document.webkitExitFullscreen;try{Promise.resolve(exit?.call(document)).catch(()=>{});}catch{}return;}fullscreen();});
+ document.addEventListener('click',firstMenuGesture,true);document.addEventListener('keydown',firstMenuGesture,true);
  function syncMode(){
   const choice=modeSelect.value;
   handheld=detectMobile()||choice==='touch';mobile=choice==='touch'||(choice==='auto'&&handheld);b.classList.toggle('landscape-ui',handheld);
   b.classList.toggle('mobile',mobile);b.classList.toggle('desktop',!mobile);
-  if(mobile){if(rescue.parentNode!==toolbar)toolbar.prepend(rescue);}else{if(rescue.parentNode!==home)home.insertBefore(rescue,next);if(!handheld){unlock();if(!pending)exitOwned();}}
+  if(mobile){if(rescue.parentNode!==toolbar)toolbar.prepend(rescue);}else{if(rescue.parentNode!==home)home.insertBefore(rescue,next);if(!handheld)unlock();}
   document.getElementById('controlModeInfo').textContent=mobile?'当前：手机触控':'当前：电脑键盘';
   window.dispatchEvent(new Event('gamecontrolchange'));layout();
  }
@@ -42,13 +57,13 @@
   b.style.setProperty('--game-w',w+'px');b.style.setProperty('--game-h',h+'px');
   window.dispatchEvent(new Event('gameviewportchange'));
  }
- function enter(){const first=!active;active=true;layout();if(handheld&&first){if(fullElement())lock();else fullscreen();}}
+ function enter(){active=true;layout();if(fullElement())lock();}
  function leave(){active=false;layout();}
  function point(x,y){return rotated?{x:y-top,y:physicalW-(x-left)}:{x:x-left,y:y-top};}
  window.roadViewport={enter,leave,layout,point,fullscreen,get handheld(){return handheld},get width(){return w||innerWidth},get height(){return h||innerHeight},get rotated(){return rotated},get mobile(){return mobile}};
  function refresh(){layout();setTimeout(layout,180);setTimeout(layout,600);}
- function fullChanged(){if(!fullElement()&&!pending){ownsFullscreen=false;unlock();}else if(fullElement()&&handheld)lock();refresh();}
- modeSelect.addEventListener('change',syncMode);syncMode();
+ function fullChanged(){if(!fullElement()&&!pending){unlock();}else if(fullElement()){autoAttempted=true;if(handheld)lock();}updateFullButton();refresh();}
+ modeSelect.addEventListener('change',syncMode);syncMode();updateFullButton();
  ['resize','orientationchange','pageshow'].forEach(e=>window.addEventListener(e,refresh));
  ['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,fullChanged));
  window.visualViewport?.addEventListener('resize',layout);window.visualViewport?.addEventListener('scroll',layout);screen.orientation?.addEventListener?.('change',layout);layout();
