@@ -48,7 +48,18 @@ with sync_playwright() as p:
     print('PASS per-world texture loading with unchanged source images',flush=True)
     # Actual settings DOM and game engine. QA already prevents production storage writes.
     page.evaluate("document.querySelector('#raceType').value='item';document.querySelector('#advancedSettings').showModal();document.querySelector('#secretPanel').open=true")
+    assert page.locator('#secretHint').evaluate('e=>e.hidden')
+    page.locator('#secretHintButton').click()
+    assert page.locator('#secretHint').is_visible()
+    assert '输入 frica 试试' in page.locator('#secretHint').inner_text()
+    assert page.locator('#secretHintButton').get_attribute('aria-expanded')=='true'
+    assert '正常模式' in page.locator('#secretStatus').inner_text()
+    page.locator('#secretHintButton').click()
+    assert page.locator('#secretHint').evaluate('e=>e.hidden')
     page.locator('#secretInput').fill('NITRO999')
+    page.locator('#secretApply').click()
+    assert '未知指令' in page.locator('#secretStatus').inner_text()
+    page.locator('#secretInput').fill('frica')
     page.locator('#secretApply').click()
     assert '无限氮气已启用' in page.locator('#secretStatus').inner_text()
     page.evaluate("document.querySelector('#advancedSettings').close();roadQA.start('road');roadQA.scenario({d:150,x:0,v:50,nitro:1,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12)")
