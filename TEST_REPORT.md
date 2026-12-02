@@ -166,3 +166,5 @@
 
 
 - ONLINE II：扩展tests/online_reconnect_test.py，覆盖保守巡航、位置和速度渐变、序列保留、时间步上限、倒计时与倒地恢复、代驾完赛只结算一次、席位超时后比赛延续、房主移交、重连停止代驾及ASGI WebSocket实际移动快照。ONLINE I CI在本轮开始检查时仍运行中；本轮通过GitHub连接器修改，未执行本地Python完整回归，新CI待确认；前端、真实设备及公网未验收。
+
+- ONLINE I最终CI 46841277679：container成功，regression失败；原纯函数重连测试全部通过，TestClient退出时concurrent.futures.CancelledError。ONLINE II补丁改用真实本地Uvicorn + websockets客户端，接收设置12秒超时，不吞掉测试异常；待新CI验证。

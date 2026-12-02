@@ -1,5 +1,10 @@
 """ONLINE I: race-scoped reservation and legacy compatibility."""
+import asyncio
 import json
+import socket
+import subprocess
+import time
+import urllib.request
 import os
 import sys
 import tempfile
@@ -9,7 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from server import app as srv
 from server.online_ai import assist_motion, ASSIST_SPEED
-from fastapi.testclient import TestClient
+import websockets
 
 
 def send(p, kind, **extra):
@@ -175,45 +180,62 @@ def autopilot_rules():
     print('PASS conservative pace, no catch-up, countdown/down recovery, assisted finish, expiry completion')
 
 
-def wire():
-    srv.rooms.clear()
-    def recv(ws, predicate):
-        for _ in range(100):
-            m=ws.receive_json()
-            if predicate(m): return m
-        raise AssertionError('expected message not received')
-    with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,{'ROAD_FURY_DATA':d}),TestClient(srv.app) as client:
-        with client.websocket_connect('/ws') as a:
-            hello=a.receive_json();assert hello['type']=='hello'
-            a.send_json(dict(type='create',code='345678',reconnect=True))
-            recv(a,lambda m:m['type']=='room')
-            with client.websocket_connect('/ws') as b:
-                b.receive_json();b.send_json(dict(type='join',code='345678',reconnect=True))
-                recv(b,lambda m:m['type']=='room')
-                a.send_json(dict(type='ready',ready=True));b.send_json(dict(type='ready',ready=True))
-                recv(a,lambda m:m['type']=='room' and len(m['players'])==2 and all(x['ready'] for x in m['players']))
-                a.send_json(dict(type='start'))
-                ticket=recv(b,lambda m:m['type']=='resume_ticket')
-                recv(a,lambda m:m['type']=='room' and m['phase']=='countdown')
-            offline=recv(a,lambda m:m['type']=='room' and any(not x['connected'] for x in m['players']))
-            assert offline['race']==ticket['race'] and len(offline['players'])==2
-            moving=recv(a,lambda m:m['type']=='room' and m['phase']=='race' and any(x['autopilot'] and x['state']['d']>0 for x in m['players']))
-            assert next(x for x in moving['players'] if x['id']==ticket['id'])['assisted']
-            with client.websocket_connect('/ws') as c:
-                new=c.receive_json();assert new['id']!=ticket['id']
-                c.send_json(dict(type='resume',code=ticket['code'],race=ticket['race'],token=ticket['token']))
-                ack=recv(c,lambda m:m['type']=='resumed')
-                assert ack['id']==ticket['id'] and ack['state']['d']>0 and ack['assisted']
-                snap=recv(c,lambda m:m['type']=='room' and all(x['connected'] for x in m['players']))
-                assert snap['race']==ticket['race'] and len(snap['players'])==2
-                c.send_json(dict(type='leave'));recv(c,lambda m:m['type']=='left')
-                recv(a,lambda m:m['type']=='room' and m['phase']=='race' and len(m['players'])==1)
-            a.send_json(dict(type='leave'));recv(a,lambda m:m['type']=='left')
-    srv.rooms.clear()
-    print('PASS actual ASGI WebSocket disconnect/reconnect and permanent leave')
+async def wire(port):
+    url=f'ws://127.0.0.1:{port}/ws'
+    origin=f'http://127.0.0.1:{port}'
+    async def recv(ws,predicate):
+        async with asyncio.timeout(12):
+            while True:
+                m=json.loads(await ws.recv())
+                if predicate(m): return m
+    async def send(ws,kind,**extra):
+        await ws.send(json.dumps(dict(type=kind,**extra)))
+    async with websockets.connect(url,origin=origin) as a:
+        await recv(a,lambda m:m['type']=='hello')
+        await send(a,'create',code='345678',reconnect=True)
+        await recv(a,lambda m:m['type']=='room')
+        async with websockets.connect(url,origin=origin) as b:
+            await recv(b,lambda m:m['type']=='hello')
+            await send(b,'join',code='345678',reconnect=True)
+            await recv(b,lambda m:m['type']=='room')
+            await send(a,'ready',ready=True);await send(b,'ready',ready=True)
+            await recv(a,lambda m:m['type']=='room' and len(m['players'])==2 and all(x['ready'] for x in m['players']))
+            await send(a,'start')
+            ticket=await recv(b,lambda m:m['type']=='resume_ticket')
+            await recv(a,lambda m:m['type']=='room' and m['phase']=='countdown')
+        offline=await recv(a,lambda m:m['type']=='room' and any(not x['connected'] for x in m['players']))
+        assert offline['race']==ticket['race'] and len(offline['players'])==2
+        moving=await recv(a,lambda m:m['type']=='room' and m['phase']=='race' and any(x['autopilot'] and x['state']['d']>0 for x in m['players']))
+        assert next(x for x in moving['players'] if x['id']==ticket['id'])['assisted']
+        async with websockets.connect(url,origin=origin) as c:
+            new=await recv(c,lambda m:m['type']=='hello');assert new['id']!=ticket['id']
+            await send(c,'resume',code=ticket['code'],race=ticket['race'],token=ticket['token'])
+            ack=await recv(c,lambda m:m['type']=='resumed')
+            assert ack['id']==ticket['id'] and ack['state']['d']>0 and ack['assisted']
+            snap=await recv(c,lambda m:m['type']=='room' and all(x['connected'] for x in m['players']))
+            assert snap['race']==ticket['race'] and len(snap['players'])==2
+            await send(c,'leave');await recv(c,lambda m:m['type']=='left')
+            await recv(a,lambda m:m['type']=='room' and m['phase']=='race' and len(m['players'])==1)
+        await send(a,'leave');await recv(a,lambda m:m['type']=='left')
+    print('PASS real local WebSocket disconnect, moving autopilot, resume and permanent leave')
 
 
 if __name__=='__main__':
     unit()
     autopilot_rules()
-    wire()
+    root=Path(__file__).resolve().parents[1]
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+    with tempfile.TemporaryDirectory() as data:
+        proc=subprocess.Popen([sys.executable,'-m','uvicorn','server.app:app','--host','127.0.0.1','--port',str(port),'--ws','websockets'],cwd=root,env={**os.environ,'ROAD_FURY_DATA':data})
+        try:
+            for _ in range(80):
+                try:
+                    with urllib.request.urlopen(f'http://127.0.0.1:{port}/healthz',timeout=.5) as response:
+                        assert json.load(response)['protocol']==6
+                    break
+                except OSError: time.sleep(.1)
+            else: raise RuntimeError('local server unavailable')
+            asyncio.run(wire(port))
+        finally:
+            proc.terminate();proc.wait(timeout=10)
