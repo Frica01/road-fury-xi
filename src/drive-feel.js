@@ -33,15 +33,15 @@ export function attackRecovery(weapon){return weapon===1?.16:.24;}
 export function windupStep(remaining,dt,cancel=false){if(!(remaining>0)||cancel)return {remaining:0,strike:false};const left=Math.max(0,remaining-Math.max(0,dt));return left<=1e-9?{remaining:0,strike:true}:{remaining:left,strike:false};}
 
 /* Bounded visual acceleration envelope, independent of vehicle physics. */
-export function speedFeedback(previous,dt,{active,boost,speed,reduced=false}){
+export function speedFeedback(previous,dt,{active,boost,speed,reduced=false,thrill=0,enhanced=false}){
  if(!active)return {rush:0,pulse:0,boost:false,strength:0,fov:0};
  const time=Math.max(0,Math.min(.25,dt)),on=!!boost;
  const rush=Number(on)+(previous.rush-Number(on))*Math.exp(-time*(on?11:6));
  const pulse=(on&&!previous.boost?1:previous.pulse)*Math.exp(-time*5.5);
- const cruise=speedIntensity(speed);
+ const cruise=speedIntensity(speed),accent=Math.max(0,Math.min(1,thrill));
  return {rush,pulse,boost:on,
-   strength:reduced?0:Math.min(1,.32*cruise*(1-rush)+rush+.22*pulse),
-   fov:reduced?0:6.5*cruise*(1-rush)+14*rush+1.6*pulse};
+   strength:reduced?0:Math.min(1,.32*cruise*(1-rush)+rush+.22*pulse+(enhanced?.07*cruise:0)+.19*accent),
+   fov:reduced?0:Math.min(15.6,6.5*cruise*(1-rush)+14*rush+1.6*pulse+(enhanced?.6*cruise:0)+1.4*accent)};
 }
 
 // WORLDS II: free-drive only; one successful refill per station per drive.
@@ -89,4 +89,31 @@ export function touchFeedback(previous,current,now,enabled){
   current.boost&&!previous.boost?24:null;
  if(pattern!==null)next.last=now;
  return {state:next,pattern};
+}
+
+
+// PLAYABILITY I: clean passes are presentation-only, never extra race rewards.
+export function cleanOvertake({a,b,c,e,speed,closing,forward,grounded,hit}){
+ if(!grounded||hit||!forward||speed<42||closing<8||a>=2.05||b<2.05||b<=a)return false;
+ const x=c+(e-c)*(2.05-a)/(b-a);
+ return Math.abs(x)>=1.03&&Math.abs(x)<=8.5;
+}
+export function speedRun(){return {chain:0,best:0,overtakes:0,near:0,last:-Infinity,kind:'',contacts:0,rescues:0};}
+export function syncSpeedRun(run,time,contacts,rescues,down){
+ if(down||contacts!==run.contacts||rescues!==run.rescues||time-run.last>4.5){
+  run.chain=0;run.last=-Infinity;run.kind='';
+ }
+ run.contacts=contacts;run.rescues=rescues;
+}
+export function recordSpeedRun(run,kind,time){
+ if(kind!=='near'&&kind!=='overtake')return false;
+ if(time-run.last>4.5)run.chain=0;
+ const cue=time-run.last>=.28;
+ run.chain++;run.best=Math.max(run.best,run.chain);run[kind==='near'?'near':'overtakes']++;
+ run.last=time;run.kind=kind;return cue;
+}
+export function speedMoment(run,time,active){
+ const age=time-run.last;
+ const visible=active&&run.chain>0&&age>=0&&age<2.2;
+ return {label:visible?(run.kind==='near'?'极限擦身':'高速超车')+(run.chain>1?' ×'+run.chain:''):'',pulse:visible?Math.max(0,1-age/.65):0};
 }
