@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {particlePosition,weatherBudget,worldLifeActors,worldLifeTriangles} from './climate.js';
+import {particlePosition,weatherBudget,worldLifeActors,worldLifeTriangles,worldWonder,wonderTriangles,WONDER_CAPACITY} from './climate.js';
 const colors={snow:0xeaf5ff,dust:0xd7b386,leaves:0xb2b066,cloud:0xe6f2ff,embers:0xffa25b,petals:0xffbad8,bubbles:0xb8e7fa};
 export function createAtmosphere(scene){
  const capacity=144,positions=new Float32Array(capacity*3),geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
@@ -10,8 +10,8 @@ export function createAtmosphere(scene){
 }
 
 // One bounded dynamic mesh; all actors are decorative and non-solid.
-export function createWorldLife(scene){
- const capacity=24*4*3,positions=new Float32Array(capacity*3),rgb=new Float32Array(capacity*3),geometry=new THREE.BufferGeometry();
+function createDecorativeMesh(scene,capacity,actors,triangles){
+ const positions=new Float32Array(capacity*3),rgb=new Float32Array(capacity*3),geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
  geometry.setAttribute('color',new THREE.BufferAttribute(rgb,3).setUsage(THREE.DynamicDrawUsage));
  geometry.setDrawRange(0,0);
@@ -21,15 +21,20 @@ export function createWorldLife(scene){
  function step(map,d,t,q,active,position,reduced=false){
   if(!active){clear();return;}
   let vertex=0;
-  for(const a of worldLifeActors(map,d,t,q,reduced)){
+  for(const a of actors(map,d,t,q,reduced)){
    const center=position(a.d,a.x,a.y);
-   for(const tr of worldLifeTriangles(a)){
+   for(const tr of triangles(a)){
     color.setHex(tr.color);
-    for(let j=0;j<9;j+=3){const k=vertex++*3;positions[k]=center.x+tr.p[j]*a.size;positions[k+1]=center.y+tr.p[j+1]*a.size;positions[k+2]=center.z+tr.p[j+2]*a.size;rgb[k]=color.r;rgb[k+1]=color.g;rgb[k+2]=color.b;}
+    for(let j=0;j<9;j+=3){if(vertex>=capacity)break;const k=vertex++*3,scale=a.size??1;positions[k]=center.x+tr.p[j]*scale;positions[k+1]=center.y+tr.p[j+1]*scale;positions[k+2]=center.z+tr.p[j+2]*scale;rgb[k]=color.r;rgb[k+1]=color.g;rgb[k+2]=color.b;}
    }
   }
   geometry.setDrawRange(0,vertex);mesh.visible=vertex>0;
   geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;
  }
  return {step,clear,capacity};
+}
+
+export function createWorldLife(scene){return createDecorativeMesh(scene,24*4*3,worldLifeActors,worldLifeTriangles);}
+export function createWorldWonders(scene){
+ return createDecorativeMesh(scene,WONDER_CAPACITY,(...args)=>{const a=worldWonder(...args);return a?[a]:[];},wonderTriangles);
 }

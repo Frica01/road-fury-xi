@@ -51,6 +51,7 @@ with sync_playwright() as w:
         assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
         assert p.evaluate("Object.keys(worldProfiles).length")==12
         assert p.evaluate("Object.keys(worldLifeBrief).length")==12
+        assert p.evaluate("worldLifeBrief.ocean.includes('巨鲸') && worldLifeBrief.heaven.includes('神龙')")
         assert '海岸飞鸟' in p.locator('#worldIdentity').inner_text()
         assert p.evaluate("worldObjective('candy','item',{kills:2}).passed")
         assert p.evaluate("worldObjective('candy','pure',{speed:270,rescues:0}).passed")

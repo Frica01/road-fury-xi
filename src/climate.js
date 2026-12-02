@@ -109,3 +109,60 @@ export function worldLifeTriangles(a){
  }
  return tri;
 }
+
+// WORLDS IV: sparse, scenic 3D landmarks, never collision objects.
+const wonderPlans={
+ ocean:[['whale',850,-42,20],['whale',2450,42,24],['whale',4450,-42,23]],
+ heaven:[['dragon',950,48,24],['dragon',2850,-48,27],['dragon',4650,48,24]],
+ lava:[['volcano',1050,-65,0],['volcano',2850,65,0],['volcano',4650,-65,0]],
+ alien:[['ufo',950,45,24],['ufo',2850,-45,24],['ufo',4650,45,24]]
+};
+export const WONDER_CAPACITY=1536;
+export function worldWonder(map,d,t,q,reduced=false){
+ if(!Number.isFinite(d)||!Number.isFinite(t))return null;
+ const entries=wonderPlans[map]||[],entry=entries.find(e=>e[1]-d>=-65&&e[1]-d<=290);
+ if(!entry)return null;
+ const [kind,at,x,y]=entry,clock=reduced?0:t;
+ return {kind,d:at,x,y:y+(kind==='volcano'?0:Math.sin(clock*.45+at)*2),phase:clock,detail:q==='low'?6:q==='mid'?8:10};
+}
+// Local XYZ closed ellipsoids, tapering bodies and fins. Flat vertex colors
+// supply volume cues even on low quality; no textures or point lights required.
+export function wonderTriangles(a){
+ if(!a)return [];
+ const out=[],n=a.detail,f=Math.sin(a.phase*1.15),side=a.x<0?-1:1;
+ const tri=(p,q,r,color)=>out.push({p:[...p,...q,...r],color});
+ const ell=(x,y,z,rx,ry,rz,color,shade,rings=3,segments=n)=>{
+  const vertex=(i,j)=>{const p=-Math.PI/2+i*Math.PI/rings,t=j*Math.PI*2/segments;return [x+rx*Math.cos(p)*Math.cos(t),y+ry*Math.sin(p),z+rz*Math.cos(p)*Math.sin(t)];};
+  for(let i=0;i<rings;i++)for(let j=0;j<segments;j++){const p=vertex(i,j),q=vertex(i,j+1),r=vertex(i+1,j),s=vertex(i+1,j+1),c=i===0||j%4===0?shade:color;if(i>0)tri(p,q,r,c);if(i<rings-1)tri(q,s,r,c);}
+ };
+ if(a.kind==='whale'){
+  ell(-3*side,0,0,13,4.3,4.2,0x377b9e,0x99d8df,4);
+  ell(8*side,-.2,0,5.2,2.1,2.1,0x397e9e,0x8acdd7);
+  const tail=16*side,y=f*1.5;
+  tri([10*side,0,0],[tail,y,-6],[tail,y,0],0x286682);tri([10*side,0,0],[tail,y,0],[tail,y,6],0x347e9a);
+  tri([-3*side,-1,2],[4*side,-3,8],[3*side,0,2],0x83c9d1);
+  tri([-3*side,-1,-2],[4*side,-3,-8],[3*side,0,-2],0x286682);
+  ell(-11*side,.4,3.2,.3,.3,.3,0x172e45,0x172e45,2,6);
+ }else if(a.kind==='dragon'){
+  const count=10;
+  for(let i=0;i<count;i++){const x=(i-4.5)*3.3*side,y=Math.sin(i*.72-a.phase)*3.0,z=Math.cos(i*.72-a.phase)*1.8,r=1.9-i*.10;ell(x,y,z,2.6,r,r,0xd6a04d,0xffe6a1,3,6);}
+  const x=-17*side,y=Math.sin(-a.phase)*3;
+  ell(x,y,0,3.8,2.5,2.1,0xe7b650,0xffedb5,3,6);
+  tri([x,y+1,0],[x-2*side,y+5,-1],[x+2*side,y+2,-1],0xffe4a1);
+  tri([x,y+1,0],[x+2*side,y+5,1],[x+3*side,y+1,1],0xffe4a1);
+  tri([x,y-1,1],[x-5*side,y-.2,2],[x-3*side,y+1,1],0xd6a04d);
+ }else if(a.kind==='ufo'){
+  ell(0,0,0,9,1.7,9,0x819caf,0x3c587b,4);
+  ell(0,1.8,0,4,2.7,4,0x7fe7ee,0x3975a8,3);
+  ell(0,-1.2,0,5,.65,5,0xb9a4ff,0x6570a5,2);
+  for(let j=0;j<8;j++){const t=j*Math.PI/4+a.phase*.35,x=Math.cos(t)*7,z=Math.sin(t)*7;ell(x,-.35,z,.48,.48,.48,0x76fff0,0x76fff0,2,4);}
+  // Remote planet forms part of the scenic silhouette, not sky lighting.
+  ell(-side*14,27,-35,12,12,12,0x9478c2,0x544f98,4);
+ }else if(a.kind==='volcano'){
+  const rim=5;
+  for(let j=0;j<n;j++){const t=j*Math.PI*2/n,u=(j+1)*Math.PI*2/n,p=[Math.cos(t)*22,0,Math.sin(t)*22],q=[Math.cos(u)*22,0,Math.sin(u)*22],r=[Math.cos(t)*rim,23,Math.sin(t)*rim],s=[Math.cos(u)*rim,23,Math.sin(u)*rim];tri(p,q,r,j%2?0x493b42:0x66504a);tri(q,s,r,0x59424a);tri([0,22.7,0],r,s,0xff9a35);}
+  for(let i=0;i<5;i++){const h=(a.phase*2.1+i*4)%20,x=Math.sin(i*2+h*.15)*2.8;ell(x,24+h,0,1.4+h*.14,2.3,1.4+h*.14,i%2?0xf49b57:0x85696d,0x654f59,2,6);}
+  for(let i=0;i<6;i++){const t=i*Math.PI/3,spread=3+((a.phase*4+i*2)%14),h=27+Math.sin(spread*.22)*7;tri([Math.cos(t)*spread,h,Math.sin(t)*spread],[Math.cos(t)*spread+.8,h-2,Math.sin(t)*spread],[Math.cos(t)*spread- .7,h-2,Math.sin(t)*spread+.6],0xffbd58);}
+ }
+ return out;
+}

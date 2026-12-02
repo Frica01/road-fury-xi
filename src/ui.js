@@ -15,7 +15,7 @@ const worldProfiles={
  alien:{tag:'异星奇观',hint:'晶体峡谷与异星丘陵；后段断桥需避让。',goal:'自然腾空 ≥ 2 次且无紧急复位',check:s=>s.flights>=2&&s.rescues===0},
  ocean:{tag:'深海巡航',hint:'珊瑚通道与深海栈桥；平顺驾驶保持节奏。',goal:'零接触且无紧急复位',check:s=>s.contacts===0&&s.rescues===0}
 };
-const worldLifeBrief={road:'海岸飞鸟',rift:'漂浮裂隙晶片',jungle:'雨林飞鸟',india:'彩色飘旗',tibet:'雪域飘旗',desert:'流动风沙',cyber:'悬浮无人机',heaven:'云海飞鸟',lava:'熔岩火星',alien:'浮空晶体',candy:'彩色糖纸',ocean:'鱼群与巨型鳐鱼剪影'};
+const worldLifeBrief={road:'海岸飞鸟',rift:'漂浮裂隙晶片与星涡传送门',jungle:'雨林飞鸟',india:'彩色飘旗',tibet:'雪域飘旗',desert:'流动风沙',cyber:'悬浮无人机',heaven:'云海飞鸟与金色神龙',lava:'熔岩火星与远景火山喷发',alien:'浮空晶体与飞碟行星',candy:'彩色糖纸',ocean:'鱼群、鳐鱼与巡游巨鲸'};
 const worldRideBrief={road:'自由驾驶：高速通过金色补能带',heaven:'自由驾驶：在金色云海带内腾空补能',cyber:'自由驾驶：驶入蓝色左右能量车道',candy:'自由驾驶：寻找粉色糖果能量车道',ocean:'自由驾驶：平稳巡航通过青色补能带'};
 function worldObjective(id,mode,stats=null){
  const p=worldProfiles[id];if(!p||!['item','classic','pure','time'].includes(mode))return null;
