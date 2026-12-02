@@ -25,8 +25,8 @@ with sync_playwright() as w:
         if width==1440:
             voices=re.sub(r'^export ', '', (root/'src/mount-voice.js').read_text(), flags=re.M)
             voice_metrics=p.evaluate('async()=>{'+voices+'''\n                const results=[];\n                for(const id of mountVoiceIds){const pcm=renderMountVoice(id),ctx=new OfflineAudioContext(1,pcm.data.length,pcm.rate),b=ctx.createBuffer(1,pcm.data.length,pcm.rate);b.getChannelData(0).set(pcm.data);const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=b;gain.gain.value=.19;source.connect(gain).connect(ctx.destination);source.start();const rendered=await ctx.startRendering();let peak=0,sum=0;for(const v of rendered.getChannelData(0)){if(!Number.isFinite(v))throw Error('nonfinite voice');peak=Math.max(peak,Math.abs(v));sum+=v*v;}results.push({id,peak,rms:Math.sqrt(sum/pcm.data.length),seconds:pcm.data.length/pcm.rate});}return results;\n            }''')
-            assert len(voice_metrics)==12 and all(0.1<m['peak']<.2 and m['rms']>.005 and m['seconds']<1 for m in voice_metrics),voice_metrics
-            print('PASS 12 original mount voices OfflineAudioContext',voice_metrics,flush=True)
+            assert len(voice_metrics)==15 and all(0.1<m['peak']<.2 and m['rms']>.005 and m['seconds']<1 for m in voice_metrics),voice_metrics
+            print('PASS 15 original mount voices OfflineAudioContext',voice_metrics,flush=True)
             score=(root/'src/soundtrack.js').read_text()
             score=re.sub(r'^export ', '', score, flags=re.M)
             # Real Chromium OfflineAudioContext; no claim of speaker or human listening.

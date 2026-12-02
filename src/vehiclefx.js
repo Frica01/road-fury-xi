@@ -59,8 +59,24 @@ export const mountProfiles=Object.freeze([
  {id:'duck',name:'嘎嘎暴走',family:'toy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.13,jetX:.54,jetY:.68,jetZ:1.06},
  {id:'dragon',name:'实习龙王',family:'creature',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.48,jetY:.67,jetZ:1.02},
  {id:'chair',name:'下班冲刺号',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.52,jetY:.67,jetZ:.91},
- {id:'fish',name:'摸鱼专线',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.51,jetX:.20,jetY:.36,jetZ:1.33}
+ {id:'fish',name:'摸鱼专线',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.51,jetX:.20,jetY:.36,jetZ:1.33},
+ {id:'horse',name:'快乐小马 · 马上出发',family:'creature',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.14,jetX:.29,jetY:.30,jetZ:1.05},
+ {id:'broom',name:'魔女扫把 · 不扫地号',family:'fantasy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.13,jetX:.18,jetY:.58,jetZ:1.22},
+ {id:'carpet',name:'波斯魔毯 · 随心飞',family:'fantasy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.53,jetX:.40,jetY:.42,jetZ:1.15}
 ].map(p=>Object.freeze({...p,wheels:Object.freeze(p.wheels)})));
+export const mountCategories=Object.freeze([
+ ['mechanical','机械竞速',['sport','cruiser','trike','hover','shuttle']],
+ ['pets','萌宠伙伴',['duck','owl','dragon','horse']],
+ ['magic','奇幻飞行',['cloud','sword','broom','carpet']],
+ ['comedy','搞怪脑洞',['chair','fish']]
+].map(([id,name,ids])=>Object.freeze({id,name,ids:Object.freeze(ids)})));
+export function mountCategory(id){return mountCategories.find(c=>c.ids.includes(id))?.id||'mechanical';}
+// Four independently articulated legs, mirrored and offset for a playful gallop.
+export function mountGallop(time,speed,boost=false,rest=false){
+ const t=Number.isFinite(time)?time:0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/55,0,1):0;
+ if(rest||v===0)return [0,0,0,0];
+ return [0,.58,2.45,3.02].map(phase=>Math.sin(t*(5+v*8+(boost?3:0))+phase)*(.16+.43*v));
+}
 export function mountProfile(id){return mountProfiles.find(p=>p.id===id)||mountProfiles[0];}
 export function recoveryApproach(distance,dt){
  const d=Number.isFinite(distance)?Math.max(0,distance):0,t=Number.isFinite(dt)?clamp(dt,0,.1):0;
@@ -85,11 +101,11 @@ export function recoveryGait(distance,speed,stage='approach',u=1){
 export function creativeMountMotion(id,t,speed,boost=false,down=false,reduced=false){
  const time=Number.isFinite(t)?t:0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/90,0,1):0;
  if(down||reduced)return {bob:0,wing:.10,engine:1,bank:0,tail:0};
- const bird=id==='owl',duck=id==='duck',dragon=id==='dragon',fish=id==='fish';
+ const bird=id==='owl',duck=id==='duck',dragon=id==='dragon',fish=id==='fish',horse=id==='horse',magic=id==='broom'||id==='carpet';
  const flutter=duck?.24:dragon?.48:bird&&!boost&&v>.65?.14:boost?.36:.59;
- return {bob:Math.sin(time*(bird?6:duck?5:fish?4.4:3.4))*(bird?.055:duck?.045:.035),
+ return {bob:Math.sin(time*(horse?10:magic?3:bird?6:duck?5:fish?4.4:3.4))*(horse?.052:magic?.045:bird?.055:duck?.045:.035),
   wing:.12+Math.sin(time*(boost?12:8))*flutter,engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08,
-  tail:dragon||fish?Math.sin(time*(boost?11:6))*(.12+.22*v):0};
+  tail:dragon||fish||horse||magic?Math.sin(time*(boost?11:6))*(.12+.22*v):0};
 }
 
 
@@ -101,7 +117,10 @@ const spiritProfiles=Object.freeze(Object.fromEntries([
  ['fish','bubbles',0x85dbff,0xc8fff0,[[390,690,.13,.040,'sine',0],[610,1040,.12,.027,'sine',.12]]],
  ['owl','feathers',0xe9c68b,0xfff1d2,[[310,220,.19,.043,'sine',0],[255,175,.15,.035,'sine',.19]]],
  ['sword','runes',0xb9a2ff,0x78f7e5,[[620,1240,.18,.035,'sine',0],[930,1560,.17,.023,'triangle',.10]]],
- ['shuttle','plasma',0x4de4ff,0xb2faff,[[185,530,.21,.040,'sine',0],[370,950,.17,.022,'sine',.03]]]
+ ['shuttle','plasma',0x4de4ff,0xb2faff,[[185,530,.21,.040,'sine',0],[370,950,.17,.022,'sine',.03]]],
+ ['horse','sparks',0xffbb64,0xff82b1,[[160,95,.10,.04,'triangle',0],[185,420,.24,.045,'triangle',.12]]],
+ ['broom','runes',0xb887ff,0xffd35e,[[720,1350,.18,.04,'sine',0],[1080,1800,.15,.035,'triangle',.12]]],
+ ['carpet','sparks',0xff69a5,0xffdc68,[[480,760,.19,.04,'sine',0],[720,1140,.17,.035,'sine',.12]]]
 ].map(([id,kind,color,accent,voice])=>[id,Object.freeze({id,kind,color,accent,voice:Object.freeze(voice.map(Object.freeze))})])));
 export function mountSpiritProfile(id){return Object.hasOwn(spiritProfiles,id)?spiritProfiles[id]:null;}
 export function mountSpiritCount(id,{active=false,boost=false,reduced=false,quality='high'}={}){
@@ -121,13 +140,15 @@ export function mountSpiritSample(id,index,time){
  else if(id==='fish'){x=Math.cos(a)*(.10+phase*.45);y=.42+phase*.50;z=.98+phase*2.35;sx=.07+.11*fade;sy=sx;sz=sx;rx=.12*Math.sin(a);ry=.12*Math.cos(a);rz=0;}
  else if(id==='owl'){x=s*(.50+phase*.60);y=2.93-phase*.35+Math.sin(a)*.13;z=.52+phase*2.4;sx=.065*fade;sy=.21*fade;sz=1;rx=t*3+i;ry=a;rz=s*.6;}
  else if(id==='sword'){x=Math.cos(a)*r*.65;y=.28+Math.sin(a)*r*.55;z=1.04+phase*2.9;sx=.045*fade;sy=.075*fade;sz=.22*fade;}
+ else if(id==='horse'){x=s*(.30+phase*.2);y=.12+phase*.36;z=.75+phase*2.8;sx=sy=sz=.11*fade;}
+ else if(id==='broom'||id==='carpet'){x=Math.cos(a)*(.20+phase*.45);y=.48+Math.sin(a)*.18;z=1.10+phase*2.6;sx=sy=.10*fade;sz=.14*fade;}
  else if(id==='shuttle'){x=s*.54+Math.cos(a)*r*.42;y=.68+Math.sin(a)*r*.42;z=1.06+phase*3;sx=.045*fade;sy=sx;sz=.24*fade;}
  return {x,y,z,sx,sy,sz,rx,ry,rz};
 }
 
 
 // MOUNTS V: showroom-only personality, independent of race animation and physics.
-const idleLines=Object.freeze({duck:'嘎嘎！今天也要快乐出发。',dragon:'再睡一小会儿，就能飞升啦。',owl:'咕？你也在看我吗？',chair:'下班倒计时，随时准备起飞。',fish:'别看我这样，我还会扑腾。',sword:'灵气已就绪，御剑待发。',shuttle:'系统自检完成，等待发车。'});
+const idleLines=Object.freeze({duck:'嘎嘎！今天也要快乐出发。',dragon:'再睡一小会儿，就能飞升啦。',owl:'咕？你也在看我吗？',chair:'下班倒计时，随时准备起飞。',fish:'别看我这样，我还会扑腾。',sword:'灵气已就绪，御剑待发。',shuttle:'系统自检完成，等待发车。',horse:'嘶——今天也要撒欢跑！',broom:'本扫把只负责飞，不负责扫地。',carpet:'风一吹，毯子就想去旅行。'});
 export function mountIdleLine(id){return Object.hasOwn(idleLines,id)?idleLines[id]:'';}
 export function mountIdlePose(id,time=0,reduced=false,dragging=false){
  const p={bob:0,roll:0,yaw:0,headX:0,headY:0,headZ:0,blink:1,wing:0,tail:0,glow:1};
@@ -142,6 +163,9 @@ export function mountIdlePose(id,time=0,reduced=false,dragging=false){
  else if(id==='chair'){p.yaw=dragging?0:.58*Math.sin(t*.75);p.bob=.012*Math.sin(t*2);p.glow=1+.17*Math.sin(t*2.6);}
  else if(id==='fish'){const flop=pulse(6,1.6,1.7);p.bob=.035*flop;p.roll=.11*flop*Math.sin(t*14);p.tail=.31*flop*Math.sin(t*13);}
  else if(id==='sword'){p.bob=.085+.065*Math.sin(t*1.8);p.roll=.035*Math.sin(t*1.4);p.glow=1+.25*Math.sin(t*2);}
+ else if(id==='horse'){p.bob=.045*Math.sin(t*3);p.headX=.12*Math.sin(t*2.6);p.blink=1-.93*blink;p.tail=.22*Math.sin(t*3);}
+ else if(id==='broom'){p.bob=.08+.05*Math.sin(t*2.4);p.roll=.06*Math.sin(t*2);p.tail=.22*Math.sin(t*3);p.glow=1+.18*Math.sin(t*3);}
+ else if(id==='carpet'){p.bob=.07+.05*Math.sin(t*2.2);p.roll=.07*Math.sin(t*1.8);p.wing=.18*Math.sin(t*3);p.tail=.18*Math.sin(t*4);}
  else if(id==='shuttle'){p.bob=.05*Math.sin(t*2.2);p.roll=.025*Math.sin(t*1.4);p.glow=1+.22*Math.sin(t*3.5);}
  return p;
 }
@@ -155,7 +179,8 @@ const greetings=Object.freeze({
  chair:Object.freeze({line:'叮！下班申请已批准。',duration:1.5}),
  fish:Object.freeze({line:'扑腾！我真的还活着。',duration:1.15}),
  sword:Object.freeze({line:'剑鸣回应，与你同游。',duration:1.4}),
- shuttle:Object.freeze({line:'收到指令！推进器预热。',duration:1.4})
+ shuttle:Object.freeze({line:'收到指令！推进器预热。',duration:1.4}),
+ horse:Object.freeze({line:'嘶鸣！马上出发！',duration:1.4}),broom:Object.freeze({line:'魔法启动！扫帚拒绝加班！',duration:1.35}),carpet:Object.freeze({line:'叮铃！请坐稳，云端见！',duration:1.4})
 });
 export function mountGreeting(id){return Object.hasOwn(greetings,id)?greetings[id]:null;}
 export function mountGreetingAllowed(id,now,lastAt){return !!mountGreeting(id)&&Number.isFinite(now)&&now-lastAt>=1.8;}
@@ -171,6 +196,9 @@ export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
  else if(id==='chair'){mix('yaw',.92*Math.sin(u*Math.PI*2));mix('glow',1.55);mix('bob',.045);}
  else if(id==='fish'){mix('tail',.62*Math.sin(u*Math.PI*10));mix('roll',.19*Math.sin(u*Math.PI*8));mix('bob',.10);}
  else if(id==='sword'){mix('glow',1.85);mix('bob',.20);mix('roll',.09*beat);}
+ else if(id==='horse'){mix('headX',-.24);mix('bob',.16);mix('tail',.40*beat);}
+ else if(id==='broom'){mix('bob',.18);mix('tail',.42*beat);mix('glow',1.7);}
+ else if(id==='carpet'){mix('bob',.18);mix('wing',.32*beat);mix('roll',.12*beat);}
  else if(id==='shuttle'){mix('glow',1.95);mix('bob',.15);mix('roll',.06*beat);}
  return p;
 }
@@ -179,7 +207,7 @@ export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
 // MOUNTS FINAL: authored contact targets and bounded camera/preview presentation.
 const contactGrips=Object.freeze(Object.fromEntries([
  ['shuttle',[.42,1.26,-.55]],['duck',[.40,1.40,-.56]],['dragon',[.40,1.40,-.53]],
- ['chair',[.41,1.40,-.55]],['owl',[.34,2.82,.15]]
+ ['chair',[.41,1.40,-.55]],['owl',[.34,2.82,.15]],['horse',[.30,1.55,-.58]],['broom',[.25,1.30,-.50]]
 ].map(([id,v])=>[id,Object.freeze(v)])));
 export function mountGrip(id,side,lift){
  const p=Object.hasOwn(contactGrips,id)?contactGrips[id]:null;if(!p)return null;
@@ -187,7 +215,7 @@ export function mountGrip(id,side,lift){
 }
 const framing=Object.freeze({
  owl:Object.freeze([1.24,.58]),fish:Object.freeze([1.08,.18]),sword:Object.freeze([1.08,.12]),
- duck:Object.freeze([1.05,.03]),dragon:Object.freeze([1.08,.07]),chair:Object.freeze([1.06,.08]),shuttle:Object.freeze([1.06,.02])
+ duck:Object.freeze([1.05,.03]),dragon:Object.freeze([1.08,.07]),chair:Object.freeze([1.06,.08]),shuttle:Object.freeze([1.06,.02]),horse:Object.freeze([1.13,.12]),broom:Object.freeze([1.12,.08]),carpet:Object.freeze([1.14,.15])
 });
 export function mountCameraFrame(id,aspect=16/9){
  const f=Object.hasOwn(framing,id)?framing[id]:[1,0],a=Number.isFinite(aspect)&&aspect>0?aspect:16/9;
@@ -221,7 +249,10 @@ const audioProfiles=Object.freeze(Object.fromEntries([
  ['duck','triangle','square',1.05,.74,.80,1.45,6.2,.18,1.03,1.32,.80],
  ['dragon','sawtooth','triangle',.53,.48,.60,1.65,7.2,.28,.62,1.55,.75],
  ['chair','square','sine',1.30,.58,.72,1.40,13,.18,1.28,1.37,.80],
- ['fish','sine','triangle',1.98,.73,1.08,1.48,5.6,.23,1.55,1.35,.82]
+ ['fish','sine','triangle',1.98,.73,1.08,1.48,5.6,.23,1.55,1.35,.82],
+ ['horse','triangle','square',.91,.52,.65,1.48,9,.26,.86,1.37,.80],
+ ['broom','sine','triangle',2.18,.62,1.20,1.45,3.8,.17,1.93,1.40,.81],
+ ['carpet','triangle','sine',1.74,.81,.94,1.46,2.3,.19,1.76,1.38,.82]
 ].map(([id,wave,subWave,pitch,subRatio,filter,volume,rate,depth,jetPitch,jetVolume,wind])=>[id,Object.freeze({id,wave,subWave,pitch,subRatio,filter,volume,rate,depth,jetPitch,jetVolume,wind})])));
 const audioClamp=(v,min,max)=>Math.max(min,Math.min(max,Number.isFinite(v)?v:min));
 export function mountAudioProfile(id){return Object.hasOwn(audioProfiles,id)?audioProfiles[id]:audioProfiles.sport;}
