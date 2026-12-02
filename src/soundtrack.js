@@ -68,7 +68,7 @@ export function createSoundtrack(audio,master,render=renderSoundtrack){
  function stop(immediate=false){
   if(fade){try{fade.stop();}catch{}fade=null;}
   if(active){const a=active;active=null;try{if(immediate)a.source.stop();else{ramp(a.gate.gain,0,.035);ramp(a.layer.gain,0,.035);a.source.stop(audio.currentTime+.14);fade=a.source;}}catch{}}
-  if(immediate){bus.gain.cancelScheduledValues(audio.currentTime);bus.gain.setValueAtTime(0,audio.currentTime);lastVolume=-1;}
+  if(immediate&&lastVolume!==-1){bus.gain.cancelScheduledValues(audio.currentTime);bus.gain.setValueAtTime(0,audio.currentTime);lastVolume=-1;}
  }
  function update(state){
   const key=state.key;
