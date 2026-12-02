@@ -287,7 +287,25 @@ def series_rules():
         a,b,r,_,_=setup(mode='escape')
         srv.escape.finish(r,'escaped','ok',506)
         assert 'series' not in r.snapshot()
-    print('PASS friend series settlement, tie, assisted exclusion, resume, mode isolation, reset and escape')
+        # Bounded archive: retain the continuing host, even after many departed guests.
+        clock.return_value=600
+        a,b,r,_,_=setup()
+        a.finished=1000;b.finished=None;r.settle(606)
+        assert {p['id']:p['points'] for p in r.snapshot()['series']['standings']}=={a.id:10,b.id:0}
+        for i in range(40):
+            guest=srv.Peer(object())
+            guest.name=a.name;guest.finished=2000
+            r.peers=[a,guest];r.race='capacity-'+str(i);r.phase='race'
+            r.settle(607+i)
+            messages(a);messages(guest)
+        board=r.snapshot()['series']
+        assert len(board['standings'])==32 and board['rounds']==41
+        assert next(p for p in board['standings'] if p['id']==a.id)['points']==410
+        assert next(p for p in board['standings'] if p['id']==guest.id)['points']==8
+        assert all(p['id']!=b.id for p in board['standings'])
+        r.peers=[a];r.race='single';r.phase='race';r.settle(650)
+        assert r.snapshot()['series']['rounds']==41
+    print('PASS friend series settlement, tie, assisted exclusion, resume, mode isolation, reset, escape, DNF and bounded archive')
 
 
 async def wire(port):
