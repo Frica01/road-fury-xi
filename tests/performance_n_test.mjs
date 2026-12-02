@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep,clarityBudget,renderProfile,rivalDetailTier,lightingBudget,scaledBloomSize,shadowRefresh,pointLightSelection,cpuWorkBudget,presentationDue,createWarmupQueue,performanceHint} from '../src/performance.js';
+import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep,clarityBudget,renderProfile,rivalDetailTier,lightingBudget,scaledBloomSize,shadowRefresh,pointLightSelection,cpuWorkBudget,presentationDue,createWarmupQueue,performanceHint,createResourceTrend} from '../src/performance.js';
 const src=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 let n=0;function test(name,fn){fn();n++;console.log('PASS '+name);}
 function simulate(fps){let elapsed=0,d=0,steps=0,dropped=0;for(let i=0;i<fps*10;i++){const p=frameStepPlan(1/fps);elapsed+=p.total;dropped+=p.dropped;for(let j=0;j<p.count;j++){d+=75*p.dt;steps++;assert(p.dt<=.025+1e-10);}}return {elapsed,d,steps,dropped};}
@@ -110,3 +110,14 @@ const labCases=[
 for(const [opts,status] of labCases){const result=await probeWebGPU(opts);test('GPU adapter probe '+status,()=>assert.equal(result.status,status));}
 const cancelLab=new AbortController();cancelLab.abort();const cancelled=await probeWebGPU({secure:true,gpu:{requestAdapter:()=>assert.fail('cancelled must not request')},signal:cancelLab.signal});test('GPU probe cancelled before request',()=>assert.equal(cancelled.status,'cancelled'));
 test('GPU lab lazy path leaves primary Three.js renderer intact',()=>{assert(src.includes("await import('./gpu-lab.js')"));assert(src.includes("if(!running&&($('gpuLabDialog').open||gpuLabController)){renderPacer.reset();suspendPerformanceCapture();last=now;return;}"));assert(src.includes('new THREE.WebGLRenderer'));});
+
+
+test('PERFORMANCE FINAL resource trend keeps bounded snapshots, initial baseline and peaks',()=>{
+ const t=createResourceTrend(3,1000);let calls=0;
+ const read=()=>({geometries:++calls,textures:8,chunks:60,pendingChunks:0,drawCalls:10,triangles:20,renderScale:1});
+ assert(t.observe(0,read));assert(!t.observe(999,read));for(let i=1;i<=4;i++)assert(t.observe(i*1000,read));
+ const r=t.report();assert.equal(calls,5);assert.equal(r.total,5);assert.equal(r.points.length,3);assert.equal(r.first.geometries,1);assert.equal(r.points[0].elapsedMs,2000);assert.equal(r.last.geometries,5);assert.equal(r.delta.geometries,4);assert.equal(r.peaks.geometries,5);
+ r.points[0].geometries=99;assert.equal(t.report().points[0].geometries,3);
+ t.reset();assert.equal(t.report().total,0);assert.equal(t.report().first,null);assert.equal(t.report().delta,null);
+ assert(t.observe(0,()=>({geometries:NaN,textures:-1})));assert.equal(t.report().first.geometries,null);assert.equal(t.report().delta.textures,null);
+});

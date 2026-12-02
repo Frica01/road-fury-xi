@@ -213,3 +213,23 @@ export function performanceHint(cpuMs,gpuMs,budgetMs){
  if(cpu&&gpu)return 'mixed';if(cpu)return 'cpu-pressure';if(gpu)return 'gpu-pressure';
  return Number.isFinite(gpuMs)?'within-budget':'gpu-unknown';
 }
+
+
+// PERFORMANCE FINAL: bounded, config-local trend of real rendered frames.
+// Resource counts are observations, not memory bytes or proof of a leak.
+export function createResourceTrend(limit=120,intervalMs=5000){
+ const cap=Math.max(1,Math.min(240,Number.isFinite(limit)?Math.floor(limit):120));
+ const period=Number.isFinite(intervalMs)?Math.max(1000,intervalMs):5000;
+ const keys=['geometries','textures','chunks','pendingChunks','drawCalls','triangles','renderScale'];
+ let first=null,last=null,peaks={},points=[],next=0,total=0;
+ return {
+  reset(){first=last=null;peaks={};points=[];next=total=0;},
+  observe(elapsed,read){
+   if(!Number.isFinite(elapsed)||elapsed<0||elapsed<next)return false;
+   const raw=read(),point={elapsedMs:elapsed};
+   for(const key of keys){const v=raw[key];point[key]=Number.isFinite(v)&&v>=0?v:null;if(point[key]!==null)peaks[key]=Math.max(peaks[key]??0,v);}
+   if(!first)first={...point};last=point;points.push(point);if(points.length>cap)points.shift();total++;next=elapsed+period;return true;
+  },
+  report(){return {intervalMs:period,limit:cap,total,first:first?{...first}:null,last:last?{...last}:null,peaks:{...peaks},points:points.map(p=>({...p})),delta:first&&last?Object.fromEntries(keys.map(k=>[k,first[k]===null||last[k]===null?null:last[k]-first[k]])):null};}
+ };
+}

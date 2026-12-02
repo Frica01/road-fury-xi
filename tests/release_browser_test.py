@@ -40,6 +40,7 @@ with sync_playwright() as p:
     cap=page.evaluate('roadQA.diagnostic().capture')
     assert cap['config']['frameLimit']=='30' and cap['pacing']['requestedFps']==30 and cap['pacing']['draws']<=cap['pacing']['callbacks'],cap
     assert cap['frame']['fps']<=36,cap # software WebGL may be slower; do not require a minimum
+    assert cap['schema']==2 and cap['totalIntervals']>=3 and cap['elapsedMs']>0 and cap['resourceTrend']['total']>=1,cap
     assert cap['enabled'] and cap['frame']['fps']>0 and cap['frame']['p95']>0 and cap['metrics']['drawCalls']['max']>0 and cap['drawingBuffer'][0]>0,cap
     assert cap['gpu']['status'] in ('unsupported','ready','measured','disjoint','unavailable'),cap
     if cap['gpu']['latestMs'] is not None: assert cap['gpu']['latestMs']>=0,cap

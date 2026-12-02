@@ -151,3 +151,7 @@
 
 - p33基线cc9875d：Game CI 46834873432 regression及container均completed/success，Pages成功。
 - PERFORMANCE VII：源代码能力/配置抽查8项通过（合成adapter，不是硬件）；performance_n_test.mjs新增配置边界、HTTPS、无API、无adapter、失败、能力、取消与惰性加载隔离；release_browser_test.py新增独立WebGL2实际离屏绘制/像素读回、WebGPU能力结果及主渲染器保持验收。tests/run.cjs检查新模块语法；p34同步缓存。当前经GitHub连接器修改，未本地完整Node/Chromium；新CI待核实。WebGPU真实设备绘制和性能对照尚未验证，不能用软件WebGL或模拟adapter替代。未部署生产。
+
+
+- p34基线2fe002d：Game CI 46835749406 regression及container completed/success，Pages成功。
+- PERFORMANCE FINAL：源代码资源趋势抽查通过（5点进入3容量、保留首点/峰值/差值、重置）；performance_n_test.mjs扩展无效值和快照隔离，release_browser_test.py扩展schema 2和资源趋势；新增实际rAF benchmark smoke/full/soak及CI报告artifact。p35缓存同步。经GitHub连接器修改，未在本地执行完整Node/Chromium、full及soak；本轮新CI待核实。真实GPU FPS、温度、长局内存、手机及生产验收仍待完成。软件渲染不设最低FPS门槛，不能宣称实际性能提升百分比。
