@@ -292,3 +292,13 @@
 基线 p47 CI 46856381592：container成功，regression在 playability_ui_test.py 的 paused断言失败；本轮修复旧close事件抢占新菜单，未删除原断言。p48完整CI及真机待确认。
 
 - p48 实际源码 drive_feel_test.mjs 隔离 JS 严格断言适配 37/37；真实 updateDanger 函数 DOM doubles 7/7（440米断桥提前预警、紧急升级、保持安全侧、不可见卡车、暂停清理、联机路障、重置）；game.js 去除模块 import 后语法通过；原250米查询默认值及扩大查询通过；7处PWA版本一致。完整 Chromium DOM/Node/容器CI及真实手机仍待核实。
+
+
+### MOUNT AUDIO · 万物有声（p49）
+- 12款座驾独立持续音色：复用两路引擎和两路喷射振荡器，按座驾选择波形、音高、滤波、振幅节奏；机械类保留换挡/收油，非机械类以速度连续变音；全部座驾独立氮气起始提示，单机及联机本地玩家通用，1.6秒冷却。保留原 mountVoiceCue API，新增 mountAudioMix/mountBoostVoice。
+- 座驾持续声基础增益约1.35–1.65倍，氮气约1.30–1.55倍，原7款专属短音增益1.75倍且限制单音.12，风噪约0.75–0.83倍；主音量、碰撞、预警、对手声音不整体提高，保留压缩器、静音、暂停、后台、回放、倒地与原音频启动规则。参数倍率不等于实测响度；实际音色为原创合成，不声称真实动物录音。无新增音频文件、常驻音频节点或GPU资源。
+- 接力：src/vehiclefx.js mountAudioProfile/mountAudioMix/mountBoostVoice；src/game.js audioFrame。PWA p49，物理、存档、协议6不变。修复p48 CI release_test 的 returnToMenu 新增 resetDanger 调用导致的源码断言失配；真实手机扬声器/耳机响度和预警可辨识度待验收。
+
+基线 p48 CI 46858623654 regression 在 release_test.mjs 的 returnToMenu 字符串断言失败；本轮更新精确调用链断言。p49完整CI与真实听感待确认。
+
+- p49 隔离JS执行实际提交新增两组座驾音频测试通过：12种音色/12种氮气提示、144组速度与氮气组合、静音/倒地/冷却及参数边界；实际 audioFrame 片段 AudioParam doubles 6/6（鸭子、持续氮气不重复、切换龙、暂停、联机专属声、静音）。game.js 去除模块import后语法通过，PWA七处p49一致。后台事件立即衰减主音量以免停止渲染帧时残留音频。完整 Node/浏览器/容器CI与真实声音验收未确认。
