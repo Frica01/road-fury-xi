@@ -29,6 +29,7 @@ VERSION = 6
 from server import online_combat as combat
 from server import online_world as world
 from server import online_escape as escape
+from server import online_series as series
 from server.online_ai import TARGETS, create_bots, assist_motion, ASSIST_LANE, ASSIST_MAX_STEP
 
 def now(): return time.time()
@@ -109,20 +110,24 @@ class Room:
     escape_outcome: str = ""
     reconnect_race: bool = False
     result_players: list | None = None
+    series: dict = field(default_factory=dict)
     def advance_bots(self, t):
         if self.phase in ('countdown','race'):
             elapsed=max(0,t-self.start_at)
             previous={a['id']:a for a in self.bot_states if a['finishMs'] is not None}
             self.bot_states=[previous.get(b.id) or b.snapshot(elapsed,self.laps*LAP_LENGTH) for b in self.bots]
     def snapshot(self):
-        return {'type':'room','protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,'serverTime':now()*1000,'reason':self.reason,**({'resultPlayers':self.result_players} if self.result_players is not None else {}),**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':p.seat_lane if self.reconnect_race else (i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,'connected':p.reserved_until is None,'autopilot':self.reconnect_race and p.reserved_until is not None and p.finished is None and self.phase in ('countdown','race'),'assisted':p.assist_seconds>0,'assistSeconds':round(p.assist_seconds,3),**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
+        league=series.snapshot(self)
+        return {'type':'room',**({'series':league} if league is not None else {}),'protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,'serverTime':now()*1000,'reason':self.reason,**({'resultPlayers':self.result_players} if self.result_players is not None else {}),**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':p.seat_lane if self.reconnect_race else (i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,'connected':p.reserved_until is None,'autopilot':self.reconnect_race and p.reserved_until is not None and p.finished is None and self.phase in ('countdown','race'),'assisted':p.assist_seconds>0,'assistSeconds':round(p.assist_seconds,3),**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
     def ensure_results_host(self):
         # Keep the racing host's identity until settlement; an online player can then rematch.
         if self.reconnect_race and self.phase=='results':
             active=[p for p in self.peers if p.reserved_until is None and not p.closing]
             if active and not any(p.id==self.host for p in active): self.host=active[0].id
     def settle(self, t):
+        if self.phase not in ('countdown','race'): return
         self.advance_bots(t); self.phase='results'; self.updated=t
+        series.settle(self)
         if self.reconnect_race:
             self.result_players=self.snapshot()['players']
             self.ensure_results_host()
@@ -300,6 +305,9 @@ def handle(p, data):
             for a in r.peers: a.ready=False
             r.broadcast()
         return
+    if kind=='series_reset':
+        if r.phase!='lobby' or p.id!=r.host or r.mode not in series.MODES: return fail(p,'仅房主可在准备阶段重置当前模式积分')
+        r.series.pop(r.mode,None); r.updated=t; r.broadcast(); return
     if kind=='attack':
         combat.request(r,p,data,t); return
     if kind=='start':
