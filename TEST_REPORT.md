@@ -300,3 +300,5 @@
 - 接力：src/vehiclefx.js mountAudioProfile/mountAudioMix/mountBoostVoice；src/game.js audioFrame。PWA p49，物理、存档、协议6不变。修复p48 CI release_test 的 returnToMenu 新增 resetDanger 调用导致的源码断言失配；真实手机扬声器/耳机响度和预警可辨识度待验收。
 
 基线 p48 CI 46858623654 regression 在 release_test.mjs 的 returnToMenu 字符串断言失败；本轮更新精确调用链断言。p49完整CI与真实听感待确认。
+
+- p49 隔离JS执行实际提交新增两组座驾音频测试通过：12种音色/12种氮气提示、144组速度与氮气组合、静音/倒地/冷却及参数边界；实际 audioFrame 片段 AudioParam doubles 6/6（鸭子、持续氮气不重复、切换龙、暂停、联机专属声、静音）。game.js 去除模块import后语法通过，PWA七处p49一致。后台事件立即衰减主音量以免停止渲染帧时残留音频。完整 Node/浏览器/容器CI与真实声音验收未确认。
