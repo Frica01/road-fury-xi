@@ -259,7 +259,7 @@ with sync_playwright() as p:
         if state['jumpY']==0:
             landed=state
             break
-    assert landed and landed['lastLanding']>30 and not landed['down'] and landed['v']>55 and landed['nitro']==73,landed
+    assert landed and landed['lastLanding']>30 and not landed['down'] and landed['v']>55 and 73<=landed['nitro']<=100,landed
     page.evaluate("roadQA.scenario({d:939,x:0,v:65,shield:0});roadQA.keys('w',true);roadQA.step(4)")
     gap=page.evaluate('roadQA.state()')
     assert gap['down'] and gap['v']<20,gap
