@@ -109,7 +109,7 @@ const labCases=[
 ];
 for(const [opts,status] of labCases){const result=await probeWebGPU(opts);test('GPU adapter probe '+status,()=>assert.equal(result.status,status));}
 const cancelLab=new AbortController();cancelLab.abort();const cancelled=await probeWebGPU({secure:true,gpu:{requestAdapter:()=>assert.fail('cancelled must not request')},signal:cancelLab.signal});test('GPU probe cancelled before request',()=>assert.equal(cancelled.status,'cancelled'));
-test('GPU lab lazy path leaves primary Three.js renderer intact',()=>{assert(src.includes("await import('./gpu-lab.js')"));assert(src.includes("if(!running&&($('gpuLabDialog').open||gpuLabController)){renderPacer.reset();suspendPerformanceCapture();last=now;return;}"));assert(src.includes('new THREE.WebGLRenderer'));});
+test('GPU lab lazy path leaves primary Three.js renderer intact',()=>{assert(src.includes("await import('./gpu-lab.js')"));assert(src.includes("if(!running&&($('gpuLabDialog').open||gpuLabController)){soundtrack?.stop(true);renderPacer.reset();suspendPerformanceCapture();last=now;return;}"));assert(src.includes('new THREE.WebGLRenderer'));});
 
 
 test('PERFORMANCE FINAL resource trend keeps bounded snapshots, initial baseline and peaks',()=>{

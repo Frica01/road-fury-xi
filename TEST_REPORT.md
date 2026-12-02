@@ -311,3 +311,5 @@
 - 接力：src/soundtrack.js soundtrackScore/renderSoundtrack/soundtrackState/createSoundtrack；src/game.js soundtrackFrame/audioFrame；src/ui.js 音频设置分类。p50 PWA新模块缓存。修复p49 CI中手机红色危险提示被高特异性黄色默认样式覆盖；不降低原测试标准。不改变物理、联机协议6、奖励，不自动发布。
 
 基线 p49 Game CI 46859585480：Node回归通过，playability_ui_test.py 红色危险提示背景色断言失败；本轮修正CSS优先级。p50完整CI及真实音频体验待核实。
+
+- p50 实际 soundtrack_test.mjs 隔离JS执行4/4（14个原创分轨谱、200–264个循环音符事件、状态与压低音乐、缓存/一次结算、失败降级）；新增 quality_test 音量设置及JSON往返通过；game/ui/quality JS语法编译通过。首轮CI 46860715797 的测试音符上限误设240（实际最大264，仍小于288预算）；第二轮 46860985745 的 performance_n 源码断言未纳入GPU诊断停止音乐调用，已更新精确断言；原性能早退不变。真实Chromium离线PCM检查、横屏音量UI及完整CI待确认，未试听真机。
