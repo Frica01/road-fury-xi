@@ -56,3 +56,21 @@ if __name__ == '__main__':
     for laps in (2, 3):
         verify(laps)
         print(f'PASS {laps} laps')
+
+# Optional weather capability is locked per race, old protocol 6 clients remain on day.
+def verify_weather(host_cap,guest_cap):
+    srv.rooms.clear()
+    with patch.object(srv,'now',return_value=100):
+        a,b=srv.Peer(object()),srv.Peer(object())
+        srv.handle(a,dict(type='create',code='654321',weatherV1=host_cap))
+        srv.handle(b,dict(type='join',code='654321',weatherV1=guest_cap))
+        for p in (a,b): srv.handle(p,dict(type='ready',ready=True))
+        srv.handle(a,dict(type='start'))
+        r=a.room
+        assert r.snapshot().get('weatherSeed')==(r.race if host_cap and guest_cap else None)
+        assert r.snapshot()['protocol']==6
+
+if __name__=='__main__':
+    for a,b in [(False,False),(True,False),(False,True),(True,True)]:
+        verify_weather(a,b)
+    print('PASS weather negotiation: both modern clients or fixed-day fallback')

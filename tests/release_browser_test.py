@@ -265,6 +265,31 @@ with sync_playwright() as p:
     gap=page.evaluate('roadQA.state()')
     assert gap['down'] and gap['v']<20,gap
     print('PASS actual high-drop touchdown without crash or speed penalty; real bridge gap still crashes',landed['lastLanding'],landed['v'],flush=True)
+    # FUN REVOLUTION III: actual shader/material/particle state through weather transitions.
+    page.evaluate("roadQA.menu();document.querySelector('#raceType').value='free';document.querySelector('#climateMode').value='auto';syncModeDescription();roadQA.start('road');roadQA.scenario({d:150,x:0,v:30,clearTraffic:true})")
+    weather=None
+    for seed in range(100):
+        candidate=page.evaluate("s=>roadQA.weatherProbe(s,150)",seed)
+        if candidate['plan']['phases'][:3]==['storm','clearing','day']:
+            weather=candidate
+            break
+    assert weather and weather['visible'] and weather['visual']['wet']==1,weather
+    from pathlib import Path
+    import os
+    weather_evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+    weather_evidence.mkdir(parents=True,exist_ok=True)
+    page.evaluate('roadQA.step(1)')
+    page.screenshot(path=str(weather_evidence/'weather-storm.png'))
+    clearing=page.evaluate("(d)=>roadQA.weatherProbe(null,d,6)",weather['plan']['starts'][1]+1)
+    assert clearing['phase']=='clearing' and clearing['visual']['wet']>.5 and clearing['visual']['rain']<.15,clearing
+    page.evaluate('roadQA.step(1)')
+    page.screenshot(path=str(weather_evidence/'weather-clearing.png'))
+    clear=page.evaluate("(d)=>roadQA.weatherProbe(null,d,12)",weather['plan']['starts'][2]+1)
+    assert clear['phase']=='day' and not clear['visible'] and clear['roughness']>weather['roughness'] and clear['visual']['wet']<.1,clear
+    page.evaluate('roadQA.step(1)')
+    page.screenshot(path=str(weather_evidence/'weather-sun.png'))
+    page.evaluate("document.querySelector('#climateMode').value='day';roadQA.menu()")
+    print('PASS real climate storm / clearing / sunshine, rain fades and material dries',flush=True)
     # FUN REVOLUTION II: actual game loop, geometry and swept ground contact.
     page.evaluate("roadQA.menu();document.querySelector('#raceType').value='free';syncModeDescription();roadQA.start('road');roadQA.scenario({d:317,x:-3.9,v:60,clearTraffic:true});roadQA.keys('w',true);roadQA.step(6)")
     pad=page.evaluate('roadQA.padAudit()')
