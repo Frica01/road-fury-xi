@@ -11,7 +11,8 @@ const plans={
  lava:[[1600,1770,'bridge','熔岩跨桥'],[3200,3360,'gallery','黑曜石峡谷'],[5100,5260,'bridge','火山栈道']],
  alien:[[1590,1750,'gallery','晶体峡谷'],[3200,3390,'bridge','星际高架'],[5110,5270,'dunes','异星丘陵']],
  candy:[[1600,1750,'market','糖果街市'],[3200,3340,'bridge','巧克力河桥'],[5100,5260,'dunes','糖霜丘陵']],
- ocean:[[1600,1770,'gallery','珊瑚通道'],[3210,3380,'bridge','深海栈桥'],[5100,5260,'gallery','海底岩谷']]
+ ocean:[[1600,1770,'gallery','珊瑚通道'],[3210,3380,'bridge','深海栈桥'],[5100,5260,'gallery','海底岩谷']],
+sakura:[[1600,1750,"market","樱花物语 · 前段"],[3220,3380,"gallery","花山岩廊"],[5120,5260,"bridge","樱川桥"]],egypt:[[1600,1750,"market","法老遗迹 · 前段"],[3220,3380,"gallery","砂岩神殿"],[5120,5260,"bridge","古城柱廊"]],moon:[[1600,1750,"market","星际漫游 · 前段"],[3220,3380,"bridge","月面高架"],[5120,5260,"bridge","陨石峡谷"]],giant:[[1600,1750,"ford","巨物森林 · 前段"],[3220,3380,"gallery","巨根峡谷"],[5120,5260,"bridge","林间栈桥"]],tropical:[[1600,1750,"market","热带狂欢 · 前段"],[3220,3380,"bridge","碧海长桥"],[5120,5260,"bridge","落日栈道"]],carnival:[[1600,1750,"market","疯狂游乐园 · 前段"],[3220,3380,"gallery","彩虹高架"],[5120,5260,"bridge","欢乐广场"]]
 };
 export const landmarks=id=>(plans[id]||plans.road).map(([start,end,kind,label])=>({start,end,kind,label}));
 export function landmarkAt(id,d){const a=(plans[id]||plans.road).find(([s,e])=>d>=s&&d<e);return a?{start:a[0],end:a[1],kind:a[2],label:a[3]}:null;}

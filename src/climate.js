@@ -1,7 +1,7 @@
 // Climate controls are independent of the road topology. Progress never moves backwards.
 export const PHASES=['dawn','day','dusk','night','storm','fog'];
 export const PHASE_LABEL={dawn:'日出',day:'晴昼',dusk:'黄昏',night:'夜间',storm:'风雨',fog:'薄雾'};
-const MAPS={road:['rain','leaves'],rift:['rain','leaves'],jungle:['rain','leaves'],india:['rain','leaves'],tibet:['snow','snow'],desert:['dust','dust'],cyber:['rain','none'],heaven:['cloud','cloud'],lava:['embers','embers'],alien:['dust','dust'],candy:['petals','petals'],ocean:['bubbles','bubbles']};
+const MAPS={road:['rain','leaves'],rift:['rain','leaves'],jungle:['rain','leaves'],india:['rain','leaves'],tibet:['snow','snow'],desert:['dust','dust'],cyber:['rain','none'],heaven:['cloud','cloud'],lava:['embers','embers'],alien:['dust','dust'],candy:['petals','petals'],ocean:['bubbles','bubbles'],sakura:["rain","petals"],egypt:["dust","dust"],moon:["dust","dust"],giant:["rain","petals"],tropical:["rain","leaves"],carnival:["rain","petals"]};
 const NAMES={rain:'降雨',snow:'飘雪',dust:'风沙',cloud:'流云',embers:'火山灰',petals:'花瓣',bubbles:'水下气泡',none:'晴朗',leaves:'落叶'};
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function climateState(plan=null){return {progress:0,override:null,phase:'dawn',visual:null,clock:0,rgb:null,plan};}
@@ -47,7 +47,7 @@ export function climateTarget(map,phase){
  const [event,ambient]=MAPS[map]||MAPS.road;
  const p={dawn:[0xf4b994,.26,.91,1.12,1,0,0,.24],day:[0xa8d6f1,.20,1,1,0,0,0,.19],dusk:[0xf0a079,.35,.72,.78,1,0,0,.32],night:[0x182847,.64,.34,.17,1,1,0,.08],storm:[0x718899,.48,.67,.40,1.8,0,.85,.72],fog:[0xb0bec1,.40,.78,.55,2.5,0,0,.56],clearing:[0xc8dce6,.27,.89,.82,1.35,0,.08,.42]}[phase]||[0xa8d6f1,.20,1,1,0,0,0,.19];
  const [tint,mix,hemi,sun,fog,night,precip,cloud]=p;
- const special=['cyber','lava','alien','ocean'].includes(map);
+ const special=['cyber','lava','alien','ocean','moon'].includes(map);
  const kind=phase==='storm'||phase==='clearing'?event:ambient;
  return {phase,label:phase==='clearing'?({rain:'雨歇 · 云散',snow:'雪歇 · 云散',dust:'风沙渐息',cloud:'云海渐开',embers:'火山灰消散',petals:'花雨渐歇',bubbles:'水流渐静'}[event]||'云开雾散'):phase==='storm'?NAMES[event]:PHASE_LABEL[phase]||'晴昼',kind,tint,mix:special?mix*.45:mix,hemi,sun,fog:Math.max(1,fog),night:special&&map!=='ocean'?Math.max(.45,night):night,precip,cloud:map==='ocean'?0:cloud,celestial:map==='ocean'?0:1,sunHeight:phase==='day'?.78:phase==='dusk'||phase==='dawn'?.15:.35,rain:event==='rain'?precip:0,wet:event==='rain'?(phase==='storm'?1:phase==='clearing'?.65:0):0,particles:kind==='none'||kind==='rain'?0:phase==='storm'?1:phase==='clearing'?.18:.35};
 }
@@ -109,7 +109,8 @@ const lifeProfiles={
  lava:['ember',0xff7435,0xffc664,2.6,4,5],
  alien:['shard',0xae8bff,0x69e6d6,3.1,7,6],
  candy:['confetti',0xff83c5,0x8af0dc,1.7,5,5],
- ocean:['fish',0x6ce2de,0xf5bf72,3.4,8,5]
+ ocean:['fish',0x6ce2de,0xf5bf72,3.4,8,5],
+sakura:["confetti",0xe79bb9,0xffe0bf,2.1,7,5],egypt:["gust",0xd4a566,0xffde8c,2.1,7,5],moon:["shard",0x9ba8c3,0x83efff,2.1,7,5],giant:["shard",0xd47bc6,0xc2ff80,2.1,7,5],tropical:["gull",0xf5d49c,0x69d9e3,2.1,7,5],carnival:["confetti",0xff8b75,0xffd45b,2.1,7,5]
 };
 export const worldLifeBudget=q=>q==='low'?8:q==='mid'?16:24;
 export function worldLifeActors(map,d,t,q,reduced=false){

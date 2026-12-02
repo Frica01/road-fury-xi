@@ -113,6 +113,11 @@ with sync_playwright() as w:
             p.locator('.world-tab[data-category="'+category+'"]').click()
             assert p.locator('#scenePicker [data-scene]:visible').count()==4
             assert p.locator('[data-scene="india"]').get_attribute('aria-pressed')=='true'
+        for category in ('journey','dream'):
+            p.locator('.world-tab[data-category="'+category+'"]').click()
+            assert p.locator('#scenePicker [data-scene]:visible').count()==3
+            assert p.locator('[data-scene="india"]').get_attribute('aria-pressed')=='true'
+        p.locator('.world-tab[data-category="real"]').click()
         p.locator('[data-scene="road"]').click()
         assert '现代公路' in p.locator('#driveSummary').inner_text()
         assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="road"] .map-name').inner_text()
@@ -156,9 +161,9 @@ with sync_playwright() as w:
         assert '高速通过金色补能带' in p.locator('#worldGoal').inner_text()
         p.evaluate("document.querySelector('#raceType').value='item';document.querySelector('#raceType').dispatchEvent(new Event('change'))")
         assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
-        assert p.evaluate("Object.keys(worldProfiles).length")==12
+        assert p.evaluate("Object.keys(worldProfiles).length")==18
         assert p.locator('#worldMedalList').count()==1 and p.locator('#flameRewardList').count()==1
-        assert p.evaluate("Object.keys(worldLifeBrief).length")==12
+        assert p.evaluate("Object.keys(worldLifeBrief).length")==18
         assert p.evaluate("worldLifeBrief.ocean.includes('巨鲸') && worldLifeBrief.heaven.includes('神龙')")
         assert '海岸飞鸟' in p.locator('#worldIdentity').inner_text()
         assert p.evaluate("worldObjective('candy','item',{kills:2}).passed")

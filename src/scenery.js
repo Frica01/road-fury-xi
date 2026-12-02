@@ -17,7 +17,8 @@ export const sceneryThemes={
  lava:{label:'火山熔岩柱',stone:0x4e3f40,trim:0x322c35,light:0xff7227,kind:'volcano'},
  alien:{label:'异星观测站',stone:0x71648c,trim:0xa8b6cf,light:0x75f3d8,kind:'station'},
  candy:{label:'糖果城堡',stone:0xe8a4cb,trim:0xfce2cc,light:0xff78aa,kind:'castle'},
- ocean:{label:'深海穹顶',stone:0x4a8097,trim:0x8bc6c7,light:0x71e9ec,kind:'dome'}
+ ocean:{label:'深海穹顶',stone:0x4a8097,trim:0x8bc6c7,light:0x71e9ec,kind:'dome'},
+sakura:{label:"樱花物语",stone:0xe79bb9,trim:0xb64245,light:0xffe0bf,kind:"torii"},egypt:{label:"法老遗迹",stone:0xd4a566,trim:0xe8c18a,light:0xffde8c,kind:"pyramid"},moon:{label:"星际漫游",stone:0x9ba8c3,trim:0x5e6d92,light:0x83efff,kind:"moonbase"},giant:{label:"巨物森林",stone:0xd47bc6,trim:0x7ad3ad,light:0xc2ff80,kind:"mushroom"},tropical:{label:"热带狂欢",stone:0xf5d49c,trim:0x56a47c,light:0x69d9e3,kind:"island"},carnival:{label:"疯狂游乐园",stone:0xff8b75,trim:0x5c8fd8,light:0xffd45b,kind:"ferris"}
 };
 function batch(){const positions=[],colors=[];
  function tri(a,b,c,color,t=1){positions.push(...a,...b,...c);const v=rgb(color,t);colors.push(...v,...v,...v);}
@@ -48,6 +49,44 @@ function landmark(s,e,t,x,y,z,seed){const B=(a,b,c,w,h,d,col=t.stone)=>s.box(x+a
  case 'volcano':R(0,0,0,17,29,15);L(0,22,0,[[0,6],[1,4.5],[2,3]],t.trim);for(let i=0;i<7;i++){let a=i*Math.PI*2/7;E(Math.cos(a)*4,23,Math.sin(a)*4,1.3,.3,1.3);}for(let i=0;i<5;i++)R(-12+i*6,0,9,2.8,7+random(seed+i)*5,3,t.trim);break;
  case 'station':L(0,0,0,[[0,3],[3,3],[4,2],[11,2],[13,4]],t.trim);L(0,13,0,[[0,4],[1.7,11],[3,8],[4,3],[5,0]],t.stone);for(let i=0;i<12;i++){let a=i*Math.PI/6;E(Math.cos(a)*9,15,Math.sin(a)*9,.8,.6,.8);}break;
  case 'castle':B(0,4,0,14,8,12);for(let side of [-1,1]){L(side*8,0,0,[[0,2.7],[10,2.7]],t.stone);L(side*8,10,0,[[0,3.3],[4,0]],t.trim);E(side*8,7,2.7,.9,1.6,.15);}B(0,3,6.1,3,5,.2,0x9a548a);L(0,8,0,[[0,4],[5,0]],t.trim);break;
+ case 'torii':{
+  for(const side of [-1,1]){B(side*5,5,0,1.1,10,1.1,0xc94e49);B(side*5,.55,0,1.8,1.1,1.8,0x664d50);}
+  B(0,9.4,0,13,.7,1.2,0xc94e49);B(0,11,0,16,1,2.2,0x873f47);B(0,11.8,0,13,.45,2.6,0x403d54);
+  for(const side of [-1,1]){L(side*11,0,0,[[0,.7],[5,.65],[6,.25]],0x76524b,8);for(let i=0;i<3;i++)R(side*11+(i-1)*2,4+i*.7,-1,3.2,3,3,i===1?0xf8c4d8:0xe88ead);}break;
+ }
+ case 'pyramid':{
+  for(const [ox,oz,ht,r] of [[0,0,22,17],[-17,-12,13,10],[15,-14,11,8]])for(let i=0;i<8;i++){const a=i/8,b=(i+1)/8;L(ox,ht*a,oz,[[0,r*(1-a)],[ht/8,r*(1-b)]],i%2?t.stone:t.trim,4);}
+  for(const side of [-1,1]){B(side*7,1,18,4,2,4);L(side*7,2,18,[[0,1.25],[7,.95],[8.5,0]],0xc29658,4);}break;
+ }
+ case 'moonbase':{
+  L(0,0,0,[[0,9],[1.4,9],[2.6,7],[3.2,5],[8,4],[11,2],[12,0]],t.stone,16);
+  L(0,3,0,[[0,6],[.7,6]],t.trim,16);for(let i=0;i<8;i++){const a=i*Math.PI/4;E(Math.cos(a)*8,1.7,Math.sin(a)*8,1,.55,1);}
+  B(14,1.2,0,9,2.4,5,t.trim);B(14,3,0,8,.25,4.6,0x395c94);B(0,14,0,.4,5,.4);E(0,16.5,0,.65,.65,.65);L(-15,-1,-12,[[0,8],[1.7,7],[.3,5]],0x747b95,14);
+  const px=Math.sign(x)*40;
+  L(px,28,-20,[[0,0],[2,8],[6,12],[12,14],[18,12],[22,8],[24,0]],0x98a6e4,16);
+  L(px,39,-20,[[0,15],[.25,22],[.65,22],[.8,15]],0xc6c2eb,24);break;
+ }
+ case 'mushroom':{
+  for(const [ox,oz,ht,r] of [[0,0,15,10],[-13,-9,10,6],[12,8,8,5]]){
+   L(ox,0,oz,[[0,2],[ht*.55,1.5],[ht*.75,1.9]],0xf5dfbd,10);L(ox,ht*.7,oz,[[0,2],[.6,r*.8],[1.8,r],[ht*.3,r*.66],[ht*.39,0]],ox===0?t.stone:t.trim,16);
+   for(let j=0;j<5;j++){const a=j*2*Math.PI/5;L(ox+Math.cos(a)*r*.63,ht*.99,oz+Math.sin(a)*r*.63,[[0,.75],[.3,.45],[.45,0]],0xffeac4,7);}
+  }break;
+ }
+ case 'island':{
+  B(0,1,0,14,2,10,0xd49e65);B(0,3,0,11,3,8,0xffe8bf);L(0,4.5,0,[[0,8],[2.5,0]],0xb47143,4);
+  for(const side of [-1,1]){L(side*11,0,-2,[[0,.65],[7,.38],[9,.27]],0x9a7150,8);for(let j=0;j<7;j++){let a=j*Math.PI*2/7,dx=Math.cos(a),dz=Math.sin(a);s.tri([x+side*11,y+9,z-2],[x+side*11+dx*6-dz,y+7.4,z-2+dz*6+dx],[x+side*11+dx*6+dz,y+7.4,z-2+dz*6-dx],0x3ca875);}}B(0,.35,12,9,.7,8,0xd3ac7e);break;
+ }
+ case 'ferris':{
+  const rad=12,cy=15;B(-4,4,0,1.5,8,3,t.trim);B(4,4,0,1.5,8,3,t.trim);
+  for(let j=0;j<16;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8,ax=rad*Math.cos(a),ay=cy+rad*Math.sin(a),bx=rad*Math.cos(b),by=cy+rad*Math.sin(b);s.quad([x+ax,y+ay,z-.35],[x+bx,y+by,z-.35],[x+bx,y+by,z+.35],[x+ax,y+ay,z+.35],t.trim);s.tri([x,y+cy,z],[x+ax,y+ay,z-.12],[x+ax,y+ay,z+.12],0xffe8b0);if(j%2===0){B(ax,ay-1,0,2.7,2.1,2.4,[0xff6f78,0x62d6d1,0xf8cc57,0xae91f8][j/2%4]);E(ax,ay-.8,1.25,1.7,.7,.1);}}L(0,cy-.5,0,[[0,1],[1,1]],0xffdc82,12);
+  // A connected coaster ribbon and support columns, placed away from the road.
+  const side=Math.sign(x),trackY=i=>6+5*Math.sin(i*Math.PI/8);
+  for(let i=0;i<16;i++){const a=side*(23+i*2.1),b=side*(23+(i+1)*2.1),ya=trackY(i),yb=trackY(i+1);
+   for(const z0 of [-11,-9])s.quad([x+a,y+ya,z+z0-.12],[x+b,y+yb,z+z0-.12],[x+b,y+yb,z+z0+.12],[x+a,y+ya,z+z0+.12],0xea7586);
+   s.quad([x+a,y+ya-.3,z-11],[x+b,y+yb-.3,z-11],[x+b,y+yb-.3,z-9],[x+a,y+ya-.3,z-9],0x8a6eb3);
+   if(i%3===0)B(a,ya/2,-10,.45,ya,.55,t.trim);
+  }break;
+ }
  case 'dome':L(0,0,0,[[0,12],[1,12],[5,11],[9,8],[11,4],[12,0]],t.stone,24);for(let i=0;i<16;i++){const a=i*Math.PI/8;E(Math.cos(a)*11.7,1.8,Math.sin(a)*11.7,.9,1,.9);}B(0,1,12,4,2,3,t.trim);break;
  }
 }
@@ -128,12 +167,22 @@ export function cyberTrackData(d,position,quality='high',local=d){const s=batch(
 export function sceneryData(mode,d,quality='high'){
  const t=sceneryThemes[mode]||sceneryThemes.road,s=batch(),e=batch();
  if(d<0||d>6000)return {solid:s,light:e,landmark:false};
- const interval=quality==='low'?120:quality==='mid'?80:60;
+ const newWorld=['sakura','egypt','moon','giant','tropical','carnival'].includes(mode);
+ const interval=newWorld?(quality==='low'?80:quality==='mid'?60:40):(quality==='low'?120:quality==='mid'?80:60);
  const special=[720,2440,4340].includes(d);
  if(!special&&d%interval!==0)return {solid:s,light:e,landmark:false};
  // World-space alignment can bend by several metres over the length of a model.
- // Keep every new object at least 38m from the local road centre, well outside the 20.1m envelope.
+ // Keep decoration outside all locked road envelopes, including portal layouts; new-world silhouettes use the closer audited offset.
  if(special){const side=d===2440?-1:1;landmark(s,e,t,side*72,0,0,d+mode.length);}
+ else if(['sakura','egypt','moon','giant','tropical','carnival'].includes(mode)){
+  const side=Math.floor(d/interval)%2?1:-1,x=side*46;
+  if(mode==='sakura'){for(let j=0;j<2;j++){s.lathe(x+side*j*8,0,-j*5,[[0,.5],[5,.34],[6,.2]],0x79564e,6);s.rock(x+side*j*8,4,-j*5,3.6,3.7,3.8,j?0xf5b7d1:0xe996be,d+j,8,3);}}
+  else if(mode==='egypt'){s.lathe(x,0,0,[[0,9],[11,0]],t.stone,4);s.lathe(x+side*9,0,-9,[[0,1.3],[8,.8],[10,0]],t.trim,4);}
+  else if(mode==='moon'){s.lathe(x,-1,0,[[0,8],[1.5,8],[1.9,6],[.3,4.8]],t.trim,12);s.rock(x+side*9,0,-10,5,4,7,t.stone,d,8,3);}
+  else if(mode==='giant'){s.lathe(x,0,0,[[0,1.5],[7,1],[9,1.8]],0xf0d8bc,8);s.lathe(x,8,0,[[0,1.8],[1,5],[2,6],[4,3],[5,0]],d%120===0?t.stone:t.trim,12);}
+  else if(mode==='tropical'){s.lathe(x,0,0,[[0,.6],[8,.35],[10,.2]],0x996c49,7);for(let i=0;i<7;i++){const a=i*Math.PI*2/7,dx=Math.cos(a),dz=Math.sin(a);s.tri([x,10,0],[x+dx*6-dz,7.8,dz*6+dx],[x+dx*6+dz,7.8,dz*6-dx],0x3b9d70);}s.box(x+side*9,.8,-10,8,1.6,5,t.stone);}
+  else {for(let i=0;i<3;i++){s.box(x+side*i*5,1.4,-i*5,3,2.8,3,[0xffa26f,0x82c7e8,0xd5a4ee][i]);s.lathe(x+side*i*5,2.8,-i*5,[[0,2.6],[2,0]],t.trim,8);}for(let i=0;i<4;i++){s.box(x+side*(10+i*4),3+i*.5,-10,.3,6+i,.3,t.trim);s.box(x+side*(10+i*4),6+i,-10,4.4,.5,2.1,t.stone);}}
+ }
  else if(mode==='road'){coastalScenery(s,e,d,quality);}
  else if(mode==='cyber'){cyberScenery(s,e,d,quality);}
  else if(mode==='india'){const side=Math.floor(d/interval)%2?1:-1;facade(s,e,side*50,0,0,10,10+random(d)*12,12,t,d);}

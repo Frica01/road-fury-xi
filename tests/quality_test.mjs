@@ -50,3 +50,5 @@ test('glory optional counters and daily progress round trip in existing backup v
 
 test('audio volume settings persist and old backups remain valid',()=>{const s=sample();writeSettings(s,{musicVolume:0,engineVolume:85,effectsVolume:100});assert.equal(readSettings(s).musicVolume,0);assert.equal(readSettings(s).engineVolume,85);assert.deepEqual(parseBackup(JSON.stringify(exportBackup(s)))[settingsKey],readSettings(s));assert.deepEqual(cleanSettings({musicVolume:-1,engineVolume:101,effectsVolume:'80'}),{});});
 console.log(`${n}/${n} quality checks passed`);
+
+test('expanded world ids and existing pad ghost keys survive save cleaning',()=>{for(const map of ['sakura','egypt','moon','giant','tropical','carnival']){assert.equal(cleanSettings({scene:map}).scene,map);assert.deepEqual(cleanHistory([{...record,map}]),[{...record,map}]);const k=map+'|item-pads|1|3|hover|auto|fixed';assert.deepEqual(cleanGhosts({[key]:ghost,[k]:ghost}),{[key]:ghost,[k]:ghost});}});
