@@ -182,6 +182,28 @@ with sync_playwright() as p:
     assert page.evaluate('roadQA.funRivalAudit()')['rows']==[]
     page.evaluate('roadQA.menu()')
     print('PASS solo rival creative mount grid, actual geometry, full-model budget and menu/time isolation',flush=True)
+    # SURVIVAL: actual engine flag collision cache and transactional reward paths.
+    page.evaluate("document.querySelector('#raceType').value='free';syncModeDescription();roadQA.start('tibet');roadQA.scenario({d:250,x:0,v:40,clearTraffic:true});roadQA.step(3)")
+    flag=page.evaluate('roadQA.flagAudit()')
+    assert flag['flags']>0 and flag['collisions']==0,flag
+    page.evaluate("roadQA.menu();document.querySelector('#raceType').value='survival';syncModeDescription();roadQA.start('road');roadQA.survivalBonus()")
+    start=page.evaluate('roadQA.survivalAudit()')
+    assert start['coins']==100 and start['mode']=='survival',start
+    safe=page.evaluate('roadQA.survivalProbe(0,10)')
+    assert safe['last']==0 and not safe['caught'],safe
+    chase=page.evaluate('roadQA.survivalProbe(30,10)')
+    assert 9.9<chase['last']<10.1 and not chase['caught'],chase
+    reset=page.evaluate('roadQA.survivalProbe(40,1,false)')
+    assert reset['last']==0,reset
+    caught=page.evaluate('roadQA.survivalProbe(41,15.1)')
+    assert caught['caught'] and caught['finished'] and caught['coins']==0 and caught['cash']==start['cash'] and caught['stage']==start['stage'] and caught['progress']==start['progress'] and caught['history']==start['history'],caught
+    page.evaluate('roadQA.step(45)')
+    assert page.locator('#resultTitle').inner_text()=='你被抓住啦！' and page.locator('#resultReward').inner_text()=='0'
+    page.evaluate("roadQA.menu();roadQA.start('road');roadQA.survivalBonus();roadQA.scenario({finish:true})")
+    won=page.evaluate('roadQA.survivalAudit()')
+    assert won['finished'] and not won['caught'] and won['cash']>start['cash']+100 and won['stage']==start['stage']+1,won
+    page.evaluate("roadQA.menu();document.querySelector('#raceType').value='item';syncModeDescription();roadQA.start('road');roadQA.menu()")
+    print('PASS noncollidable Tibet flags and survival protection, reset, elimination and deferred rewards',flush=True)
     # Exercise actual geometry/material creation for all legacy save IDs in QA.
     ids=page.locator('#skinPicker [data-outfit]').evaluate_all('(cards)=>cards.map(c=>c.dataset.outfit)')
     assert len(ids)==len(set(ids))==17

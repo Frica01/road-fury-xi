@@ -204,7 +204,7 @@ export function dangerAlert(player,candidates){
   const level=seconds<=2&&inPath||seconds<=2&&h.always&&!h.directional?'urgent':'caution';
   const action=h.directional&&!inPath?'保持当前安全侧':h.action||'减速 · 观察前方';
   const score=seconds+(level==='urgent'?0:2)+(h.traffic?.35:0);
-  if(!best||score<best.score)best={id:h.id,name:h.name,level,distance:Math.ceil(gap),seconds,action,score};
+  if(!best||score<best.score)best={id:h.id,name:h.name,level,distance:Math.ceil(gap),seconds,action,score,lane:h.x-h.half<=-2&&h.x+h.half>=2?'center':h.x<-2?'left':h.x>2?'right':'center'};
  }
  return best;
 }
