@@ -200,6 +200,15 @@ with sync_playwright() as w:
         p.locator('#raceConfirmAccept').click()
         assert p.evaluate('exits')==1 and not p.locator('#racePause').is_visible() and not native
 
+        # Actual comic HUD markup and CSS, no pointer interception or viewport overflow.
+        p.add_script_tag(content=game[game.index("const dangerHUD=document.createElement"):game.index("let dangerState=")])
+        p.evaluate("""()=>{document.body.classList.add('playing');document.querySelector('#dangerHUD').style.display='block';document.querySelector('#dangerHUD').dataset.level='urgent';document.querySelector('#dangerTitle').textContent='危险！立即避让';document.querySelector('#dangerDetail').textContent='前方断桥 · 120m';document.querySelector('#dangerAction').textContent='右侧绕行 →';}""")
+        danger=p.locator('#dangerHUD')
+        assert danger.is_visible() and danger.evaluate("d=>getComputedStyle(d).pointerEvents==='none' && d.offsetWidth>d.offsetHeight")
+        rect=danger.bounding_box()
+        assert rect['x']>=-2 and rect['y']>=-2 and rect['x']+rect['width']<=width+2 and rect['y']+rect['height']<=height+2,rect
+        assert danger.evaluate("d=>getComputedStyle(d).backgroundColor==='rgb(255, 99, 84)'")
+        p.evaluate("document.querySelector('#dangerHUD').style.display='none'")
         # HUD quiet-state styling must not hide a danger or network warning.
         p.evaluate("""()=>{document.body.classList.add('playing');document.querySelector('#overlay').style.display='none';document.querySelector('#onlineNetHUD').hidden=false;document.querySelector('#onlineNetHUD').textContent='网络不稳';document.querySelector('#strikeWarning').hidden=false;document.querySelector('#strikeWarning').textContent='来袭';}""")
         for key in ['wanted','kills','routeHUD','gradeHUD','weatherHUD','outfitHUD']:
