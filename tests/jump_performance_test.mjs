@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {adaptiveState,adaptiveStep,adaptiveRatio} from '../src/performance.js';
 const src=fs.readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
-const code=src.split('\n').filter(l=>/^function (vehicleContact|trafficCollision|trafficFollow|trafficImpact)\(/.test(l)).join('\n');
-function fixture(){const r={d:100,x:0,v:50,airY:0};let hits=0,limits=0;const c=vm.createContext({player:{d:100,x:0,v:70,down:0},jumpY:1,cleanD:0,flash:0,obstacleLock:0,contactLatch:new Set(),boostActive:true,hitFX:0,hitSide:0,police:{},relativeAltitude:(r,air)=>c.jumpY-air,sweptContact:()=>true,obstacleImpact(){hits++;return true},limitPlayerSpeed(){limits++;},beep(){},say(){}});vm.runInContext(code,c);return {r,c,hit:(heavy=false,name='摩托车')=>c.vehicleContact(r,97,0,100,0,2,.88,1.55,heavy,name),hits:()=>hits,limits:()=>limits};}
+const code=src.split('\n').filter(l=>/^function (vehicleContact|trafficCollision|trafficFollow|trafficImpact|bikeFollow|bikeImpact)\(/.test(l)).join('\n');
+function fixture(){const r={d:100,x:0,v:50,airY:0};let hits=0,limits=0;const c=vm.createContext({player:{d:100,x:0,v:70,down:0},jumpY:1,shield:0,cleanD:0,flash:0,obstacleLock:0,contactLatch:new Set(),boostActive:true,hitFX:0,hitSide:0,police:{},relativeAltitude:(r,air)=>c.jumpY-air,sweptContact:()=>true,obstacleImpact(){hits++;return true},limitPlayerSpeed(){limits++;},beep(){},say(){}});vm.runInContext(code,c);return {r,c,hit:(heavy=false,name='摩托车')=>c.vehicleContact(r,97,0,100,0,2,.88,1.55,heavy,name),hits:()=>hits,limits:()=>limits};}
 let n=0;function test(name,f){f();n++;console.log('PASS '+name)}
 test('airborne rider from above hits rival; own speed and boost unchanged',()=>{const f=fixture();f.hit();assert.ok(Math.abs(f.r.v-27.5)<1e-9);assert.equal(f.r.itemSlow,1.8);assert.equal(f.r.recoil,1);assert.equal(f.c.player.v,70);assert(f.c.boostActive);assert.equal(f.hits(),0)});
 test('sustained air collision never repeatedly damages rival or limits player',()=>{const f=fixture();f.hit();for(let i=0;i<20;i++)f.hit();assert.ok(Math.abs(f.r.v-27.5)<1e-9);assert.equal(f.limits(),0);});
