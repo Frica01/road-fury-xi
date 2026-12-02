@@ -1,0 +1,41 @@
+PASS seeded identical layout
+PASS 44 unique items in 2 laps
+PASS 66 items in 3 laps
+PASS all item planes avoid gaps and obstacle chunks
+PASS pure unchanged: no items or collision
+PASS combat unchanged: no items or collision
+PASS swept pickup grants 25 exactly once
+PASS second rider cannot claim consumed item
+PASS pickup event identical on both peers
+PASS public snapshot contains cumulative grant
+PASS jump does not collect
+PASS wrong lane does not collect
+PASS fallen does not collect
+PASS reverse does not collect
+PASS first sample does not collect
+PASS stale segment cannot collect
+PASS shield active 8 seconds
+PASS contact applies symmetric speed cap
+PASS contact events same on both
+PASS overlap does not repeatedly penalize
+PASS persistent overlap stays latched after penalty
+PASS separation rearms contact
+PASS height separation avoids contact
+PASS stale player avoids contact
+PASS shield consumes once and prevents contact penalty
+PASS expired shield does not protect
+PASS item mode supports attacks
+PASS shield blocks strike without score or cap
+PASS contact cap applied on accepted update
+PASS reset clears all item stats and protection
+PASS guest cannot change item mode
+PASS host change resets readiness
+PASS real protocol 6
+PASS real shared items and AI at start
+item-mode countdown JSON bytes 3103
+PASS real pickup event matches both clients
+PASS real competing second client sees item removed, no duplicate grant
+PASS real collision event identical
+PASS real collision snapshot clamps victim
+PASS real rematch clears item state
+39/39 world checks passed

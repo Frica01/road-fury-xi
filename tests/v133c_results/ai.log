@@ -1,0 +1,28 @@
+PASS 28 human-count/target combinations fit 20 remote meshes
+PASS deterministic race seed
+PASS different race seed varies pace
+PASS outer lane clearance, monotonic progress, stable 2/3-lap finish
+PASS invalid target rejected
+PASS join cannot override target
+PASS guest cannot change target
+PASS host change clears readiness
+PASS bots cannot satisfy readiness
+PASS countdown 19 bots separate from humans
+PASS target locked during race
+PASS no movement before start
+PASS AI moves without player packets
+PASS spoofing cannot control bots
+PASS all humans finish without waiting for AI
+PASS results frozen
+PASS rematch clears AI and retains target
+PASS empty room reclaimed
+PASS release health version
+PASS real protocol 5 hello
+PASS real protocol 5 hello
+PASS same 19-bot roster and clock over real WS
+PASS same moving AI snapshot to two actual clients
+PASS 21 participants
+snapshot UTF8 bytes: 4785
+PASS disconnect aborts AI race
+PASS real rematch resets AI
+26/26 AI checks passed

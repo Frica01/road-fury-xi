@@ -1,0 +1,44 @@
+PASS 17 unique characters, six original female profiles
+PASS portrait and card classic
+PASS save and backup classic
+PASS portrait and card tiga
+PASS save and backup tiga
+PASS portrait and card tinky
+PASS save and backup tinky
+PASS portrait and card dipsy
+PASS save and backup dipsy
+PASS portrait and card lala
+PASS save and backup lala
+PASS portrait and card po
+PASS save and backup po
+PASS portrait and card moon
+PASS save and backup moon
+PASS portrait and card wukong
+PASS save and backup wukong
+PASS portrait and card spider
+PASS save and backup spider
+PASS portrait and card iron
+PASS save and backup iron
+PASS portrait and card panda
+PASS save and backup panda
+PASS portrait and card ember
+PASS save and backup ember
+PASS portrait and card silver
+PASS save and backup silver
+PASS portrait and card dune
+PASS save and backup dune
+PASS portrait and card azure
+PASS save and backup azure
+PASS portrait and card night
+PASS save and backup night
+PASS portrait and card frost
+PASS save and backup frost
+PASS mesh proportion and original restoration ember
+PASS mesh proportion and original restoration silver
+PASS mesh proportion and original restoration dune
+PASS mesh proportion and original restoration azure
+PASS mesh proportion and original restoration night
+PASS mesh proportion and original restoration frost
+PASS new portraits included in offline manifest
+PASS native model used for preview and rivals
+43/43 RC4 rider checks passed (data, save migration, mesh lifecycle doubles, source integration)

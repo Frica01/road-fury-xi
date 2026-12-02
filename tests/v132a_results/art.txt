@@ -1,0 +1,21 @@
+PASS coastal rail geometry low across complete 6km
+PASS coastal rail geometry mid across complete 6km
+PASS coastal rail geometry high across complete 6km
+  rail triangles/chunk low=88 high=232
+PASS guardrail batch budget and determinism
+  coastal scenery triangles over 6km { low: 8846, mid: 31302, high: 42087 }
+PASS layered coastal terrain is deterministic and low tier is cheaper
+PASS tunnel panels only inside existing tunnel and face down
+PASS online repeated lap terrain and decorations use correct world position
+PASS actual chunk integration repeats coastal decorations, leaves other maps unchanged
+PASS coastal grading is finite in dawn
+PASS coastal grading is finite in day
+PASS coastal grading is finite in dusk
+PASS coastal grading is finite in night
+PASS coastal grading is finite in storm
+PASS coastal grading is finite in fog
+PASS shared finish tokens retain distinct surface types
+PASS weather switching uses original climate clock and restores non-coastal rendering
+PASS new geometry reuses managed chunk meshes and collision exclusions
+PASS offline cache includes visual module and two local asphalt maps
+18/18 V13.2-A visual checks passed (CPU/data/source/VM, not GPU)

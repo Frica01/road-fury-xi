@@ -1,0 +1,20 @@
+PASS city geometry clearance on all 12 locked layouts (low)
+PASS city geometry clearance on all 12 locked layouts (mid)
+PASS city geometry clearance on all 12 locked layouts (high)
+6km budget {"low":{"total":18180,"peak":2940},"mid":{"total":43044,"peak":2940},"high":{"total":59112,"peak":2940}}
+PASS city geometry is deterministic, cheaper at lower quality
+PASS inlays conform to 6km surface (low)
+PASS inlays conform to 6km surface (mid)
+PASS inlays conform to 6km surface (high)
+PASS city light corridor and online loop repeat
+PASS cyber grade dawn
+PASS cyber grade day
+PASS cyber grade dusk
+PASS cyber grade night
+PASS cyber grade storm
+PASS cyber grade fog
+PASS actual theme selection and restoration
+PASS real chunk integration uses lap-local city mesh and existing disposal
+PASS existing near-road building collision dimensions are preserved
+PASS new assets and cache version
+18/18 V13.2-C CPU art checks passed

@@ -1,0 +1,329 @@
+"""Single-process private room server. Position relay, NOT authoritative physics."""
+import asyncio
+import json
+import math
+import os
+import re
+import secrets
+import time
+from contextlib import asynccontextmanager, suppress
+from dataclasses import dataclass, field
+from pathlib import Path
+from server.request_guard import same_site_origin
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = Path(os.getenv('ROAD_FURY_WEB', str(ROOT))).resolve()
+MAPS = {'road', 'desert', 'tibet', 'india', 'cyber', 'heaven', 'lava', 'alien', 'candy', 'ocean', 'jungle'}
+OUTFITS = set('classic tiga tinky dipsy lala po moon wukong spider iron panda ember silver dune azure night frost'.split())
+MAX_ROOMS, MAX_PLAYERS, MAX_CONNECTIONS = 100, 8, 256
+START_DELAY, LAP_LENGTH, LAP_TIME_LIMIT = 5.0, 6000, 600.0
+ROOM_TTL, IDLE_TIMEOUT = 1800, 45
+VERSION = 6
+from server import online_combat as combat
+from server import online_world as world
+from server import online_escape as escape
+from server.online_ai import TARGETS, create_bots
+
+def now(): return time.time()
+def finite(value):
+    # JSON can contain arbitrarily large integers; do not overflow float conversion.
+    return type(value) in (int, float) and -1e100 <= value <= 1e100 and math.isfinite(value)
+def clamp(value, lo, hi): return max(lo, min(hi, value))
+def clean_name(name):
+    return ''.join(c for c in str(name or '') if c.isprintable()).strip()[:16] or '骑手'
+
+@dataclass(eq=False)
+class Peer:
+    ws: WebSocket
+    id: str = field(default_factory=lambda: secrets.token_hex(8))
+    queue: asyncio.Queue = field(default_factory=lambda: asyncio.Queue(64))
+    room: object = None
+    name: str = '骑手'
+    outfit: str = 'classic'
+    ready: bool = False
+    seen: float = field(default_factory=now)
+    sent_at: float = 0
+    state: dict = field(default_factory=dict)
+    finished: float | None = None
+    rate_at: float = field(default_factory=now)
+    rate_count: int = 0
+    closing: bool = False
+    strike: combat.Strike | None = None
+    attack_at: float = 0
+    slow_until: float = 0
+    slow_from: float = 0
+    speed_cap: float = 120
+    hits: int = 0
+    received: int = 0
+    nitro_granted: int = 0
+    shield_until: float = 0
+    pickups: int = 0
+    contacts: int = 0
+    caught_until: float = 0
+    escape_grace: float = 0
+    rescues: int = 0
+    def send(self, data):
+        if self.closing: return
+        try: self.queue.put_nowait(data)
+        except asyncio.QueueFull:
+            self.closing = True
+            asyncio.create_task(self.ws.close(code=1013))
+    def error(self, message): self.send({'type':'error','message':message})
+
+@dataclass(eq=False)
+class Room:
+    code: str
+    host: str
+    map: str
+    laps: int = 2
+    target: int = 0
+    mode: str = 'pure'
+    bots: list = field(default_factory=list)
+    bot_states: list = field(default_factory=list)
+    peers: list = field(default_factory=list)
+    phase: str = 'lobby'
+    race: str = ''
+    start_at: float = 0
+    updated: float = field(default_factory=now)
+    reason: str = ''
+    items: dict = field(default_factory=dict)
+    contacts: set = field(default_factory=set)
+    rex_d: float = -65
+    rex_x: float = 0
+    escape_tick: float = 0
+    rescue_helper: str = ""
+    rescue_since: float = 0
+    escape_outcome: str = ""
+    def advance_bots(self, t):
+        if self.phase in ('countdown','race'):
+            elapsed=max(0,t-self.start_at)
+            previous={a['id']:a for a in self.bot_states if a['finishMs'] is not None}
+            self.bot_states=[previous.get(b.id) or b.snapshot(elapsed,self.laps*LAP_LENGTH) for b in self.bots]
+    def snapshot(self):
+        return {'type':'room','protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,'serverTime':now()*1000,'reason':self.reason,**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':(i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
+    def broadcast(self, periodic=False):
+        # Reliable phase changes/events still use the queue. Periodic snapshots are
+        # replaceable; skip them for lagging writers instead of queuing old state.
+        peers=[p for p in self.peers if not p.closing and (not periodic or p.queue.empty())]
+        if not peers: return
+        data=self.snapshot()
+        for p in peers: p.send(data)
+    def cancel(self, reason):
+        self.phase='aborted'; self.reason=reason; self.updated=now(); self.broadcast()
+
+rooms: dict[str, Room] = {}
+connections: set[Peer] = set()
+
+def detach(p):
+    r=p.room
+    if not r: return
+    p.room=None
+    if p in r.peers: r.peers.remove(p)
+    if not r.peers: rooms.pop(r.code,None); return
+    if r.host==p.id: r.host=r.peers[0].id
+    r.updated=now()
+    if r.phase in ('countdown','race'): r.cancel('有玩家离开，本场比赛取消')
+    else: r.broadcast()
+
+def fail(p,message): p.error(message)
+
+def handle(p, data):
+    if not isinstance(data,dict): return fail(p,'消息格式错误')
+    t=now(); p.seen=t
+    if t-p.rate_at>=1: p.rate_at=t; p.rate_count=0
+    p.rate_count+=1
+    if p.rate_count>35: return
+    kind=data.get('type')
+    if not isinstance(kind,str): return fail(p,'消息类型无效')
+    if kind=='ping':
+        stamp=data.get('stamp'); p.send({'type':'pong','stamp':stamp if finite(stamp) else 0,'serverTime':t*1000}); return
+    if kind in ('create','join'):
+        if p.room: return fail(p,'请先退出当前房间')
+        code=data.get('code','')
+        if kind=='create' and code=='':
+            for _ in range(100):
+                code=str(secrets.randbelow(900000)+100000)
+                if code not in rooms: break
+        if not isinstance(code,str) or not re.fullmatch(r'[0-9]{6,12}',code): return fail(p,'房间号须为6～12位数字')
+        r=rooms.get(code)
+        if kind=='create':
+            if r: return fail(p,'房间号已存在')
+            if len(rooms)>=MAX_ROOMS: return fail(p,'服务器房间已满')
+            map_id=data.get('map','road')
+            if not isinstance(map_id,str) or map_id not in MAPS: return fail(p,'赛道不支持')
+            laps=data.get('laps',2)
+            if type(laps) is not int or (laps not in (2,3) and not (laps==1 and data.get('mode')=='escape')): return fail(p,'圈数只能选 2 圈或 3 圈（逃亡固定1圈）')
+            target=data.get('target',0)
+            if type(target) is not int or target not in TARGETS: return fail(p,'AI 补位仅支持关闭、8、12 或 21 名总车手')
+            mode=data.get('mode','pure')
+            if mode not in (*combat.MODES, "escape"): return fail(p,'比赛模式不支持')
+            r=rooms[code]=Room(code,p.id,map_id,laps=laps,target=target,mode=mode); escape.configure(r)
+        elif not r: return fail(p,'房间不存在')
+        if r.phase!='lobby' or len(r.peers)>=MAX_PLAYERS: return fail(p,'房间已满或比赛已经开始')
+        p.name=clean_name(data.get('name')); outfit=data.get('outfit'); p.outfit=outfit if isinstance(outfit,str) and outfit in OUTFITS else 'classic'
+        combat.reset(p); world.reset(p); escape.reset(p); p.room=r; p.ready=False; p.finished=None; p.state={}; r.peers.append(p); r.updated=t; r.broadcast(); return
+    if kind=='leave': detach(p); p.send({'type':'left'}); return
+    r=p.room
+    if not r: return fail(p,'请先加入房间')
+    if kind=='ready' and r.phase=='lobby':
+        p.ready=data.get('ready') is True; r.updated=t; r.broadcast(); return
+    if kind=='map' and r.phase=='lobby' and p.id==r.host:
+        if r.mode=='escape': return fail(p,'逃亡固定侏罗纪6公里、仅真人')
+        m=data.get('map');
+        if not isinstance(m,str) or m not in MAPS: return fail(p,'赛道不支持')
+        r.map=m; r.updated=t
+        for a in r.peers: a.ready=False
+        r.broadcast(); return
+    if kind=='laps' and r.phase=='lobby' and p.id==r.host:
+        if r.mode=='escape': return fail(p,'逃亡固定侏罗纪6公里、仅真人')
+        laps=data.get('laps')
+        if type(laps) is not int or laps not in (2,3): return fail(p,'圈数只能选 2 圈或 3 圈')
+        if laps==r.laps: return
+        r.laps=laps; r.updated=t
+        for a in r.peers: a.ready=False
+        r.broadcast(); return
+    if kind=='target' and r.phase=='lobby' and p.id==r.host:
+        if r.mode=='escape': return fail(p,'逃亡固定侏罗纪6公里、仅真人')
+        target=data.get('target')
+        if type(target) is not int or target not in TARGETS: return fail(p,'AI 补位仅支持关闭、8、12 或 21 名总车手')
+        if target==r.target: return
+        r.target=target; r.updated=t
+        for a in r.peers: a.ready=False
+        r.broadcast(); return
+    if kind=='mode' and r.phase=='lobby' and p.id==r.host:
+        mode=data.get('mode')
+        if mode not in (*combat.MODES, "escape"): return fail(p,'比赛模式不支持')
+        if mode!=r.mode:
+            r.mode=mode; escape.configure(r); r.updated=t
+            for a in r.peers: a.ready=False
+            r.broadcast()
+        return
+    if kind=='attack':
+        combat.request(r,p,data,t); return
+    if kind=='start':
+        if r.phase!='lobby' or p.id!=r.host or len(r.peers)<2 or not all(a.ready for a in r.peers): return fail(p,'仅房主可在至少两人全部准备后开始')
+        r.phase='countdown'; r.race=secrets.token_hex(8); r.start_at=t+START_DELAY; r.reason=''; r.updated=t
+        for i,a in enumerate(r.peers):
+            combat.reset(a); world.reset(a)
+            a.state={'d':0,'x':(i-(len(r.peers)-1)/2)*1.6,'v':0,'y':0,'down':False,'boost':False,'seq':0}; a.finished=None; a.sent_at=r.start_at
+        world.begin(r);
+        if r.mode=='escape': escape.begin(r)
+        r.bots=create_bots(r.target,len(r.peers),r.race); r.advance_bots(t)
+        r.broadcast(); return
+    if kind=='rematch' and r.phase in ('results','aborted') and p.id==r.host:
+        r.phase='lobby'; r.race=''; r.reason=''; r.start_at=0; r.updated=t; r.bots=[]; r.bot_states=[]; r.items.clear(); r.contacts.clear(); r.escape_outcome=''; r.rescue_helper=''; r.rescue_since=0; r.rex_d=-65; r.rex_x=0
+        for a in r.peers: combat.reset(a); world.reset(a); escape.reset(a); a.ready=False; a.finished=None; a.state={}
+        r.broadcast(); return
+    if kind=='state':
+        if r.phase not in ('countdown','race') or t<r.start_at or data.get('race')!=r.race or p.finished is not None: return
+        v=data.get('state');
+        if not isinstance(v,dict) or any(not finite(v.get(k)) for k in ('d','x','v','y','seq')): return fail(p,'无效车辆状态')
+        seq=v['seq']; old=p.state
+        if type(seq)!=int or seq<=old.get('seq',0) or seq>10000000: return
+        # Receive-time plausibility envelope; this is not anti-cheat or server physics.
+        dt=max(0,t-p.sent_at)
+        if dt<.045: return
+        if r.mode=='escape' and (t-r.start_at>=escape.TIME_LIMIT or any(a.caught_until and t>=a.caught_until for a in r.peers)):
+            escape.advance(r,t); return
+        if r.mode=='escape' and p.caught_until:
+            escape.freeze_packet(p,seq,t); r.updated=t; return
+        finish=r.laps*LAP_LENGTH
+        d=clamp(v['d'],0,finish); x=clamp(v['x'],-35,35); speed=clamp(v['v'],-15,120); y=clamp(v['y'],0,30)
+        max_step=combat.progress_limit(p,t,dt) if r.mode!='pure' else 120*dt
+        if d>min(finish,old['d']+max_step+2,(t-r.start_at)*120+2) or d<max(0,old['d']-max(25,120*dt)):
+            p.send({'type':'correction','race':r.race,'state':old}); return
+        slowed=r.mode!='pure' and t<p.slow_until
+        if slowed: speed=clamp(speed,-p.speed_cap,p.speed_cap)
+        p.state={'d':d,'x':x,'v':speed,'y':y,'down':v.get('down') is True,'boost':v.get('boost') is True and not slowed,'seq':seq}; p.sent_at=t; r.updated=t
+        world.collect(r,p,old,dt,t)
+        if d>=finish: p.strike=None; p.finished=round((t-r.start_at)*1000); p.state['v']=0
+        if all(a.finished is not None for a in r.peers):
+            if r.mode=='escape': escape.finish(r,'escaped','全员成功逃离霸王龙！',t); return
+            r.advance_bots(t); r.phase='results'; r.broadcast()
+        return
+    return fail(p,'当前房间状态不支持此操作')
+
+async def ticker():
+    while True:
+        await asyncio.sleep(.1); t=now()
+        for p in list(connections):
+            if t-p.seen>IDLE_TIMEOUT and not p.closing:
+                p.closing=True; asyncio.create_task(p.ws.close(code=1001))
+        for r in list(rooms.values()):
+            if r.phase=='countdown' and t>=r.start_at: r.phase='race'
+            r.advance_bots(t)
+            combat.advance(r,t)
+            world.advance(r,t)
+            escape.advance(r,t)
+            if r.phase=='race' and t-r.start_at>=LAP_TIME_LIMIT*r.laps:
+                r.phase='results'; r.reason=f'比赛达到 {int(LAP_TIME_LIMIT*r.laps/60)} 分钟时限'; r.updated=t; r.broadcast()
+            if r.phase in ('countdown','race'):
+                # Results only need occasional delivery; snapshots also carry server time.
+                r.broadcast(periodic=True)
+            if r.phase in ('lobby','results','aborted') and t-r.updated>ROOM_TTL:
+                for p in list(r.peers): p.send({'type':'left','message':'房间已超时关闭'}); p.room=None
+                rooms.pop(r.code,None)
+
+@asynccontextmanager
+async def lifespan(app):
+    # Fail startup rather than advertise an unusable cloud-save service.
+    from server.saves import database
+    from starlette.concurrency import run_in_threadpool
+    def check_storage():
+        db=database()
+        try: db.execute("BEGIN IMMEDIATE"); db.rollback()
+        finally: db.close()
+    await run_in_threadpool(check_storage)
+    task=asyncio.create_task(ticker())
+    try: yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError): await task
+
+app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+from server.saves import router as saves_router
+app.include_router(saves_router)
+@app.get('/healthz')
+async def health(): return {'ok':True,'version':'13.6-RC1','protocol':VERSION,'rooms':len(rooms),'connections':len(connections)}
+@app.websocket('/ws')
+async def websocket(ws: WebSocket):
+    origin=ws.headers.get('origin'); host=ws.headers.get('host','')
+    if not same_site_origin(origin,host):
+        await ws.close(code=1008); return
+    if len(connections)>=MAX_CONNECTIONS: await ws.close(code=1013); return
+    await ws.accept(); p=Peer(ws); connections.add(p); p.send({'type':'hello','protocol':VERSION,'id':p.id,'serverTime':now()*1000})
+    async def writer():
+        while True:
+            data=await p.queue.get(); await asyncio.wait_for(ws.send_json(data),timeout=5)
+    async def reader():
+        while True:
+            event=await ws.receive()
+            if event['type']=='websocket.disconnect': return
+            msg=event.get('text')
+            if msg is None: await ws.close(code=1003); return
+            if len(msg.encode('utf-8',errors='replace'))>4096: await ws.close(code=1009); return
+            try: data=json.loads(msg,parse_constant=lambda s:None)
+            except (ValueError,TypeError,RecursionError): p.error('无效JSON'); continue
+            handle(p,data)
+    tasks=[asyncio.create_task(writer()),asyncio.create_task(reader())]
+    try: await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        p.closing=True; detach(p); connections.discard(p)
+        for task in tasks: task.cancel()
+        await asyncio.gather(*tasks,return_exceptions=True)
+        with suppress(Exception): await ws.close()
+
+for directory in ('src','styles','assets','vendor'):
+    if (WEB/directory).is_dir():
+        app.mount('/'+directory,StaticFiles(directory=WEB/directory),name=directory)
+@app.get('/')
+@app.get('/index.html')
+async def index(): return FileResponse(WEB/'index.html',headers={'Cache-Control':'no-cache'})
+@app.get('/sw.js')
+async def worker(): return FileResponse(WEB/'sw.js',media_type='application/javascript',headers={'Cache-Control':'no-cache'})
+@app.get('/manifest.webmanifest')
+async def manifest(): return FileResponse(WEB/'manifest.webmanifest',media_type='application/manifest+json')

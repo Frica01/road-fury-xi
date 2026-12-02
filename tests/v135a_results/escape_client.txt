@@ -1,0 +1,11 @@
+PASS server rex snapshot positions shared model
+PASS captured victim freezes accepted position and velocity
+PASS repeat capture snapshots do not repeat recovery or notices
+PASS capture holds movement even if client attempts to drive
+PASS rescue clears local hold and resets controls once
+PASS victim distance and rescue status display for helper
+PASS helper rescue credit is shown only once
+PASS finished teammate stays informed but cannot rescue
+PASS simulation and manual rescue disabled during captured state
+PASS cooperative result uses group victory and separate rescue count
+10/10 escape client checks passed (actual functions in VM, no WebGL)

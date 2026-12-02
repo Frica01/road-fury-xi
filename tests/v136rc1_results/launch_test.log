@@ -1,0 +1,32 @@
+PASS Origin guard None
+PASS Origin guard https://game.test
+PASS Origin guard https://evil.test
+PASS Origin guard null
+PASS Origin guard https://[invalid
+PASS Origin guard https://game.test/path
+PASS Origin guard https://game.test?x=1
+PASS Origin guard https://user@game.test
+PASS Origin guard 
+PASS huge integers rejected safely
+PASS pending reliable event is not overwritten or buried
+PASS healthy writer receives periodic snapshot
+PASS slow writer queues at most one periodic snapshot
+PASS reliable phase transition still enqueued
+PASS startup initialized writable store
+PASS backup integrity and original digest preserved
+PASS backup refuses overwrite
+PASS CLI emits verified SQLite binary
+PASS malformed origin rejected by HTTP route
+PASS invalid database path prevents startup
+PASS health version and protocol
+PASS index, worker and client
+PASS WebSocket handshake and ping
+PASS temporary two-client room created and cleaned
+PASS launch smoke tool against local source server
+PASS malformed messages and huge stamp cannot crash connection
+PASS binary frame rejected with 1003
+PASS 8 real clients share race and 13 AI
+LOAD {"duration_s": 5.29, "clients": 8, "total_riders": 21, "snapshots": [54, 54, 54, 54, 54, 54, 54, 54], "application_mbps": 4.495, "last_seq": [50, 50, 50, 50, 50, 50, 50, 50]}
+PASS all 8 receive live state throughout 5-second load
+PASS load rooms reclaimed
+26/26 launch checks passed

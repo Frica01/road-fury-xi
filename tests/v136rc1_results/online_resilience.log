@@ -1,0 +1,14 @@
+PASS connect triggers ping and create
+PASS RTT displayed
+PASS room entered
+PASS race starts once
+PASS high RTT warning shown
+PASS backpressure skips replaceable state
+PASS control not dropped at motion threshold
+PASS stale snapshot warning
+PASS heartbeat closes dead socket
+PASS disconnected code retained
+PASS stale socket cannot clear new timer or restart race
+PASS control backlog closes overloaded socket
+PASS lobby disconnect does not abort race twice
+13/13 client resilience checks passed

@@ -3,7 +3,7 @@ function syncSceneCard(id){const card=document.querySelector('[data-scene="'+id+
 function syncPortrait(f){const url='assets/portraits/'+f.id+'.svg';for(const id of ['selectedPortrait','wardrobePortrait']){const image=document.getElementById(id);image.src=url;image.alt=f.name;}document.getElementById('wardrobeName').textContent=f.name;}
 
 // Static menu remains browsable during engine loading. Start stays disabled.
-const menuDescriptions={road:'全程现代公路',jungle:'原始森林与恐龙追逐',rift:'1250 米处穿越时空裂隙',india:'河畔集市、三轮车与积水',tibet:'雪山、经幡、高原盘山公路',desert:'沙丘、岩柱、沙尘与绿洲',cyber:'霓虹高楼、悬浮无人机',heaven:'云海、金顶宫殿、浮空山',lava:'岩浆河、火山、黑曜石',alien:'异星晶体、巨型行星、飞碟',candy:'棒棒糖、糖果城堡、巧克力河',ocean:'透明隧道、珊瑚、游鱼'};
+const menuDescriptions={road:'滨海高速 · 山体隧道 · 海湾长桥',jungle:'层叠雨林、湿润土路与霸王龙追逐',rift:'1250 米处穿越时空裂隙',india:'河畔集市、三轮车与积水',tibet:'雪山、经幡、高原盘山公路',desert:'沙丘、岩柱、沙尘与绿洲',cyber:'霓虹高楼、悬浮无人机',heaven:'云海、金顶宫殿、浮空山',lava:'岩浆河、火山、黑曜石',alien:'异星晶体、巨型行星、飞碟',candy:'棒棒糖、糖果城堡、巧克力河',ocean:'透明隧道、珊瑚、游鱼'};
 let pendingScene=null,pendingOutfit=null;
 for(const card of document.querySelectorAll('[data-scene]'))card.addEventListener('click',()=>{if(window.roadEngineReady)return;pendingScene=card.dataset.scene;syncSceneCard(pendingScene);document.getElementById('sceneDesc').textContent=menuDescriptions[pendingScene];for(const b of document.querySelectorAll('[data-scene]'))b.setAttribute('aria-pressed',String(b===card));});
 for(const card of document.querySelectorAll('[data-outfit]'))card.addEventListener('click',()=>{if(window.roadEngineReady)return;pendingOutfit=card.dataset.outfit;const name=card.querySelector('.avatarName').textContent;syncPortrait({id:pendingOutfit,name});document.getElementById('wardrobeLabel').textContent='换装 · '+name;document.getElementById('skinDesc').textContent=name+' · 专属氮气与战斗光效 · 不影响性能';for(const b of document.querySelectorAll('[data-outfit]'))b.setAttribute('aria-pressed',String(b===card));});
@@ -11,9 +11,9 @@ document.getElementById('wardrobeOpen').addEventListener('click',()=>{if(!window
 document.getElementById('wardrobeClose').addEventListener('click',()=>{if(!window.roadEngineReady)document.getElementById('wardrobe').close();});
 
 // Mode preview remains usable before the engine loads. Do not overwrite retained settings.
-const sessionDescriptions={item:'随机道具、格斗与障碍 · 21人竞速',classic:'保留格斗与随机灾难 · 仅氮气和金币道具',pure:'21人纯竞速 · 无攻击、道具及随机灾难，保留交通与固定地形',time:'单人6公里 · 无交通和随机灾难，独立最佳成绩',free:'单人自由驾驶 · 不计排名及奖励，6公里后可继续沿程序化公路行驶'};
-function syncModeDescription(){const mode=document.getElementById('raceType').value;document.getElementById('modeDescription').textContent=sessionDescriptions[mode];document.getElementById('weaponChoice').disabled=['pure','time','free'].includes(mode);document.getElementById('ghostToggle').disabled=mode==='free';document.getElementById('difficulty').disabled=['time','free'].includes(mode);const rifts=document.getElementById('randomRifts');if(rifts)rifts.disabled=['pure','time','free'].includes(mode);}
-document.getElementById('raceType').addEventListener('change',syncModeDescription);syncModeDescription();
+const sessionDescriptions={item:'随机道具、格斗与障碍 · 21人竞速',classic:'保留格斗与随机灾难 · 仅氮气和金币道具',pure:'21人纯竞速 · 无攻击、道具及随机灾难，保留交通与固定地形',time:'单人计时 · 无交通和随机灾难，独立最佳成绩',free:'单人自由驾驶 · 不计排名及奖励，6公里后可继续沿程序化公路行驶'};
+function syncModeDescription(){const mode=document.getElementById('raceType').value;const distance=document.getElementById('raceDistance');distance.disabled=mode==='free';document.getElementById('raceDistanceHero').textContent=mode==='free'?'FREE':(Number(distance.value)/1000)+' KM';document.getElementById('modeDescription').textContent=sessionDescriptions[mode]+(mode==='free'?'':' · '+Number(distance.value)/1000+'公里');document.getElementById('weaponChoice').disabled=['pure','time','free'].includes(mode);document.getElementById('ghostToggle').disabled=mode==='free';document.getElementById('difficulty').disabled=['time','free'].includes(mode);const rifts=document.getElementById('randomRifts');if(rifts)rifts.disabled=['pure','time','free'].includes(mode);}
+document.getElementById('raceType').addEventListener('change',syncModeDescription);document.getElementById('raceDistance').addEventListener('change',syncModeDescription);syncModeDescription();
 
 // RC2: organise the existing controls; never clone or replace their values/listeners.
 (()=>{
@@ -45,7 +45,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  }
  function syncChips(){for(const [select,group] of chips)for(const btn of group.children){btn.disabled=select.disabled;btn.setAttribute('aria-pressed',String(btn.dataset.value===select.value));}}
  const oldMode=syncModeDescription;syncModeDescription=function(){oldMode();syncChips();};$('raceType').addEventListener('change',syncChips);syncChips();
- document.querySelector('.version').innerHTML='V12.0-RC4 <span>RIDECRAFT</span>';
+ document.querySelector('.version').innerHTML='V13.6-RC1 <span>POLISH</span>';
 })();
 
 // RC4 rider categories preserve the actual selected rider and all native controls.

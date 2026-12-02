@@ -1,3 +1,4 @@
+import {COASTAL_SURFACE,JUNGLE_SURFACE,CYBER_SURFACE} from './visual-style.js';
 // V11-J: CPU-built, vertex-coloured scenery batches. No new driveable obstacles.
 // Coordinates are local to a road sample, so the geometry stays independent of layout.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -5,7 +6,7 @@ const random=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(
 const linear=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;};
 const rgb=(c,t=1)=>[16,8,0].map(s=>clamp(linear((c>>s)&255)*t,0,1));
 export const sceneryThemes={
- road:{label:'海岸灯塔',stone:0x899398,trim:0xe7ddd0,light:0xffcc83,kind:'lighthouse'},
+ road:{label:'海岸灯塔',stone:0xd2d6ce,trim:0xe7ddd0,light:0xffcc83,kind:'lighthouse'},
  rift:{label:'时空遗迹',stone:0x788b94,trim:0x384858,light:0x79e8ff,kind:'rift'},
  jungle:{label:'雨林石庙',stone:0x5f7561,trim:0x8e9471,light:0xf2b95e,kind:'temple'},
  india:{label:'河岸宫殿',stone:0xcb9974,trim:0xf0d3aa,light:0xffda91,kind:'palace'},
@@ -50,6 +51,80 @@ function landmark(s,e,t,x,y,z,seed){const B=(a,b,c,w,h,d,col=t.stone)=>s.box(x+a
  case 'dome':L(0,0,0,[[0,12],[1,12],[5,11],[9,8],[11,4],[12,0]],t.stone,24);for(let i=0;i<16;i++){const a=i*Math.PI/8;E(Math.cos(a)*11.7,1.8,Math.sin(a)*11.7,.9,1,.9);}B(0,1,12,4,2,3,t.trim);break;
  }
 }
+// Staggered layers: inland escarpments, sea stacks and small coastal structures.
+// Keep large meshes well beyond every possible race-layout envelope.
+function coastalScenery(s,e,d,q){
+ const low=q==='low',hi=q==='high',seed=d+37;
+ const ridge=14+random(seed)*18;
+ s.rock(-78,-4,0,19,ridge,21,0x758b7d,seed,low?7:12,low?3:5);
+ s.rock(-120,-5,-7,24,ridge+17,28,0x819a9b,seed+6,low?7:12,low?3:5);
+ if(!low)s.rock(-57,-3,5,9,6+random(seed+9)*7,12,0x9d9c85,seed+9,9,4);
+ // Sparse offshore stacks give a clear sea horizon, not a repeated wall of rocks.
+ if(d%240===0){s.rock(111,-3,-5,18,9+random(seed+5)*11,22,0x8b9e98,seed+1,low?7:11,low?3:5);if(hi)s.rock(154,-4,8,22,16,24,0x93a8ae,seed+3,10,4);}
+ // Rest facilities, service buildings and navigation boards, outside all drivable paths.
+ if(d%480===0){const x=-55;s.box(x,1.7,1,8,3.4,8,0xd2c7b5);s.box(x,3.6,1,9,.4,9,0x485e63);s.box(x+4.05,1.8,1,.10,1.65,4.8,0x3e5a64);e.box(x+4.13,1.8,1,.04,.11,4.4,0xd7c7a0);}
+ if(d%240===0){const x=40;s.box(x,1.7,0,.18,3.4,.18,COASTAL_SURFACE.rail);s.box(x,3.1,0,2.6,1.25,.16,0x285d6a);s.box(x,3.1,.09,2.34,.07,.04,0xe2e6d9);s.box(x-.72,3.43,.09,.65,.07,.04,0xe2e6d9);}
+}
+// Render-only guardrail profile and road-surface markings. Each chunk has one batch,
+// replacing the previous four cylindrical guardrail pieces on the benchmark road.
+export function coastalRoadData(d,position,quality='high',forkSide=0){
+ const s=batch(),point=(z,x,y)=>position(z,x,y),steps=quality==='low'?2:4;
+ const ribbon=(a,b,x0,x1,y0,y1,c)=>{for(let i=0;i<steps;i++){const u=a+(b-a)*i/steps,v=a+(b-a)*(i+1)/steps;const A=point(u,x0,y0),B=point(u,x1,y1),C=point(v,x1,y1),D=point(v,x0,y0);s.quad(A,B,C,D,c);}};
+ for(const side of [-1,1]){
+  // Thin shoulder aggregate/rumble-strip edge, remains within original road surface.
+  const x0=side===1?6.86:-6.98,x1=x0+.12;ribbon(d,d+10,x0,x1,.051,.051,0x8b9696);
+  if(quality!=='low')for(let k=0;k<5;k++)ribbon(d+1+k*1.8,d+1.18+k*1.8,x0,x1,.056,.056,0xb8b9ae);
+  if(side===forkSide)continue;
+  // W-profile facing the roadway. Two-sided winding is not needed: visible faces
+  // face toward the roadway; top and back cap are included explicitly.
+  const x=side*8,inside=x-side*.085,outer=x+side*.055;
+  for(const [a,b,c] of [[.38,.48,0x85949d],[.48,.59,0xb2bec3],[.59,.70,0x758690]]){
+   const xa=a===.48?inside:outer,xb=b===.59?inside:outer;
+   if(side===1)ribbon(d,d+10,xb,xa,b,a,c);else ribbon(d,d+10,xa,xb,a,b,c);
+  }
+  ribbon(d,d+10,Math.min(inside,outer),Math.max(inside,outer),.70,.70,0xc0c8c9);
+  const post=point(d+0.3,x,.30);s.box(...post,.13,.60,.18,0x677a84);
+  if(quality!=='low'){const p=point(d+5,x,.30);s.box(...p,.13,.60,.18,0x677a84);}
+  const mark=point(d+0.35,x-side*.115,.62);s.box(...mark,.055,.075,.23,side===1?0xc7e1df:0xe6b45f);
+ }
+ return s;
+}
+
+export function coastalTunnelData(d,position,local=d){
+ const s=batch();if(local<=1800||local>=2130)return s;
+ // The existing tunnel boxes are centred at each 10m chunk anchor. Ceiling underside is y+5.7.
+ const [x,y,z]=position(d,0,5.66);
+ for(const side of [-1,1]){const a=x+side*5.5-.13,b=a+.26;
+  s.quad([a,y,z-4.6],[b,y,z-4.6],[b,y,z+4.6],[a,y,z+4.6],0xf1e8cc);
+ }
+ return s;
+}
+// City layers: rigid, render-only blocks beyond every locked layout's shoulders.
+function cyberScenery(s,e,d,q){
+ const t=CYBER_SURFACE,low=q==='low',hi=q==='high';
+ for(const side of [-1,1]){
+  const x=side*(53+random(d+side)*7),h=22+random(d+side*11)*23,w=10+random(d+side*5)*4;
+  const tint=side<0?t.cyan:t.amber;
+  s.box(x,h/2,0,w,h,12,t.glass);s.box(x,h+.35,0,w+1,.7,13,t.steel);
+  s.box(x,h+3,0,w*.56,5,7,t.deck);
+  // Broad facade ribs and selective windows instead of saturated stripes on every floor.
+  for(const z of [-4.5,4.5])s.box(x-side*(w/2+.09),h*.5,z,.18,h,.35,t.steel);
+  for(let y=3;y<h-1;y+=low?8:4){for(const z of low?[0]:[-3.3,3.3])if(random(d+y*17+z+side)>.27)e.box(x-side*(w/2+.20),y,z,.07,.48,low?4.5:3.0,tint);}
+  if(!low){const fx=side*(88+random(d+side*31)*12),fh=40+random(d+side*23)*35;s.box(fx,fh/2,-7,20,fh,22,0x39495f);s.box(fx,fh+2,-7,13,4,15,0x465970);e.box(fx-side*10.08,fh*.66,-7,.10,fh*.44,.38,t.violet);}
+  if(hi){const fx=side*126,fh=50+random(d+side*7)*28;s.box(fx,fh/2,4,24,fh,26,0x47586b);s.box(fx,fh+3,4,12,6,12,t.steel);}
+  // A side-running elevated transit deck, not an extra playable lane or overhead obstacle.
+  if(d>=3210&&d<3390){const rx=side*38;s.box(rx,6,0,1.5,12,1.5,t.steel);s.box(rx,12,0,5,.65,12,t.deck);e.box(rx-side*2.55,12.2,0,.08,.15,11.5,t.cyan);}
+ }
+}
+// Thin ground-conforming luminous inlays: no new obstruction, no physics change.
+export function cyberTrackData(d,position,quality='high',local=d){const s=batch();if(local<0||local>=6000)return s;
+ const corridor=local>=3210&&local<3390,spacing=quality==='low'?40:20;
+ if(!corridor&&local%spacing!==0)return s;
+ for(const side of [-1,1]){const a=side*6.18,b=side*6.48,l=Math.min(a,b),r=Math.max(a,b),length=corridor?8.2:3.2,start=d+.7;const steps=quality==='low'?2:4;
+  for(let i=0;i<steps;i++){const u=start+length*i/steps,v=start+length*(i+1)/steps;s.quad(position(u,l,.049),position(u,r,.049),position(v,r,.049),position(v,l,.049),side<0?CYBER_SURFACE.cyan:CYBER_SURFACE.amber,.80);}
+ }
+ return s;
+}
 export function sceneryData(mode,d,quality='high'){
  const t=sceneryThemes[mode]||sceneryThemes.road,s=batch(),e=batch();
  if(d<0||d>6000)return {solid:s,light:e,landmark:false};
@@ -59,7 +134,9 @@ export function sceneryData(mode,d,quality='high'){
  // World-space alignment can bend by several metres over the length of a model.
  // Keep every new object at least 38m from the local road centre, well outside the 20.1m envelope.
  if(special){const side=d===2440?-1:1;landmark(s,e,t,side*72,0,0,d+mode.length);}
- else if(['cyber','india'].includes(mode)){const side=Math.floor(d/interval)%2?1:-1;facade(s,e,side*50,0,0,10,10+random(d)*12,12,t,d);}
+ else if(mode==='road'){coastalScenery(s,e,d,quality);}
+ else if(mode==='cyber'){cyberScenery(s,e,d,quality);}
+ else if(mode==='india'){const side=Math.floor(d/interval)%2?1:-1;facade(s,e,side*50,0,0,10,10+random(d)*12,12,t,d);}
  else {for(const side of [-1,1]){const h=8+random(d+side)*17;s.rock(side*60,-2,0,12,h,15,t.stone,d+side,quality==='low'?7:11,quality==='low'?3:5);if(quality!=='low')s.rock(side*74,-3,-12,15,h*.76,17,t.trim,d+side*7,9,4);}}
  return {solid:s,light:e,landmark:special};
 }
@@ -70,5 +147,36 @@ export function roadDetailData(d,position,quality='high'){
  const patch=(a,b,x0,x1,c,t)=>{for(let j=0;j<4;j++){let u=a+(b-a)*j/4,v=a+(b-a)*(j+1)/4;s.quad(point(u,x0),point(u,x1),point(v,x1),point(v,x0),c,t);}};
  for(const side of [-1,1]){let x0=side<0?-6.98:6.78,x1=side<0?-6.78:6.98;patch(d,d+10,x0,x1,0x8a8173,.72);for(let i=0;i<(quality==='low'?3:7);i++){let z=d+.5+i*1.2,x=side*(6.83+random(d+i)*.11);patch(z,z+.16,x-.024,x+.024,0xbbb5a5,.76);}}
  if(d%80===0){for(const [a,b] of [[-6.6,-.17],[.17,6.6]]){for(let x=a;x<b;x+=.5)patch(d+4,d+4.045,x,Math.min(b,x+.5),0x373a3c,.78);}}
+ return s;
+}
+
+// V13.2-B: deterministic forest batches in actual world coordinates. Each batch
+// owns only its geometry; the caller shares a single two-sided foliage material.
+export function jungleForestData(d,position,quality='high',boundsAt=()=>({min:-20.1,max:20.1}),local=d){
+ const s=batch(),low=quality==='low',hi=quality==='high';
+ // Anchor each plant to its terrain sample; keep its geometry rigid in world space.
+ // Leave the whole branch and its shoulders clear, including when entering via a portal.
+ const edge=(side,at,r)=>{let n=8;for(let j=-Math.ceil(r);j<=Math.ceil(r);j++){const b=boundsAt(d-at+j);n=Math.max(n,side<0?-b.min:b.max);}return side*n;};
+ const anchored=(x,z,fn)=>{const start=s.positions.length;fn();const [px,py,pz]=position(d-z,x,0);for(let i=start;i<s.positions.length;i+=3){s.positions[i]+=px-x;s.positions[i+1]+=py;s.positions[i+2]+=pz-z;}};
+ function frond(x,z,size,seed){const n=low?4:hi?7:5;for(let i=0;i<n;i++){const a=i*2*Math.PI/n+random(seed)*2,dx=Math.cos(a),dz=Math.sin(a),base=[x,.10,z];let prev=base,pl=base,pr=base;const c=JUNGLE_SURFACE.fern,shade=.80+random(seed+i)*.30;for(let j=1;j<=4;j++){const t=j/4,tip=[x+dx*size*t,.12+size*(.47*Math.sin(t*Math.PI*.76)+.12*t),z+dz*size*t],w=size*.17*Math.sin(Math.PI*t);const l=[tip[0]-dz*w,tip[1]-.055*Math.sin(Math.PI*t),tip[2]+dx*w],r=[tip[0]+dz*w,tip[1]-.055*Math.sin(Math.PI*t),tip[2]-dx*w];if(j===1){s.tri(prev,l,tip,c,shade);s.tri(prev,tip,r,0x527f54,shade);}else if(j===4){s.tri(prev,pl,tip,c,shade);s.tri(prev,tip,pr,0x527f54,shade);}else{s.quad(prev,pl,l,tip,c,shade);s.quad(prev,tip,r,pr,0x527f54,shade);}prev=tip;pl=l;pr=r;}}}
+
+ function tree(x,z,h,seed,far=false){const r=h*.044,n=low||far?6:8;const c=JUNGLE_SURFACE.bark;
+  s.lathe(x,0,z,[[0,r*1.85],[h*.07,r],[h*.52,r*.72],[h*.88,r*.45]],c,n);
+  if(!low&&!far){for(let i=0;i<4;i++){const a=i*Math.PI/2+random(seed)*3;const a0=[x,0,z],a1=[x,h*.12,z],a2=[x+Math.cos(a)*r*2.9,0,z+Math.sin(a)*r*2.9];s.tri(a0,a1,a2,c,.74);s.tri(a2,a1,[x+Math.cos(a+.35)*r,0,z+Math.sin(a+.35)*r],c,1.1);}}
+  const radius=h*(far?.31:.27),leaf=[0x42634e,0x4d7050,0x31563f][Math.floor(random(seed+5)*3)];
+  // Broad irregular crown with overlapping lower and upper lobes, not a palm sphere.
+  s.lathe(x,h*.59,z,[[0,r],[h*.09,radius*.70],[h*.18,radius],[h*.30,radius*.80],[h*.39,radius*.29],[h*.43,.03]],leaf,n);
+  if(!low){const offset=radius*.61;s.lathe(x+offset*Math.cos(seed),h*.68,z+offset*Math.sin(seed),[[0,.12],[h*.10,radius*.62],[h*.20,radius*.62],[h*.29,.03]],0x547654,n);}
+ }
+ if(local%20===0){for(const side of [-1,1]){const z=3+random(local+side*9)*4,h=9+random(local+side*13)*6;const x=edge(side,z,10)+side*(12+random(local+side)*3);anchored(x,z,()=>tree(x,z,h,local+side));if(!low){const fx=side*(44+random(local+side*23)*8);anchored(fx,7,()=>tree(fx,7,15+random(local+side*3)*8,local+side*21,true));}}}
+ if(local%(low?40:20)===0){for(const side of [-1,1]){const z=6,x=edge(side,z,5)+side*6;anchored(x,z,()=>frond(x,z,2.2+random(local+side)*.85,local+side*17));if(hi)anchored(x+side*5,1,()=>frond(x+side*5,1,2.6,local+side*13));}}
+ // Sparse deeper ridge groups are intentionally behind the mid-layer trees.
+ if(local%80===0){for(const side of [-1,1]){anchored(side*72,5,()=>s.rock(side*72,-1,5,12,16+random(local+side)*10,14,JUNGLE_SURFACE.rock,local+side,low?6:8,low?2:3));if(hi)anchored(side*65,1,()=>tree(side*65,1,20,local+side*31,true));}}
+ return s;
+}
+
+// Restrained leaf litter along the dirt shoulder, no change to friction or collisions.
+export function jungleTrackData(d,position,quality='high',local=d){const s=batch();if(local%(quality==='low'?40:20)!==0)return s;
+ for(const side of [-1,1])for(let i=0;i<(quality==='low'?3:7);i++){const z=d+.4+random(local+i*11+side)*9,x=side*(6.22+random(local+i*7)*.48),w=.10+random(local+i)*.09,len=.16+random(local+i*13)*.22;const p=(a,b)=>position(a,b,.038);s.quad(p(z,x-w),p(z,x+w),p(z+len,x+w*.42),p(z+len,x-w*.42),i%2?0x8e8052:0x5a7149);}
  return s;
 }

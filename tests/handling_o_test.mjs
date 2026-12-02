@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {tactics,planRival,rivalTarget} from '../src/racecraft.js';
+import {modeRules} from '../src/session.js';
+const s=fs.readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
+const names=['steerRate','sweptContact','trafficCollision','trafficFollow','trafficImpact','vehicleContact','staticContact','obstacleProtected','obstacleImpact'];
+const code=names.map(n=>s.split('\n').find(l=>l.startsWith('function '+n+'('))).join('\n');
+let n=0;function test(name,f){f();n++;console.log('PASS '+name)}
+function setup(v=50,tv=48,side=false,lat=0){const dt=.02,r={d:100+tv*dt,x:0,v:tv},pd=side?100:100-2-(v-tv)*dt/2,px=side?-.88-lat*dt/2:0;const player={d:pd+v*dt,x:px+lat*dt,v,down:0,contacts:0};const c=vm.createContext({player,jumpY:0,jumpV:0,shield:0,cleanD:0,flash:0,obstacleLock:0,boostActive:true,contactLatch:new Set(),relativeAltitude:()=>0,police:{},beep(){},say(){},impact(n){if(n>=18)player.down=1;player.contacts++;}});vm.runInContext(code,c);return {c,player,r,hit:()=>c.vehicleContact(r,pd,px,100,0,2,.88,1.55,false,'摩托车',dt)};}
+test('same-speed high speed bike brush is not a hit',()=>{const f=setup(70,70);f.hit();assert.equal(f.player.v,70);assert.equal(f.player.contacts,0)});
+test('light bike rear contact retains speed above old 16 m/s cap',()=>{const f=setup();f.hit();assert.equal(f.player.down,0);assert(f.player.v>40);assert.equal(f.player.contacts,1);assert.equal(f.c.obstacleLock,0)});
+test('light high speed side scrape does not fall',()=>{const f=setup(70,70,true,3);f.hit();assert.equal(f.player.down,0);assert(f.player.v>55);assert.equal(f.r.trafficAxis,'x')});
+test('moderate bike impact does not fall',()=>{const f=setup(45,25);f.hit();assert.equal(f.player.down,0);assert(f.player.v<=25)});
+test('severe bike rear impact falls',()=>{const f=setup(60,30);f.hit();assert.equal(f.player.down,1);assert.equal(f.player.v,0)});
+test('severe bike impact shield protects but slows',()=>{const f=setup(60,30);f.c.shield=5;f.hit();assert.equal(f.player.down,0);assert(f.player.v<=16)});
+test('static barrier low longitudinal speed stops without falling',()=>{const f=setup(3,0);const key={};f.player.d=99;f.c.staticContact(key,'路障',97,0,100,0,2,1,.1);assert.equal(f.player.down,0);assert.equal(f.player.v,0);assert.equal(f.player.contacts,1);});
+test('static barrier high longitudinal speed crashes',()=>{const f=setup(32,0);f.player.d=99;f.c.staticContact({},'路障',97,0,100,0,2,1,.1);assert.equal(f.player.down,1)});
+test('stationary object side brush uses lateral speed not forward speed',()=>{const f=setup(70,0);f.player.d=100;f.player.x=-.9;f.c.staticContact({},'路障',100,-1.1,100,0,2,1,.1);assert.equal(f.player.down,0);assert(f.player.v>55)});
+test('static persistent contact retains original normal and does not reapply hit',()=>{const f=setup(3,0);const key={};f.player.d=99;f.c.staticContact(key,'路障',97,0,100,0,2,1,.1);f.player.v=3;f.c.staticContact(key,'路障',99,0,100,0,2,1,.1);assert.equal(f.player.contacts,1);assert.equal(f.player.v,0)});
+test('steering low speed improved and high speed bounded, reverse symmetric',()=>{const {c}=setup();assert(c.steerRate(12)>2+12*.085);assert.equal(c.steerRate(100),7.8);assert.equal(c.steerRate(-7),c.steerRate(7));assert.equal(c.steerRate(0),2)});
+test('steering rate bounded across driving range',()=>{const {c}=setup();for(let v=-7;v<120;v+=.2)assert(c.steerRate(v)>=2&&c.steerRate(v)<=7.8)});
+test('pure race target independent of player gap',()=>{for(let g=-100;g<200;g++)assert.equal(rivalTarget(60,g,2,tactics[0],false,false,false,false),60)});
+test('combat catch-up bounded and tapers at window edges',()=>{for(let g=-100;g<200;g++){const v=rivalTarget(60,g,2,tactics[0],true,false,false,false);assert(v>=60&&v<=66)}assert.equal(rivalTarget(60,140,2,tactics[0],true,false,false,false),60);assert(rivalTarget(60,139,2,tactics[0],true,false,false,false)<60.2)});
+test('final sprint varies by personality; slow and boost still applied',()=>{assert(rivalTarget(60,0,1,tactics[0],true,true,false,false)>rivalTarget(60,0,1,tactics[2],true,true,false,false));assert.equal(rivalTarget(60,0,1,tactics[0],true,false,true,true),55)});
+test('rear fast car prevents unsafe lane change without forward speed cap',()=>{const r={d:0,x:0,v:40},o={d:-8,x:2.6,v:65,half:1};const p=planRival(r,[o],2.6,70);assert(Math.abs(p.x-2.6)>1);assert.equal(p.cap,70)});
+test('actual AI obstacles include player and peaceful mode avoids combat targeting',()=>{assert(s.includes('...rivals,{d:player.d,x:player.x,v:player.v'));assert(s.includes('let near=rules.combat&&'));assert(s.includes('rivalTarget(r.profile[1]'))});
+test('peaceful modes skip boss generation and no-rival modes skip rival item loop',()=>{assert(s.includes('if(!rules.chaos)return;\nif(!boss)'));assert(s.includes('for(let r of (rules.rivals?rivals:[])){r.itemBoost'))});
+test('actual collision call sites pass dt and avoid old rail cap',()=>{for(const t of ["1.55,false,'摩托车',dt);",'roadsideContact(prevD,prevX,dt);','roadblockContact(prevD,prevX,dt);',"trafficImpact({trafficAxis:'x',rescueHeavy:false}"])assert(s.includes(t));});
+test('actual extraStep advances time in peaceful modes without generating a boss',()=>{const start=s.indexOf('function extraStep('),end=s.indexOf('\n}',start)+2;for(const raceType of ['pure','time','free']){const c=vm.createContext({onlineRace:null,soloDistance:6000,raceType,rules:modeRules(raceType),temporaryOutfit:0,raceSeconds:0,maxSpeed:0,player:{v:50,d:100},rivals:[],boss:null,bossClock:.01,finalAnnounced:false});vm.runInContext(s.slice(start,end),c);c.extraStep(.1,95);assert.equal(c.raceSeconds,.1);assert.equal(c.boss,null);assert.equal(c.bossClock,.01);}});
+console.log(`${n}/${n} handling O checks passed (actual game functions and pure AI logic)`);

@@ -1,0 +1,14 @@
+PASS progressive speed FX bounded
+PASS high-speed close pass grants on exit
+PASS both sides work
+PASS too far no reward
+PASS too close no reward
+PASS slow pass no reward
+PASS low relative speed no reward
+PASS airborne no reward
+PASS contact anywhere in zone disqualifies
+PASS swept lateral crossover disqualifies
+PASS must enter from behind
+PASS one reward per pass state
+PASS reverse in contact zone disqualifies
+13/13 drive feel checks passed

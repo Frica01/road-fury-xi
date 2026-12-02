@@ -1,0 +1,21 @@
+PASS create guest backup
+PASS 256-bit recovery key
+PASS private backup readable and no-store
+PASS no token rejected
+PASS wrong token rejected
+PASS cross-site origin rejected
+PASS invalid JSON rejected
+PASS oversized payload rejected
+PASS invalid schema rejected
+PASS invalid level rejected
+PASS missing revision rejected
+PASS stale revision rejected
+PASS rapid repeated update rejected
+PASS valid revision increments
+PASS concurrent old revision cannot overwrite
+PASS only hash of recovery token stored
+PASS storage capacity bounded
+PASS new process recovers persisted snapshot
+PASS delete removes cloud only
+19/19 guest-save integration checks passed
+EXIT=0

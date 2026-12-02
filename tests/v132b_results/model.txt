@@ -1,0 +1,22 @@
+PASS model construction branches + batches classic
+PASS model construction branches + batches tiga
+PASS model construction branches + batches tinky
+PASS model construction branches + batches dipsy
+PASS model construction branches + batches lala
+PASS model construction branches + batches po
+PASS model construction branches + batches moon
+PASS model construction branches + batches wukong
+PASS model construction branches + batches spider
+PASS model construction branches + batches iron
+PASS model construction branches + batches panda
+PASS model construction branches + batches ember
+PASS model construction branches + batches silver
+PASS model construction branches + batches dune
+PASS model construction branches + batches azure
+PASS model construction branches + batches night
+PASS model construction branches + batches frost
+PASS distinct player and rival sphere tessellation
+PASS vehicle decoration grouped separately from animated wheels
+PASS dinosaur construction and independent joints theropod
+PASS dinosaur construction and independent joints sauropod
+21 CPU construction checks passed (Three.js doubles, not GPU)

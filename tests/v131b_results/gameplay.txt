@@ -1,0 +1,28 @@
+PASS 3km and 6km solo, free ignores selection, invalid defaults to 6km
+PASS steering response independent of simulation rate
+PASS neutral and reversal have no residual movement; response bounded
+PASS high speed input is gentler, low speed retains response
+PASS race rewards proportional; individual combat rewards unchanged
+PASS legacy 6km key untouched and short ghost independent
+PASS ghost records cannot cross distances; clean retains both
+PASS old and short history preserved; preference and backup round trip
+PASS real finish dispatcher item/3000
+PASS real finish dispatcher classic/3000
+PASS real finish dispatcher pure/3000
+PASS real finish dispatcher time/3000
+PASS real finish dispatcher free/3000
+PASS real finish dispatcher item/6000
+PASS real finish dispatcher classic/6000
+PASS real finish dispatcher pure/6000
+PASS real finish dispatcher time/6000
+PASS real finish dispatcher free/6000
+PASS online ignores 3km preference and finishes only at server distance
+PASS reach is side, height, weapon and longitudinal distance sensitive
+PASS windup emits exactly once and cancellation never hits
+PASS actual strike counters one nearest AI and awards six nitro
+PASS actual player strike rechecks distance and shield, no rewards for miss
+PASS actual attack blocked during recovery and peaceful modes
+PASS actual AI strike is delayed, then hits once
+PASS actual AI strike dodged by range, side or altitude; shield blocks
+PASS integration: online steering unchanged, single AI windup and race-length stripe
+27/27 V13.1-B gameplay checks passed

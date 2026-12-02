@@ -1,0 +1,40 @@
+PASS leading zero room code and RC4 outfits preserved
+PASS guest cannot change track
+PASS cannot start before ready
+PASS map change clears all ready
+PASS server shared countdown and unique lanes
+PASS pre-start movement ignored
+PASS impossible teleport rejected
+PASS old race id rejected
+PASS plausible position accepted
+PASS stale sequence ignored
+PASS sequence progresses
+PASS first lap does not finish a two-lap race
+PASS first finisher recorded but race not over
+PASS all finish results use server receipt time
+PASS finished state immutable
+PASS guest cannot reset match
+PASS host rematch resets readiness and positions
+PASS host transfer on departure
+PASS empty room reclaimed
+PASS real HTTP health endpoint
+PASS same service delivers complete front end
+PASS same service delivers online client
+PASS two real WebSocket clients unique ids
+PASS invalid room code rejected over network
+PASS real create room
+PASS duplicate room rejected
+PASS real join room and membership
+PASS guest start rejected
+PASS both clients receive identical race and start time
+PASS actual vehicle state reaches second client
+PASS network teleport correction
+PASS disconnect aborts active race
+PASS room can return to lobby after abort
+PASS explicit room leave
+PASS cross-origin WebSocket rejected
+PASS automatic six-digit room code
+PASS 8 player room cap enforced
+PASS rooms and connections reclaimed after clients close
+38/38 checks passed (real local HTTP/WS + deterministic rule tests)
+EXIT=0

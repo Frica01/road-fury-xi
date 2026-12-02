@@ -1,0 +1,742 @@
+{
+  "file": "/tmp/rf11-uiEqon/source.html",
+  "passed": 47,
+  "failed": 0,
+  "results": [
+    {
+      "name": "normal acceleration and cap",
+      "status": "PASS"
+    },
+    {
+      "name": "nitro acceleration and cap",
+      "status": "PASS"
+    },
+    {
+      "name": "brake before reversing",
+      "status": "PASS"
+    },
+    {
+      "name": "reverse capped at 7 m/s",
+      "status": "PASS"
+    },
+    {
+      "name": "accelerate out of reverse without crossing zero",
+      "status": "PASS"
+    },
+    {
+      "name": "no reverse at start line",
+      "status": "PASS"
+    },
+    {
+      "name": "no reverse airborne",
+      "status": "PASS"
+    },
+    {
+      "name": "crash slows signed speed",
+      "status": "PASS"
+    },
+    {
+      "name": "coasting decelerates both directions",
+      "status": "PASS"
+    },
+    {
+      "name": "analog throttle scales acceleration",
+      "status": "PASS"
+    },
+    {
+      "name": "forward high speed swept collision",
+      "status": "PASS"
+    },
+    {
+      "name": "reverse high speed swept collision",
+      "status": "PASS"
+    },
+    {
+      "name": "lateral crossing collision",
+      "status": "PASS"
+    },
+    {
+      "name": "parallel lane near miss",
+      "status": "PASS"
+    },
+    {
+      "name": "moving obstacle crossing",
+      "status": "PASS"
+    },
+    {
+      "name": "separated time intervals do not collide",
+      "status": "PASS"
+    },
+    {
+      "name": "exactly seven items; no repair",
+      "status": "PASS"
+    },
+    {
+      "name": "weights sum to 100",
+      "status": "PASS"
+    },
+    {
+      "name": "all seven weighted probability intervals",
+      "status": "PASS"
+    },
+    {
+      "name": "classic race has only nitro and coins",
+      "status": "PASS"
+    },
+    {
+      "name": "loot spacing retained",
+      "status": "PASS"
+    },
+    {
+      "name": "jump cost remains 15",
+      "status": "PASS"
+    },
+    {
+      "name": "jump returns to ground and cooldown ends",
+      "status": "PASS"
+    },
+    {
+      "name": "crash cancels airborne state",
+      "status": "PASS"
+    },
+    {
+      "name": "light collision loses at least 62% speed and cancels boost",
+      "status": "PASS"
+    },
+    {
+      "name": "heavy collision stops and falls",
+      "status": "PASS"
+    },
+    {
+      "name": "shield cannot bypass collision slowdown",
+      "status": "PASS"
+    },
+    {
+      "name": "recovery grace cannot bypass slowdown",
+      "status": "PASS"
+    },
+    {
+      "name": "reverse collision retains sign and slows",
+      "status": "PASS"
+    },
+    {
+      "name": "100 crash cycles do not damage or finish player",
+      "status": "PASS"
+    },
+    {
+      "name": "roadblock collision re-entry after reversing",
+      "status": "PASS"
+    },
+    {
+      "name": "roadblock while airborne clears height",
+      "status": "PASS"
+    },
+    {
+      "name": "AI environmental recoil always has valid direction",
+      "status": "PASS"
+    },
+    {
+      "name": "event can collide after previously passing",
+      "status": "PASS"
+    },
+    {
+      "name": "boss player hit not permanently exempt",
+      "status": "PASS"
+    },
+    {
+      "name": "default high graphics / chain",
+      "status": "PASS"
+    },
+    {
+      "name": "finish once, preserve result until explicit choice",
+      "status": "PASS"
+    },
+    {
+      "name": "crash recovery visits all stages and reattaches rider",
+      "status": "PASS"
+    },
+    {
+      "name": "actual hazard logic re-entry after passing cannot bypass collision",
+      "status": "PASS"
+    },
+    {
+      "name": "pickup effect: nitro",
+      "status": "PASS"
+    },
+    {
+      "name": "pickup effect: coin",
+      "status": "PASS"
+    },
+    {
+      "name": "pickup effect: launch",
+      "status": "PASS"
+    },
+    {
+      "name": "pickup effect: trap",
+      "status": "PASS"
+    },
+    {
+      "name": "pickup effect: shield",
+      "status": "PASS"
+    },
+    {
+      "name": "pickup effect: ice",
+      "status": "PASS"
+    },
+    {
+      "name": "pickup effect: bomb",
+      "status": "PASS"
+    },
+    {
+      "name": "vehicle sustained contact follows other bike and re-entry triggers impact again",
+      "status": "PASS"
+    }
+  ]
+}
+PASS light impact chooses safe lateral lane, no forward progress
+PASS heavy collision retreats 10m
+PASS blocked point searches farther back
+PASS safe lane checked before longer retreat
+PASS never retreats across start or portal boundary
+PASS no safe destination returns null
+PASS cannot reset while driving normally, paused or finished
+PASS recovery clears crash and motion, preserves resources and traps
+PASS cooldown prevents repeated reset even after another crash
+PASS blocked rescue does not move or restore rider
+10 passed
+PASS model construction branches + batches classic
+PASS model construction branches + batches tiga
+PASS model construction branches + batches tinky
+PASS model construction branches + batches dipsy
+PASS model construction branches + batches lala
+PASS model construction branches + batches po
+PASS model construction branches + batches moon
+PASS model construction branches + batches wukong
+PASS model construction branches + batches spider
+PASS model construction branches + batches iron
+PASS model construction branches + batches panda
+PASS model construction branches + batches ember
+PASS model construction branches + batches silver
+PASS model construction branches + batches dune
+PASS model construction branches + batches azure
+PASS model construction branches + batches night
+PASS model construction branches + batches frost
+PASS distinct player and rival sphere tessellation
+PASS vehicle decoration grouped separately from animated wheels
+PASS dinosaur construction and independent joints theropod
+PASS dinosaur construction and independent joints sauropod
+21 CPU construction checks passed (Three.js doubles, not GPU)
+PASS road: 3 continuous connected branches and legal surfaces
+PASS jungle: 3 continuous connected branches and legal surfaces
+PASS rift: 3 continuous connected branches and legal surfaces
+PASS india: 3 continuous connected branches and legal surfaces
+PASS tibet: 3 continuous connected branches and legal surfaces
+PASS desert: 3 continuous connected branches and legal surfaces
+PASS cyber: 3 continuous connected branches and legal surfaces
+PASS heaven: 3 continuous connected branches and legal surfaces
+PASS lava: 3 continuous connected branches and legal surfaces
+PASS alien: 3 continuous connected branches and legal surfaces
+PASS candy: 3 continuous connected branches and legal surfaces
+PASS ocean: 3 continuous connected branches and legal surfaces
+PASS each fork assigns 6–7 of 20 AI riders; others remain on main road
+PASS surface speed cap slows gradually without increasing speed or penalizing reverse
+PASS map surface types and distinct speed cap
+PASS route geometry/collision clearance samples and bounded corridor
+PASS AI lateral simulation can enter and merge at race speed
+PASS advance fork navigation uses correct side and distance
+PASS actual game integrates branch rendering, physics, AI, minimap and rescue
+PASS actual movement: enter and exit branch with normal steering, forward progress only
+PASS actual movement: outer boundary slows rather than allowing escape
+PASS actual movement: reverse on branch remains continuous and bounded
+PASS actual branch ribbon produces valid vertices and does not cover main road
+23 passed
+PASS six compact hills; elevation, derivative and curvature continuous at boundaries
+PASS analytic elevation derivatives agree with numeric derivatives
+PASS rendered 2.5m segments stay near collision elevation
+PASS slow riders remain grounded at every hill
+  fixed speed 65 m/s {"max":2.834017911070209,"count":6,"land":19.037571059861552}
+  fixed speed 80 m/s {"max":6.098071206921062,"count":6,"land":25.222492178054125}
+  fixed speed 95 m/s {"max":9.03952174899566,"count":6,"land":26.85408605107167}
+PASS fast riders naturally leave ground and land again at every hill
+PASS 30/60/120 Hz fixed-speed flight remains bounded and comparable
+PASS natural flight disabled during trap/collision lock
+PASS reverse does not trigger natural flight
+PASS pause leaves airborne state unchanged
+PASS manual flight preserves old flat-ground height and returns to zero
+PASS actual drive function uphill slows acceleration; downhill helps
+PASS uphill and downhill change ordinary top speed, with bounded downhill cap
+PASS brake never changes forward sign and reverse is limited on slopes
+PASS airborne acceleration and braking reduced, reverse impossible
+PASS actual jumpStep natural flight keeps nitro and ends grounded
+PASS actual jumpStep ignores locked terrain launch
+PASS quality tiers preserve high default and reduce mobile work on auto
+PASS frame budget only throttles idle rendering, never active race
+PASS actual source wires grade, airborne motion, pitch, minimap and quality
+19 passed (terrain and performance CPU tests)
+PASS road terrain derivatives, road mesh sampling and maximum grade
+PASS rift terrain derivatives, road mesh sampling and maximum grade
+PASS jungle terrain derivatives, road mesh sampling and maximum grade
+PASS india terrain derivatives, road mesh sampling and maximum grade
+PASS tibet terrain derivatives, road mesh sampling and maximum grade
+PASS desert terrain derivatives, road mesh sampling and maximum grade
+PASS cyber terrain derivatives, road mesh sampling and maximum grade
+PASS heaven terrain derivatives, road mesh sampling and maximum grade
+PASS lava terrain derivatives, road mesh sampling and maximum grade
+PASS alien terrain derivatives, road mesh sampling and maximum grade
+PASS candy terrain derivatives, road mesh sampling and maximum grade
+PASS ocean terrain derivatives, road mesh sampling and maximum grade
+  PROFILE STATS {"road":{"grade":26.7,"relief":21.9},"rift":{"grade":28.1,"relief":22.5},"jungle":{"grade":26.9,"relief":26.1},"india":{"grade":12.9,"relief":11.1},"tibet":{"grade":33.1,"relief":33.2},"desert":{"grade":30.7,"relief":21},"cyber":{"grade":18.3,"relief":13.4},"heaven":{"grade":28.6,"relief":22.7},"lava":{"grade":27.8,"relief":28.2},"alien":{"grade":29.7,"relief":19.9},"candy":{"grade":19.2,"relief":17.4},"ocean":{"grade":14.7,"relief":11.8}}
+PASS 12 distinct terrain profiles; highland steeper than market and ocean
+PASS race profile is selected at reset; random rifts do not overwrite it
+PASS slow AI remains grounded on all 12 maps
+  fixed speed AI {"road":{"peak":6.098071206946966,"flights":6},"tibet":{"peak":7.84024463893106,"flights":6},"india":{"peak":0,"flights":0}}
+PASS fast AI flies and lands, natural flight differs by map
+PASS AI knockdown clears altitude and velocity
+PASS AI hard landing respects shield and otherwise crashes
+PASS front compresses on braking, rear on acceleration
+PASS landing compression rebounds at 25, 60, 120 Hz
+PASS rough surfaces shake more than smooth road; spring travel stays bounded
+PASS suspension extends in air; pausing is inert
+PASS actual contact function handles relative vertical clearance both directions and re-entry
+PASS actual pose wires suspension, altitude, reset and flight; combat checks relative height
+PASS actual pose: airborne AI height, suspension response and zero-dt reset
+PASS all maps remain bounded at extreme fixed speed 106m/s
+26 passed (ride physics and integration contracts)
+PASS road continuous independent branch elevations / exact lateral interpolation
+PASS rift continuous independent branch elevations / exact lateral interpolation
+PASS jungle continuous independent branch elevations / exact lateral interpolation
+PASS india continuous independent branch elevations / exact lateral interpolation
+PASS tibet continuous independent branch elevations / exact lateral interpolation
+PASS desert continuous independent branch elevations / exact lateral interpolation
+PASS cyber continuous independent branch elevations / exact lateral interpolation
+PASS heaven continuous independent branch elevations / exact lateral interpolation
+PASS lava continuous independent branch elevations / exact lateral interpolation
+PASS alien continuous independent branch elevations / exact lateral interpolation
+PASS candy continuous independent branch elevations / exact lateral interpolation
+PASS ocean continuous independent branch elevations / exact lateral interpolation
+PASS bank points into curve and remains within 9%; main center height unchanged
+PASS curve response: speed, grip, wet, outward drift bounded, no idle drift
+PASS race geometry remains locked while portal theme changes road material
+PASS the online game elevation wrapper repeats the same playable surface
+PASS slow branch riding stays grounded across all worlds
+   desert {"branch":{"peak":6.288409002232672,"flights":10,"landings":10},"main":{"peak":6.288409002232672,"flights":6,"landings":6}}
+   tibet {"branch":{"peak":7.866416007848026,"flights":8,"landings":8},"main":{"peak":5.955494129111627,"flights":6,"landings":6}}
+   jungle {"branch":{"peak":6.325494970776527,"flights":11,"landings":11},"main":{"peak":5.292533768639006,"flights":6,"landings":6}}
+PASS high-speed branch natural takeoff and landing uses actual two-axis wrapper
+PASS airborne lateral crossing tracks world altitude; no teleport at a lateral surface change
+PASS actual world-relative contact detects height difference
+PASS surface effects: dry asphalt quiet, dust offroad, rain spray, braking smoke, airborne silent
+PASS particle pool fixed at 96, finite positions and fades, reset clears all
+PASS integration includes mesh cross-section, lean, drift, AI flight, reset and budgeted FX
+PASS actual ground mesh samples every cross-section breakpoint and uses valid indices
+24 passed (cross-section, flight, curve and particles CPU tests)
+PASS road landmark windows safe and map-specific alignment continuous
+PASS rift landmark windows safe and map-specific alignment continuous
+PASS jungle landmark windows safe and map-specific alignment continuous
+PASS india landmark windows safe and map-specific alignment continuous
+PASS tibet landmark windows safe and map-specific alignment continuous
+PASS desert landmark windows safe and map-specific alignment continuous
+PASS cyber landmark windows safe and map-specific alignment continuous
+PASS heaven landmark windows safe and map-specific alignment continuous
+PASS lava landmark windows safe and map-specific alignment continuous
+PASS alien landmark windows safe and map-specific alignment continuous
+PASS candy landmark windows safe and map-specific alignment continuous
+PASS ocean landmark windows safe and map-specific alignment continuous
+PASS all 12 horizontal layouts are distinct
+PASS shallow ford drag ramps in and out and never affects branch/offroad
+PASS tire sound reflects surface and wetness, stops when stationary, in air, or paused
+PASS execute actual landmark chunk builder: ford is a ground strip, solid scenery beyond playable lanes
+PASS integration: all chunk paths, player and AI roadSurface, fixed layout, FX and audio
+17 passed (landmarks, alignment, ford and tire audio CPU tests)
+PASS 8 crossings inside branch windows, two safe lanes inside bounds, away from finish
+PASS non-gap map never reports crossing
+PASS advance warning 250m before gap, disappears after far lip
+PASS grounded player crossing forward fails even at high speed (swept segment)
+PASS grounded reverse crossing fails without forward gain over departure point
+PASS both side lanes and remote branch permit ground traversal in either direction
+PASS sufficient airborne height clears whole gap
+PASS landing too early rolls back to safe entry lip
+PASS lateral entry into gap from safe lane rolls back onto deck
+PASS movement entirely outside rectangle unaffected
+PASS stationary landing above unsupported area handled
+PASS 15% existing jump impulse clears opening at ordinary race speed when timed before lip
+PASS AI bypass reaches safe lane before gap across maps and speed range
+PASS rescue and pickup exclusions cover opening with margins
+PASS actual player handler clears flight, stops, enables emergency rescue and preserves resources
+PASS actual player handler does not force crash on successful leap or detour
+PASS actual AI fallback prevents stuck-in-hole state
+PASS actual geometry leaves central deck open and builds below-deck floor
+PASS source connects chunk generation, detection, traffic, AI, HUD, rescue, loot, portal-fixed layout
+PASS actual truck detour advances from blocked lip without oscillation or gap penetration
+20 passed (crossing geometry, traversal, AI, rescue, CPU tests)
+PASS automatic phases cover the six-kilometre course
+PASS manual phase cycle wraps
+PASS all map palettes and phases have finite bounded parameters
+PASS rain restricted to suitable maps, dry and underwater map particles
+PASS reverse does not undo the weather timeline
+PASS paused progress and clock stop, including transition values
+PASS fixed option and manual override supersede distance
+PASS weather transitions are gradual, converge and clear rain after a realm change
+PASS new race has clean weather and motion state
+PASS particle budget is bounded by fixed buffers and scaled by quality
+PASS particle coordinates deterministic, camera-local bounds and continuous away from wrapping edge
+PASS camera lift, roll and bump bounded and recover smoothly
+PASS actual atmosphere module uses one reusable buffer and hides when inactive (Three.js doubles)
+PASS integration includes weather HUD, lighting, rain physics, reset, camera, sky and diagnostic
+PASS wind is bounded, continuous, and stronger under storm conditions
+PASS actual near-chunk foliage update retains base pose, water offsets and pauses
+16 passed (climate, particles, camera, integration CPU checks)
+PASS 12 unique landmark types and labels
+PASS road landmark geometry, colour and actual road clearance
+PASS rift landmark geometry, colour and actual road clearance
+PASS jungle landmark geometry, colour and actual road clearance
+PASS india landmark geometry, colour and actual road clearance
+PASS tibet landmark geometry, colour and actual road clearance
+PASS desert landmark geometry, colour and actual road clearance
+PASS cyber landmark geometry, colour and actual road clearance
+PASS heaven landmark geometry, colour and actual road clearance
+PASS lava landmark geometry, colour and actual road clearance
+PASS alien landmark geometry, colour and actual road clearance
+PASS candy landmark geometry, colour and actual road clearance
+PASS ocean landmark geometry, colour and actual road clearance
+PASS scenery deterministic on re-entry and independent of call order
+PASS all scenery batches obey clearance across race and quality levels
+PASS portal themes stay outside every locked race layout
+PASS quality reduces scenery triangle and batch budget
+PASS road decals conform to provided ground height and stay in driving surface
+PASS no road details beyond finish, low quality sparse
+PASS actual game mesh integration: all paths, collision exclusion, ford skip and gap early return
+20 passed (CPU geometry data, road-clearance and integration checks; not GPU rendering)
+PASS boost tucks the rider and braking raises the torso
+PASS brake lamp detects actual deceleration without brake input
+PASS accelerating backwards does not activate brake light
+PASS left/right roll mirror and airborne steer attenuation
+PASS animation stays finite and bounded at extreme inputs and frame rates
+PASS zero dt freezes animation state
+PASS brake, night and rain lamps are independent and dim on crash
+PASS LOD hysteresis, quality tiers and player always full detail
+PASS flame animation continuous, deterministic and bounded
+PASS hip pivot invariant and upper body moves forward when tucking
+PASS wheel rotor and tread geometry is finite, nondegenerate and within visual wheel envelope
+PASS exhaust and chain geometry deterministic, bounded and tiered
+PASS actual adapter shares exactly four static geometry objects across 21 bikes
+PASS actual adapter keeps wrist target fixed under acceleration, braking and leaning
+PASS actual adapter preserves attack rotation and resets it cleanly on recovery
+PASS actual adapter dims crash lights, leaves walking joints alone and isolates LOD
+PASS integration preserves rider costume and crash parent; independent brake materials; no physics modification in visual modules
+MECHANICAL BUDGET {"player":1984,"rival":800,"sharedGeometries":4}
+17 passed (CPU geometry, animation, Three.js doubles, integration contracts)
+PASS four distinct AI profiles
+PASS AI selects clear lane ahead of truck
+PASS locked branch cannot steer outside
+PASS all occupied lanes trigger speed reduction
+PASS no traffic keeps desired lane
+PASS separated vertical trajectories ignored
+PASS behind vehicle ignored
+PASS self ignored
+PASS rival curve speed lower in rain and steep terrain
+PASS countdown freezes during pause and clamps to zero
+PASS countdown 60 Hz elapsed in three seconds
+PASS ghost validates a complete trace
+PASS ghost rejects invalid data, time order, incomplete race
+PASS ghost interpolates position and height
+PASS ghost hides after finish
+PASS records separated by race setup
+PASS only faster complete run replaces best
+PASS record store bounded to 12 entries
+PASS engine simulated shift produces RPM drop
+PASS engine reverse and crash
+PASS engine bounded finite over driving range
+PASS countdown freezes simulation and world hazards
+PASS ghost excluded from traffic and rival collision arrays
+PASS UI IDs and replay result access wired
+24/24 racecraft checks passed
+PASS legacy modes retain all permissions
+PASS pure keeps racing and traffic but no attacks items or random events
+PASS time trial has no opponent traffic or cash
+PASS free never finishes or records
+PASS invalid mode defaults to item
+PASS cycle all camera views
+PASS chase camera original parameters
+PASS near camera closer, rider camera raised
+PASS fall camera automatically returns chase
+PASS cosmetics validated and preserve defaults
+PASS malformed achievement save rejected
+PASS achievements unlock after valid completion
+PASS no completion or free drive cannot earn achievement
+PASS clean excludes contacts and rescues
+PASS time trial cannot grant winner or combat awards
+PASS map progress unique, unlock at six
+PASS achievement unlocks idempotent
+PASS actual free finish wrapper no-op beyond finish
+PASS actual time trial completes once, no reward, precise time
+PASS actual legacy finish wrapper invokes original once
+PASS actual time trial before finish no result
+PASS mode guards in update and reset
+PASS solo mode excludes rex and dormant actors from rescue
+PASS camera restores rider on menu and hides only rider viewpoint
+PASS UI option values and achievement dialog
+25/25 session checks passed
+PASS actual countdown at 5 FPS reaches GO at 3 wall-clock seconds
+PASS actual countdown at 10 FPS reaches GO at 3 wall-clock seconds
+PASS actual countdown at 15 FPS reaches GO at 3 wall-clock seconds
+PASS actual countdown at 30 FPS reaches GO at 3 wall-clock seconds
+PASS actual countdown at 60 FPS reaches GO at 3 wall-clock seconds
+PASS warmup is excluded, and long frame stall does not slow countdown
+PASS pause and hidden page exclude elapsed time; resume resets clock
+PASS restart resets countdown, preparation and GO state
+PASS first race and repeat reset all traffic world transforms before simulation
+PASS solo modes hide traffic even during preparation
+PASS all three camera preferences show own rider at start and restore preference after GO
+PASS actual loop uses wall-clock tick and primes only after render; reset syncs traffic before first frame
+12/12 startup checks passed (actual functions + integration contracts)
+PASS airborne rider from above hits rival; own speed and boost unchanged
+PASS sustained air collision never repeatedly damages rival or limits player
+PASS after separation normal collision penalty returns
+PASS landing while still overlapping does not punish player again for same hit
+PASS clearance above rival is not a hit
+PASS rival at same altitude or higher uses regular contact
+PASS high closing speed into truck or car still applies heavy obstacle penalty
+PASS reverse and down state cannot trigger air ram
+PASS no swept contact cannot trigger air ram
+PASS sustained low FPS reduces scale in stages, not on a single spike
+PASS healthy FPS restores resolution slowly; medium FPS stays stable
+PASS render scale bounded and invalid samples ignored
+PASS actual game integrates scale, shadows and overlay early return without changing capped physics
+13/13 jump collision and performance checks passed
+PASS walking-speed collision with stopped truck does not fall
+PASS slow collision with moving truck retains most speed and does not fall
+PASS high absolute speed but small closing speed does not crash
+PASS moderate truck rear-end slows without crash
+PASS truck threshold just below 20 m/s is non-crash
+PASS truck threshold at 20 m/s causes crash
+PASS ordinary car threshold 25 m/s, not truck threshold
+PASS high longitudinal speed with gentle lateral scrape does not fall
+PASS fast lateral impact can cause fall
+PASS slow reverse into stationary truck does not fall
+PASS truck catching slow player from behind can cause fall
+PASS shield and recovery grace still protect against crash, not slowdown
+PASS persistent rear contact caps at traffic speed without repeated impact
+PASS separation releases contact latch and next impact can trigger again
+PASS airborne clearance and near miss do not trigger traffic impact
+PASS no positive closing speed during overlap is not a new collision penalty
+PASS actual traffic call forwards physical dt to the collision classifier
+17/17 traffic impact checks passed (actual extracted game functions)
+PASS 10 FPS: 10 wall seconds consume 10 simulation seconds at constant speed
+PASS 15 FPS: 10 wall seconds consume 10 simulation seconds at constant speed
+PASS 20 FPS: 10 wall seconds consume 10 simulation seconds at constant speed
+PASS 30 FPS: 10 wall seconds consume 10 simulation seconds at constant speed
+PASS 60 FPS: 10 wall seconds consume 10 simulation seconds at constant speed
+PASS 120 FPS: 10 wall seconds consume 10 simulation seconds at constant speed
+PASS 5 FPS and extreme stalls are capped with explicit lost-time accounting
+PASS invalid elapsed and zero do not advance physics
+PASS jittery frames do not drop time below the stall cap
+PASS startup prioritizes all collision region and 190m ahead
+PASS stream plan preserves existing chunks, supports forward/reverse/teleport and all quality tiers
+PASS distant generation observes budget, progresses even for slow chunks, maximum four per drain
+PASS actual build only drains distant queue once per rendered frame but ensures collision area on teleport
+PASS actual static batch merges matching marked geometry and preserves excluded obstacles, transparency and shadows
+PASS failed geometry merge leaves originals intact
+PASS actual loop decouples bounded substeps from single render and exposes CPU/stream metrics
+16/16 performance N checks passed (numeric simulation, actual extracted scheduling/batching with doubles, integration contracts)
+PASS same-speed high speed bike brush is not a hit
+PASS light bike rear contact retains speed above old 16 m/s cap
+PASS light high speed side scrape does not fall
+PASS moderate bike impact does not fall
+PASS severe bike rear impact falls
+PASS severe bike impact shield protects but slows
+PASS static barrier low longitudinal speed stops without falling
+PASS static barrier high longitudinal speed crashes
+PASS stationary object side brush uses lateral speed not forward speed
+PASS static persistent contact retains original normal and does not reapply hit
+PASS steering low speed improved and high speed bounded, reverse symmetric
+PASS steering rate bounded across driving range
+PASS pure race target independent of player gap
+PASS combat catch-up bounded and tapers at window edges
+PASS final sprint varies by personality; slow and boost still applied
+PASS rear fast car prevents unsafe lane change without forward speed cap
+PASS actual AI obstacles include player and peaceful mode avoids combat targeting
+PASS peaceful modes skip boss generation and no-rival modes skip rival item loop
+PASS actual collision call sites pass dt and avoid old rail cap
+PASS actual extraStep advances time in peaceful modes without generating a boss
+20/20 handling O checks passed (actual game functions and pure AI logic)
+PASS spatial voices capped to 3 nearest and exclude distant/down riders
+PASS stereo pan mirrors left/right and distance attenuates
+PASS approaching engine pitch higher than receding
+PASS bounded sound parameters at extreme speed
+PASS shift triggers once and cooldown prevents repeated effects
+PASS throttle release sound only while active and at speed
+PASS actor samples actual world height and orientation
+PASS crashed actors remain on ground and lean
+PASS interpolation uses timestamp rather than frame count
+PASS actor IDs are matched rather than array position
+PASS empty and clamped playback edges
+PASS single frame replay is valid
+PASS half speed and end clamp
+PASS cockpit neutral reverse and speed readout
+PASS RPM bar bounded at all speeds
+PASS actual recording preserves 5s history, time ordering, and 20 post-event samples
+PASS replay isolated lifecycle and fallback wiring
+PASS cockpit only active in rider mode; audio capped and muted during replay
+18/18 immersion checks passed (numeric functions, extracted recorder and source contracts)
+PASS legacy save retains cash, engine, progress and cosmetics
+PASS malformed legacy values sanitized
+PASS settings allowlist preserves false and rejects arbitrary values
+PASS settings patches retain prior selections
+PASS corrupted preferences fall back without crashing
+PASS history filters invalid entries and bounds length
+PASS ghost keys and traces validated
+PASS full backup round trip across all four storage keys
+PASS backup does not include unrelated origin data
+PASS invalid format and missing data rejected
+PASS oversize backup rejected
+PASS invalid backup entries rejected before writes
+PASS denied read does not produce misleading empty export
+PASS failed write restores prior four keys
+PASS rollback removes keys which did not exist
+PASS controller deadzones and analog triggers
+PASS button edges are one-shot and independently mapped
+PASS actual controller polling neutral-arms, emits only rising edges and pauses on disconnect
+PASS continuous keyboard touch and gamepad inputs remain independent
+PASS context failure stops game loop and exposes recovery
+PASS menu cleanup releases loot and wardrobe clone without disposing shared meshes
+PASS actual menu chunk cleanup disposes owned geometry and clears queue
+22/22 quality checks passed
+PASS RC matrix road/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix road/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix road/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix road/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix road/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix rift/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix rift/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix rift/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix rift/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix rift/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix jungle/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix jungle/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix jungle/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix jungle/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix jungle/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix india/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix india/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix india/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix india/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix india/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix tibet/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix tibet/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix tibet/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix tibet/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix tibet/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix desert/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix desert/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix desert/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix desert/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix desert/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix cyber/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix cyber/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix cyber/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix cyber/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix cyber/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix heaven/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix heaven/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix heaven/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix heaven/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix heaven/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix lava/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix lava/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix lava/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix lava/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix lava/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix alien/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix alien/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix alien/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix alien/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix alien/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix candy/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix candy/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix candy/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix candy/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix candy/free: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix ocean/item: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix ocean/classic: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix ocean/pure: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix ocean/time: road surface, finite motion, crossing bypass, finish policy
+PASS RC matrix ocean/free: road surface, finite motion, crossing bypass, finish policy
+  ownership doubles: 10591 created / 10591 disposed
+PASS RC streaming 60 chunks: 100km forward, reverse, teleport, repeat cleanup
+  ownership doubles: 10611 created / 10611 disposed
+PASS RC streaming 80 chunks: 100km forward, reverse, teleport, repeat cleanup
+  ownership doubles: 10631 created / 10631 disposed
+PASS RC streaming 100 chunks: 100km forward, reverse, teleport, repeat cleanup
+PASS QA writes isolated: progress, history, settings
+PASS normal mode still writes progress, history, settings
+PASS QA mode is initialized before startup persistence
+PASS QA manual clock is isolated from live RAF and uses a fixed 60 Hz step
+PASS QA import cannot overwrite real save
+PASS menu restores temporary outfit and E synchronizes weapon choice
+69/69 RC checks passed (60 CPU combinations, 3 streaming ownership simulations, QA isolation and integration checks)
+PASS progressive speed FX bounded
+PASS high-speed close pass grants on exit
+PASS both sides work
+PASS too far no reward
+PASS too close no reward
+PASS slow pass no reward
+PASS low relative speed no reward
+PASS airborne no reward
+PASS contact anywhere in zone disqualifies
+PASS swept lateral crossover disqualifies
+PASS must enter from behind
+PASS one reward per pass state
+PASS reverse in contact zone disqualifies
+13/13 drive feel checks passed
+PASS 3km and 6km solo, free ignores selection, invalid defaults to 6km
+PASS steering response independent of simulation rate
+PASS neutral and reversal have no residual movement; response bounded
+PASS high speed input is gentler, low speed retains response
+PASS race rewards proportional; individual combat rewards unchanged
+PASS legacy 6km key untouched and short ghost independent
+PASS ghost records cannot cross distances; clean retains both
+PASS old and short history preserved; preference and backup round trip
+PASS real finish dispatcher item/3000
+PASS real finish dispatcher classic/3000
+PASS real finish dispatcher pure/3000
+PASS real finish dispatcher time/3000
+PASS real finish dispatcher free/3000
+PASS real finish dispatcher item/6000
+PASS real finish dispatcher classic/6000
+PASS real finish dispatcher pure/6000
+PASS real finish dispatcher time/6000
+PASS real finish dispatcher free/6000
+PASS online ignores 3km preference and finishes only at server distance
+PASS reach is side, height, weapon and longitudinal distance sensitive
+PASS windup emits exactly once and cancellation never hits
+PASS actual strike counters one nearest AI and awards six nitro
+PASS actual player strike rechecks distance and shield, no rewards for miss
+PASS actual attack blocked during recovery and peaceful modes
+PASS actual AI strike is delayed, then hits once
+PASS actual AI strike dodged by range, side or altitude; shield blocks
+PASS integration: online steering unchanged, single AI windup and race-length stripe
+27/27 V13.1-B gameplay checks passed
+PASS coastal rail geometry low across complete 6km
+PASS coastal rail geometry mid across complete 6km
+PASS coastal rail geometry high across complete 6km
+  rail triangles/chunk low=88 high=232
+PASS guardrail batch budget and determinism
+  coastal scenery triangles over 6km { low: 8846, mid: 31302, high: 42087 }
+PASS layered coastal terrain is deterministic and low tier is cheaper
+PASS tunnel panels only inside existing tunnel and face down
+PASS online repeated lap terrain and decorations use correct world position
+PASS actual chunk integration repeats coastal and jungle decorations without mixing themes
+PASS coastal grading is finite in dawn
+PASS coastal grading is finite in day
+PASS coastal grading is finite in dusk
+PASS coastal grading is finite in night
+PASS coastal grading is finite in storm
+PASS coastal grading is finite in fog
+PASS shared finish tokens retain distinct surface types
+PASS weather switching uses original climate clock and restores non-coastal rendering
+PASS new geometry reuses managed chunk meshes and collision exclusions
+PASS offline cache includes visual module and two local asphalt maps
+18/18 V13.2-A visual checks passed (CPU/data/source/VM, not GPU)
+PASS forest full 6km with all 12 locked road layouts, low
+PASS forest full 6km with all 12 locked road layouts, mid

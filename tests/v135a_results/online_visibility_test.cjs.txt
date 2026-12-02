@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: connected riders stay visible as snapshots cross the mobile and desktop distance thresholds
+ok 1 - connected riders stay visible as snapshots cross the mobile and desktop distance thresholds
+  ---
+  duration_ms: 9.399507
+  type: 'test'
+  ...
+# Subtest: a teammate outside the minimap stays visible at the corresponding edge
+ok 2 - a teammate outside the minimap stays visible at the corresponding edge
+  ---
+  duration_ms: 28.364542
+  type: 'test'
+  ...
+# Subtest: the online minimap distinguishes the local gold dot from red opponents
+ok 3 - the online minimap distinguishes the local gold dot from red opponents
+  ---
+  duration_ms: 5.005689
+  type: 'test'
+  ...
+# Subtest: an absent teammate is removed from the map and a returning valid snapshot restores the model
+ok 4 - an absent teammate is removed from the map and a returning valid snapshot restores the model
+  ---
+  duration_ms: 1.598739
+  type: 'test'
+  ...
+# Subtest: a missing snapshot does not discard the last valid position of a connected teammate
+ok 5 - a missing snapshot does not discard the last valid position of a connected teammate
+  ---
+  duration_ms: 1.368049
+  type: 'test'
+  ...
+# Subtest: server bot snapshot uses existing rider pose, distinct marker and far-distance culling
+ok 6 - server bot snapshot uses existing rider pose, distinct marker and far-distance culling
+  ---
+  duration_ms: 3.787629
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88.767002

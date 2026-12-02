@@ -1,0 +1,62 @@
+[
+  {
+    "viewport": [
+      1440,
+      900
+    ],
+    "dialog": true,
+    "validation": true,
+    "room_flow": true,
+    "single_start": true,
+    "no_overflow": true,
+    "no_page_errors": true
+  },
+  {
+    "viewport": [
+      390,
+      844
+    ],
+    "dialog": true,
+    "validation": true,
+    "room_flow": true,
+    "single_start": true,
+    "no_overflow": true,
+    "no_page_errors": true
+  },
+  {
+    "viewport": [
+      844,
+      390
+    ],
+    "dialog": true,
+    "validation": true,
+    "room_flow": true,
+    "single_start": true,
+    "no_overflow": true,
+    "no_page_errors": true
+  },
+  {
+    "viewport": [
+      568,
+      320
+    ],
+    "dialog": true,
+    "validation": true,
+    "room_flow": true,
+    "single_start": true,
+    "no_overflow": true,
+    "no_page_errors": true
+  },
+  {
+    "viewport": [
+      320,
+      568
+    ],
+    "dialog": true,
+    "validation": true,
+    "room_flow": true,
+    "single_start": true,
+    "no_overflow": true,
+    "no_page_errors": true
+  }
+]

@@ -1,0 +1,37 @@
+PASS pure mode rejects combat
+PASS cannot attack before start
+PASS invalid weapon and side rejected
+PASS old race rejected
+PASS first attack accepted and nearest human locked
+PASS same windup event broadcast to all peers
+PASS spam during windup rejected
+PASS no early hit
+PASS hit resolved once at due time
+PASS club penalty caps speed and disables boost
+PASS identical hit event to all peers
+PASS no duplicate resolution
+PASS cooldown and victim attack lock
+PASS snapshot carries public penalty and score
+PASS server clamps speed despite client override
+PASS excess progress rejected during penalty
+PASS new attack allowed after cooldown
+PASS lateral dodge succeeds
+PASS jump evades strike
+PASS club misses at chain-only distance
+PASS chain reaches 3.2m
+PASS stale victim is not hit
+PASS fallen victim protected
+PASS locked side cannot hit opposite side
+PASS faster club interrupts chain windup
+PASS victim immunity during slow prevents stun stacking
+PASS finished players and AI cannot be targeted
+PASS reset clears score, cooldown and pending strike
+PASS guest cannot change mode
+PASS host mode change clears readiness
+PASS real protocol 6 hello
+PASS combat room has same race and six pace AI
+PASS real shared locked target and windup
+PASS real clients receive identical hit and cap
+PASS real snapshot enforces speed cap
+PASS real jump dodge broadcasts miss to both
+36/36 combat checks passed

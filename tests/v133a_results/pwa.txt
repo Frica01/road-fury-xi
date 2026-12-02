@@ -1,0 +1,16 @@
+PASS all local resources exist
+PASS manifest scope and icon assets valid
+PASS local install complete, engine not falsely ready
+PASS engine failure correctly reported
+PASS partial cache not marked ready
+PASS retry completes all resources
+PASS offline navigation from query URL
+PASS offline engine cache hit
+PASS offline local asset cache hit
+PASS no network for cache hits
+PASS QA navigation bypass
+PASS other sites bypass
+PASS only obsolete same-scope caches cleared
+PASS no forced reload or claim
+PWA tests passed: 83 local paths, 12 engine paths
+EXIT=0

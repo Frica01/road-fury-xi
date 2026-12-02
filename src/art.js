@@ -9,6 +9,9 @@ export function loadSurface(name,renderer,{data=false,repeat=1}={}){
 export function surfacePack(renderer,scene){
  const pack={};for(const name of ['asphalt','soil','sand','grass','paint-wear'])pack[name]=loadSurface(name,renderer);
  pack.ripple=loadSurface('water-normal',renderer,{data:true,repeat:1});pack.height=loadSurface('asphalt-height',renderer,{data:true});pack.fabric=loadSurface('fabric-height',renderer,{data:true,repeat:3});
+ pack.coastalAsphalt=loadSurface('coastal-asphalt',renderer);pack.coastalHeight=loadSurface('coastal-asphalt-height',renderer,{data:true});
+ pack.cyberAsphalt=loadSurface('cyber-asphalt',renderer);pack.cyberHeight=loadSurface('cyber-asphalt-height',renderer,{data:true});
+ pack.jungleSoil=loadSurface('jungle-soil',renderer);pack.jungleHeight=loadSurface('jungle-soil-height',renderer,{data:true});
  // Separate from sky colour: a soft reflection source for painted and metallic parts.
  pack.environment=new T.TextureLoader().load(asset('textures','studio-reflection.png'),t=>{scene.environment=t;},undefined,()=>console.warn('Reflection texture unavailable'));
  pack.environment.mapping=T.EquirectangularReflectionMapping;pack.environment.colorSpace=T.SRGBColorSpace;return pack;
@@ -118,17 +121,50 @@ export function makeEffects(audio,master){const buffers=new Map(),names=['shift'
  return (name,volume=.3)=>{const buffer=buffers.get(name);if(!buffer||audio.state!=='running')return false;const src=audio.createBufferSource(),g=audio.createGain();src.buffer=buffer;g.gain.value=volume;src.connect(g).connect(master);src.start();src.onended=()=>{src.disconnect();g.disconnect();};return true;};
 }
 export function createSky(scene){
- const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{horizon:{value:new T.Color(0x9faec4)},night:{value:0},clouds:{value:.2},clock:{value:0},sunHeight:{value:.3},celestial:{value:1}},vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
- varying vec3 dir; uniform vec3 horizon;uniform float night,clouds,clock,sunHeight,celestial;
+ const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{horizon:{value:new T.Color(0x9faec4)},night:{value:0},clouds:{value:.2},clock:{value:0},sunHeight:{value:.3},celestial:{value:1},coastal:{value:0},jungle:{value:0}},vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+ varying vec3 dir; uniform vec3 horizon;uniform float night,clouds,clock,sunHeight,celestial,coastal,jungle;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
- void main(){vec3 d=normalize(dir);float h=smoothstep(0.,.88,max(0.,d.y));vec3 top=horizon*vec3(.48,.70,1.02);vec3 col=mix(horizon,top,h);float band=exp(-abs(d.y)*8.);col+=horizon*.09*band;
+ void main(){vec3 d=normalize(dir);float h=smoothstep(0.,.88,max(0.,d.y));vec3 top=horizon*vec3(.48,.70,1.02);vec3 col=mix(horizon,top,h);vec3 coastTop=horizon*vec3(.32,.57,.88);vec3 coastHorizon=horizon*vec3(1.10,1.05,.98);col=mix(col,mix(coastHorizon,coastTop,h),coastal);col=mix(col,mix(horizon*vec3(1.05,1.06,.91),horizon*vec3(.49,.65,.66),h),jungle);float band=exp(-abs(d.y)*8.);col+=horizon*.09*band;
  vec3 sunDir=normalize(vec3(-.52,sunHeight,-.75));float a=max(0.,dot(d,sunDir));col+=vec3(1.,.65,.29)*pow(a,44.)*.24*(1.-night)*(1.-clouds)*celestial;col+=vec3(1.,.84,.55)*smoothstep(.9993,.9998,a)*(1.-night)*(1.-clouds)*celestial;
  vec3 moonDir=normalize(vec3(.55,.48,-.65));col+=vec3(.75,.85,1.)*smoothstep(.9989,.9993,dot(d,moonDir))*night*(1.-clouds)*celestial;
  vec2 uv=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)));vec2 cell=floor(uv*95.);float star=step(.986,hash(cell))*(1.-smoothstep(.04,.25,length(fract(uv*95.)-.5)));col+=vec3(.7,.83,1.)*star*night*smoothstep(.03,.25,d.y)*(1.-clouds)*celestial;
  float wave=sin(uv.x*9.+clock*.12+sin(uv.y*17.))+sin(uv.x*17.-clock*.08+uv.y*12.)*.5+sin(uv.y*29.+uv.x*4.)*.4;float c=smoothstep(.38,1.1,wave)*smoothstep(.02,.15,d.y)*(1.-smoothstep(.45,.86,d.y))*clouds;col=mix(col,mix(vec3(.8,.85,.9),vec3(.15,.19,.27),night),c*.55);
+ // Extra broad cloud bands for coastal air, using inexpensive analytic waves.
+ float veil=smoothstep(.5,1.35,sin(uv.x*5.+uv.y*25.+clock*.025)+.35*sin(uv.x*13.-uv.y*19.));veil*=smoothstep(.025,.11,d.y)*(1.-smoothstep(.25,.60,d.y));col=mix(col,mix(vec3(.80,.84,.85),vec3(.14,.18,.24),night),veil*clouds*.44*coastal);
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});
- const sky=new T.Mesh(new T.SphereGeometry(1000,24,14),mat);sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);return (camera,visual,clock=0)=>{sky.position.copy(camera.position);if(scene.background?.isColor)mat.uniforms.horizon.value.copy(scene.background);if(visual){mat.uniforms.night.value=visual.night;mat.uniforms.clouds.value=visual.cloud;mat.uniforms.clock.value=clock;mat.uniforms.sunHeight.value=visual.sunHeight;mat.uniforms.celestial.value=visual.celestial;}};
+ const sky=new T.Mesh(new T.SphereGeometry(1000,24,14),mat);sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);return (camera,visual,clock=0)=>{sky.position.copy(camera.position);if(scene.background?.isColor)mat.uniforms.horizon.value.copy(scene.background);if(visual){mat.uniforms.night.value=visual.night;mat.uniforms.clouds.value=visual.cloud;mat.uniforms.clock.value=clock;mat.uniforms.sunHeight.value=visual.sunHeight;mat.uniforms.celestial.value=visual.celestial;mat.uniforms.coastal.value=visual.coastal||0;mat.uniforms.jungle.value=visual.jungle||0;}};
+}
+
+// V13.2-B: distinct theropod/sauropod silhouettes. Preserve animated joint API.
+// Static geometry is merged per joint and material; the game retains ownership.
+export function dinosaurModel(longneck,materials){
+ const {skin,belly,teeth,eye,dark}=materials,root=new T.Group(),torso=new T.Group();root.add(torso);
+ const joint=(p,x,y,z)=>{const a=new T.Group();a.position.set(x,y,z);p.add(a);return a;};
+ const body=sculpt(torso,false);
+ body.ell(skin,0,3.12,0,longneck?1.23:1.09,longneck?1.19:1.16,longneck?2.02:1.92);
+ body.ell(belly,0,2.68,-.18,.88,.72,1.38);
+ body.ell(skin,0,3.42,-.98,.79,.93,.95);body.finish();
+ const tail=joint(torso,0,3.29,1.48),tailArt=sculpt(tail,false);
+ // Continuous taper, wider at the hip and pointed at the tip.
+ const profile=[[0,.79],[.48,.69],[1.2,.54],[2.0,.40],[2.8,.27],[3.6,.15],[4.1,.025]].map(([y,r])=>new T.Vector2(r,y));
+ tailArt.add(new T.LatheGeometry(profile,12),skin,0,0,0,1,.95,1,Math.PI/2+.12);tailArt.finish();
+ const head=joint(torso,0,3.6,-1.55),headArt=sculpt(head,false),h=longneck?3.7:1.1;
+ // Larger theropod skull, narrowed long-neck skull; eyes are recessed beneath the brow.
+ headArt.ell(skin,0,longneck?1.45:.45,longneck?-.55:-.37,longneck?.45:.72,longneck?1.95:.88,longneck?.58:.74);
+ if(longneck){headArt.bar(skin,[0,.8,-.27],[0,h,-1],.39);headArt.ell(belly,0,1.75,-.91,.27,1.46,.29);}
+ headArt.ell(skin,0,h,-1.23,longneck?.45:.71,longneck?.47:.68,longneck?.68:1.02);
+ headArt.ell(skin,0,h-.13,-1.98,longneck?.37:.60,longneck?.27:.43,longneck?.56:.78);
+ const jaw=joint(head,0,h-.40,-1.08),jawArt=sculpt(jaw,false);jawArt.ell(belly,0,-.07,-.76,longneck?.32:.53,.18,longneck?.54:.82);jawArt.ell(dark,0,.08,-.72,longneck?.29:.47,.045,longneck?.45:.68);
+ for(const side of [-1,1]){const ew=longneck?.39:.61;headArt.ell(dark,side*ew,h+.07,-1.47,.085,.10,.13);headArt.ell(eye,side*(ew+.055),h+.075,-1.49,.046,.063,.068);headArt.ell(dark,side*(ew+.09),h+.075,-1.50,.016,.043,.032);headArt.ell(skin,side*(ew-.06),h+.24,-1.44,.20,.12,.28);headArt.ell(dark,side*(longneck?.28:.48),h-.03,-2.38,.055,.034,.069);
+  if(!longneck)for(let j=0;j<7;j++){const r=.05+j*.002;headArt.add(new T.ConeGeometry(r,.18,5),teeth,side*.45,h-.34,-1.48-j*.16,1,1,1,0,0,Math.PI);jawArt.add(new T.ConeGeometry(r,.15,5),teeth,side*.42,.15,-.46-j*.16);}}
+ headArt.finish();jawArt.finish();
+ const legs=[];
+ for(const side of [-1,1]){for(const front of longneck?[false,true]:[false]){const a=joint(torso,side*.85,2.9,front?-1.05:.40),s=sculpt(a,false);s.ell(skin,0,-.57,0,longneck?.37:.52,1.02,longneck?.40:.56);s.bar(skin,[0,-1.05,0],[0,-2.39,.20],longneck?.25:.23);s.ell(belly,0,-2.63,-.21,.36,.23,.56);for(let toe=-1;toe<=1;toe++)s.ell(dark,toe*.19,-2.64,-.63,.085,.09,.20);s.finish();legs.push(a);}
+  if(!longneck){const a=joint(torso,side*.72,3.15,-1.24),s=sculpt(a,false);s.bar(skin,[0,0,0],[side*.12,-.55,-.30],.15);s.bar(skin,[side*.12,-.55,-.30],[side*.04,-.62,-.76],.11);for(const j of [-1,1])s.ell(dark,side*.04+j*.055,-.65,-.79,.045,.06,.14);s.finish();}}
+ // Alternate diagonal pairs in quadruped gait, matching the existing alternating animator.
+ if(longneck)[legs[2],legs[3]]=[legs[3],legs[2]];
+ return {root,torso,legs,tail,head,jaw};
 }

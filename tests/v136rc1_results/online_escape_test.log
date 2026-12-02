@@ -1,0 +1,36 @@
+PASS fixed jungle 1 lap 0 bots
+PASS 22 shared nitro pickups only
+PASS cooperative snapshot separate from combat
+PASS no teammate attacks
+PASS start/recovery grace protects rider
+PASS server catches slowest rider
+PASS captured rider cannot advance or steer
+PASS fast passing is not rescue
+PASS out of range is not rescue
+PASS airborne helper cannot rescue
+PASS nearby slow grounded helper starts timer
+PASS stale helper resets timer
+PASS hold required
+PASS rescued rider released; helper credited
+PASS both awarded 15 once
+PASS rex pushed back 65m and grace granted
+PASS no repeated rescue grant
+PASS finished rider cannot rescue
+PASS rescue deadline fails whole team
+PASS five minute limit
+PASS first arrival not victory
+PASS all riders arrive => team victory
+PASS rematch clears escape and grants
+PASS guest cannot change escape mode
+PASS escape rules locked
+PASS other mode restores legal lap count
+PASS pure remains unaffected
+PASS co-op shared nitro grant
+PASS co-op pickup cannot be duplicated
+PASS real WS protocol 6
+PASS real clients same cooperative layout and clock
+PASS real clients agree on shared capture and rex
+PASS real frozen client cannot fake finish
+PASS real rescue shared on both clients
+PASS real rescue grants both exactly 15
+35/35 escape checks passed

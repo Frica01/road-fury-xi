@@ -1,0 +1,26 @@
+services:
+  game:
+    build:
+      context: .
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    image: road-fury:13.6-rc1
+    container_name: road-fury-server
+    restart: unless-stopped
+    ports:
+      - "${ROAD_FURY_BIND:-127.0.0.1}:${ROAD_FURY_PORT:-18080}:8000"
+    volumes:
+      - road_fury_saves:/app/data
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  road_fury_saves:
+    name: road-fury-saves

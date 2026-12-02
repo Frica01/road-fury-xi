@@ -1,0 +1,1 @@
+{"name":"road-fury-xi","version":"13.6.0-rc.1","private":true,"type":"module","scripts":{"test":"node tests/run.cjs","dev":"python -m uvicorn server.app:app --host 127.0.0.1 --port 8000"},"dependencies":{"three":"0.160.1"}}

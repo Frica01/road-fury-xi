@@ -1,0 +1,15 @@
+PASS ASCII and CRLF
+PASS explicit local config and env file
+PASS isolated container
+PASS isolated image
+PASS isolated save volume
+PASS loopback only
+PASS standard Dockerfile not ECR
+PASS preserve saves
+PASS wait for container health
+PASS health version and protocol
+PASS health before browser launch
+PASS restore original working directory and nonzero failure
+PASS documented commands
+PASS development handover included
+14/14 static checks; Windows CMD and Docker unavailable; no execution claim.

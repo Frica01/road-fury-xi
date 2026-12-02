@@ -1,0 +1,29 @@
+PASS six events have valid distinct IDs, modes, distances, difficulties and maps
+PASS old save starts with zero stars and only first event unlocked
+PASS sanitize invalid and nonsequential stars
+PASS locked event cannot be awarded
+PASS reject mismatched completed
+PASS reject mismatched online
+PASS reject mismatched map
+PASS reject mismatched mode
+PASS reject mismatched distance
+PASS reject mismatched difficulty
+PASS reject mismatched time
+PASS gold coast earns 3, unlocks next and title
+PASS bronze completion unlocks next even without ranking objective
+PASS silver ranking threshold
+PASS replaying never lowers stars or grants duplicates
+PASS upgrade bronze to gold earns only difference
+PASS combat gold requires both kills and rank
+PASS time trial objective respects exact time and safety thresholds
+PASS jungle gold requires ranking and <=2 contacts, no rescue
+PASS neon and final gold thresholds
+PASS complete all six gold: 18 stars, all cosmetics and no next event
+PASS reward thresholds and actual paint colors
+PASS locked imported paint falls back without modifying cash, old choices
+PASS legacy exact four-key backup, new progress and reward paint round trip
+PASS actual dispatcher awards career once, before original persistence
+PASS actual dispatcher does not grant unfinished or QA sessions
+PASS actual ordinary race does not count, online finishes without local write
+PASS release integration and offline cache
+28/28 career checks passed

@@ -1,0 +1,21 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const s=fs.readFileSync('src/game.js','utf8');
+const source=s.slice(s.indexOf('function syncOnlineEscape('),s.indexOf('function onlineFrame('));
+let count=0;function check(n,f){f();count++;console.log('PASS '+n);}
+const hud={hidden:true,textContent:'',dataset:{},classList:{toggle(k,v){hud.incoming=v;}}},pursuit={textContent:'',dataset:{}};
+let recover=0,clear=0,poseCalls=0,animated=0;const notices=[];
+const player={d:200,x:2,v:60};const race={id:'r',self:'a',escapeMode:true,escapeCaught:false,escapeRescues:0,done:false};
+const room={escape:{rexD:170,rexX:1,deadline:300000,helper:''},players:[{id:'a',name:'A',state:{d:200,x:2},escape:{caughtUntil:0,rescues:0}},{id:'b',name:'B',state:{d:210,x:1},escape:{caughtUntil:0,rescues:0}}]};
+const rex={root:{visible:false,position:{copy(v){rex.position=v;}},rotation:{y:0}}};
+const ctx=vm.createContext({onlineRace:race,room,player,rex,running:true,finished:false,jumpY:2,jumpV:1,boostActive:true,recoverRider(){recover++;},clearControls(){clear++;},pose(){poseCalls++;},say:m=>notices.push(m),beep(){},pos:(...args)=>args,slope:()=>0,animateDino(){animated++;},$:id=>id==='pursuit'?pursuit:hud});vm.runInContext(source,ctx);const step=t=>vm.runInContext(`syncOnlineEscape(room,${t},.1)`,ctx);
+check('server rex snapshot positions shared model',()=>{step(1000);assert.deepEqual(rex.position,[170,1]);assert(rex.root.visible&&animated===1);assert(pursuit.textContent.includes('30'));});
+check('captured victim freezes accepted position and velocity',()=>{room.players[0].escape.caughtUntil=16000;player.d=215;step(1100);assert(race.escapeCaught&&!race.done);assert.equal(player.d,200);assert.equal(player.v,0);assert.equal(ctx.jumpY,0);assert.equal(ctx.boostActive,false);assert.equal(recover,1);assert.equal(poseCalls,1);assert(hud.textContent.includes('等待救援'));});
+check('repeat capture snapshots do not repeat recovery or notices',()=>{step(1200);assert.equal(recover,1);assert.equal(clear,1);assert.equal(notices.length,1);});
+check('capture holds movement even if client attempts to drive',()=>{player.d=350;player.x=20;player.v=80;step(1300);assert.equal(player.d,200);assert.equal(player.x,2);assert.equal(player.v,0);});
+check('rescue clears local hold and resets controls once',()=>{room.players[0].escape.caughtUntil=0;step(1400);assert(!race.escapeCaught);assert.equal(clear,2);assert(notices.at(-1).includes('救援成功'));});
+check('victim distance and rescue status display for helper',()=>{room.players[1].escape.caughtUntil=16000;step(1500);assert(hud.textContent.includes('队友被困'));room.escape.helper='a';step(1600);assert(hud.textContent.includes('正在救援'));});
+check('helper rescue credit is shown only once',()=>{room.players[1].escape.caughtUntil=0;room.players[0].escape.rescues=1;step(1700);assert.equal(race.escapeRescues,1);const n=notices.length;step(1800);assert.equal(notices.length,n);});
+check('finished teammate stays informed but cannot rescue',()=>{race.done=true;room.players[1].escape.caughtUntil=16000;step(1900);assert(hud.textContent.includes('终点无法救援'));assert(!rex.root.visible);assert(pursuit.textContent.includes('已逃生'));});
+check('simulation and manual rescue disabled during captured state',()=>{assert(s.includes('!onlineRace?.done&&!onlineRace?.escapeCaught;let frozen'));assert(s.includes('!onlineRace?.done&&!onlineRace?.escapeCaught&&(player.down'));});
+check('cooperative result uses group victory and separate rescue count',()=>{assert(s.includes("'全员逃亡成功！':'绝境逃亡失败'"));assert(s.includes('mine?.escape?.rescues'));assert(s.includes('clearOnlineItems(onlineRace)'));});
+console.log(`${count}/${count} escape client checks passed (actual functions in VM, no WebGL)`);

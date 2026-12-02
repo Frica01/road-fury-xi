@@ -1,0 +1,12 @@
+PASS only nearby shared items rendered
+PASS repeat snapshot does not create extra meshes
+PASS other rider pickup removes mesh without granting local nitro
+PASS stale snapshot cannot respawn consumed item
+PASS local reward grants 25 and consumes item
+PASS duplicate event and snapshot do not regrant
+PASS old race event ignored
+PASS cap and disable boost on contact
+PASS snapshot can restore missed grant, capped at 100
+PASS finished race does not collect or retain meshes
+PASS pure mode ignores events
+11/11 client world checks passed

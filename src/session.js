@@ -1,3 +1,4 @@
+import {careerRewards} from './career.js';
 // Session policy is independent of the 3D renderer and shared by menus and tests.
 const defaults={rivals:true,traffic:true,combat:true,loot:true,chaos:true,finish:true,randomRifts:true,reward:true,ghost:true};
 export const modes=Object.freeze({item:Object.freeze({...defaults,name:'道具赛'}),classic:Object.freeze({...defaults,name:'经典赛'}),pure:Object.freeze({...defaults,name:'纯竞速',combat:false,loot:false,chaos:false,randomRifts:false}),time:Object.freeze({...defaults,name:'计时挑战',rivals:false,traffic:false,combat:false,loot:false,chaos:false,randomRifts:false,reward:false}),free:Object.freeze({...defaults,name:'自由驾驶',rivals:false,traffic:false,combat:false,loot:false,chaos:false,finish:false,randomRifts:false,reward:false,ghost:false})});
@@ -6,7 +7,7 @@ export const views=['chase','near','rider'];
 export const viewNames={chase:'标准跟随',near:'近距离',rider:'骑手视角'};
 export function nextView(id){return views[(views.indexOf(id)+1)%views.length];}
 export function cameraPreset(id,down=false,starting=false){if(starting||down||id==='chase')return {id:'chase',distance:7.4,lift:1.85,eye:0,fov:0};if(id==='near')return {id:'near',distance:4.6,lift:1.15,eye:0,fov:3};if(id==='rider')return {id:'rider',distance:0,lift:0,eye:2.12,fov:5};return cameraPreset('chase');}
-export const paintColors={original:0xe93a26,ice:0x36a7ed,onyx:0x222734,pearl:0xf0f2f5,gold:0xe2b54d,green:0x36b48a};
+export const paintColors={original:0xe93a26,ice:0x36a7ed,onyx:0x222734,pearl:0xf0f2f5,gold:0xe2b54d,green:0x36b48a,...Object.fromEntries(careerRewards.map(r=>[r.id,r.color]))};
 export const rimColors={silver:0xaab8c5,dark:0x343943,gold:0xd5ad63};
 export const flameColors={theme:null,blue:[0x245dff,0x29dfff,'#80d9ff'],violet:[0x8844ff,0xe39cff,'#ddaaff'],orange:[0xf08c11,0xffed85,'#ffcf60'],green:[0x19b850,0xaaff62,'#aaff75']};
 export function cosmeticOptions(raw={}){return {paint:Object.hasOwn(paintColors,raw?.paint)?raw.paint:'original',rim:Object.hasOwn(rimColors,raw?.rim)?raw.rim:'silver',flame:Object.hasOwn(flameColors,raw?.flame)?raw.flame:'theme'};}

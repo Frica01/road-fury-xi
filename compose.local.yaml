@@ -1,0 +1,26 @@
+# Standalone local test configuration. Do not combine with compose.override.yaml.
+services:
+  game:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    image: road-fury-local:13.6-rc1
+    container_name: road-fury-local
+    ports:
+      - "127.0.0.1:${ROAD_FURY_LOCAL_PORT:-18080}:8000"
+    volumes:
+      - local_saves:/app/data
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  local_saves:
+    name: road-fury-local-saves

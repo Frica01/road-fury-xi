@@ -1,0 +1,30 @@
+# V13.6-RC1 · POLISH 测试报告
+
+基线：用户上一版 V13.5-A 完整 ZIP。测试在本地 Linux、Node 22、Python/FastAPI、真实 localhost WebSocket、Chromium DOM 环境执行。实际日志位于 `tests/v136rc1_results/`，`.exit` 文件为对应命令退出码。旧结果目录仅为历史记录。新增专项无真实 GPU 或公网测量。
+
+| 项目 | 实际结果 |
+|---|---|
+| 完整 Node 回归 `node tests/run.cjs` | exit 0（含原三张美术、生涯、驾驶、物理等） |
+| 服务端上线专项 `python tests/launch_test.py` | 26/26；真实 HTTP/WS、备份、非法包、慢队列与小规模负载 |
+| 客户端稳定性 `node tests/online_resilience_test.cjs` | 13/13（VM/实际客户端源码和 socket/clock doubles） |
+| 弱网+逃亡界面 `python tests/online_resilience_ui_test.py` | 5/5 Chromium viewport；高 RTT 提示与 HUD、摇杆不重叠 |
+| 原 WS、AI、格斗、道具、逃亡 | 38/38、26/26、36/36、39/39、35/35 |
+| 联机赛道与可见性 | 10/10 |
+| 客户端格斗、道具、逃亡 | 10/10、11/11、10/10 |
+| 两圈三圈 | 两种均通过 |
+| 云存档 | 20/20，真实 SQLite 与 HTTP TestClient |
+| 角色、PWA | 43/43、14项，84本地+12引擎路径 |
+| 旧房间、逃亡、菜单 HUD、存档、生涯界面 | 各 5/5，真实 Chromium DOM + engine/WS doubles |
+
+新增脚本细节：备份 CLI 输出 SQLite 二进制、quick_check、保留 digest、拒绝覆盖、无效数据库路径拒绝启动；Origin 异常、超大整数、非法 JSON 和非文本帧；可靠事件保留、跳过慢连接周期快照；真实 smoke 两客户端临时房间；客户端高 RTT、状态发送背压、心跳超时保留房号、旧回调隔离。UI 测试用实际 HTML/CSS 和脚本、模拟引擎和 WS，不等于实战。
+
+真实本机短时压力样本：8 个 WebSocket 客户端、13 AI、21 总车手，道具模式，5.29 秒活跃状态上报，每个客户端收到 54 份比赛快照、最终 seq=50，未压缩 JSON 应用层出站合计约 4.495 Mbps；退出后房间回收。没有测 TLS/代理开销、WAN 丢包、CPU/内存上限、多房间、长时间容量，不得将此结果作为并发保证。默认仍12车手。
+
+版本 13.6-RC1、protocol 6、PWA v136rc1、镜像13.6-rc1，旧存档 schema/卷不变。上线 smoke 实测使用源代码开发服务 `--source --rooms`，未实际构建同域 Three.js 镜像，生产 smoke 必须不带 `--source`。
+
+## 尚未验收 / 发布阻塞
+
+- 本环境无 Docker CLI/Windows CMD，未实际构建镜像或运行 deploy.bat；未进行真实 WebGL 画面、游戏手感、双设备3D、移动端 FPS/长局内存、PWA实际断网测试。
+- 未部署腾讯云、未核对生产实际配置、证书和带宽。未做公网长时多房间负载、安全渗透或实际升级回滚演练。
+- 服务器仍是单进程内存房间、客户端位置上报，AI非权威刚体；断线取消比赛，房号保留但不是续赛。没有完整防作弊或延迟补偿。启动存档检测不保证运行中持续可写；定期备份和监控仍必要。
+- 先执行 `上线验收清单.md`，再决定公开上线；当前可交给 Codex 进行隔离部署与小范围内测，不是已生产验收版本。

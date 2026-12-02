@@ -1,0 +1,11 @@
+PASS actual client chooses nearby human not nearer AI
+PASS local retry throttle
+PASS windup uses server time and cooldown
+PASS remote attack animation and warning
+PASS old race event ignored
+PASS server hit applies cap, flash and interrupts attack
+PASS snapshot updates warning and scores
+PASS snapshot shows slow timer when no pending threat
+PASS pure mode sends no attacks
+PASS finished player sends no attacks
+10/10 client combat checks passed (actual functions in VM, no WebGL)

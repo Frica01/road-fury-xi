@@ -1,0 +1,19 @@
+PASS forest full 6km with all 12 locked road layouts, low
+PASS forest full 6km with all 12 locked road layouts, mid
+PASS forest full 6km with all 12 locked road layouts, high
+  triangles total over 6km and peak chunk {"low":{"total":76500,"max":348},"mid":{"total":234000,"max":864},"high":{"total":318600,"max":1344}}
+PASS detail tier budgets + deterministic replay
+PASS terrain samples anchor rigid plants without per-vertex terrain calls
+PASS online two/three lap repeat, continuity and branch clearance
+PASS road litter is ground conforming and always inside shoulder
+PASS jungle grading dawn
+PASS jungle grading day
+PASS jungle grading dusk
+PASS jungle grading night
+PASS jungle grading storm
+PASS jungle grading fog
+PASS realm lighting chooses actual theme and restores other styles
+PASS shared chunk lifecycle and no added obstacle
+PASS existing dinosaur animation + collider interface preserved
+PASS new texture assets in PWA and runtime
+17/17 V13.2-B checks passed (CPU geometry, numeric climate and integration; not GPU)
