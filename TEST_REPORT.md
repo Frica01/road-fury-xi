@@ -225,3 +225,14 @@
 基线 6d5d8f6 的 Game CI 46849286681：regression 与 container 均成功，PLAYABILITY III 的完整 CI 已确认通过。p42 的完整CI及真实浏览器/手机验收待确认。
 
 - p42 隔离 JS 执行实际提交的 racecraft_test.mjs（Node assert/文件读取适配）30/30；game.js 移除模块 import 后语法编译通过。相同60秒模拟路况（周期性安全窗口、末10秒冲刺意愿）下狂暴/技术/稳健/冲刺/机会的主动氮气累计分别19.4/14.6/9.8/18.3/17.0秒，启动次数21/11/11/7/11，体现决策差异；不代表真实比赛耗时或难度。完整CI与真机验证仍待核实。
+
+
+### PLAYABILITY V · 绝地逆袭（开发候选）
+- 单机有排名的3/6公里比赛加入真实赛况节奏：开局600米、中段、最后1公里、最后500米；阶段仅向前推进，后退/复位不重复触发。右侧HUD复用既有网格，显示简短阶段与最近前车/后车纵向距离，无额外遮屏、动画、音频节点或GPU资源。
+- 开局记录真实发车排名，每0.2秒取样实际距离排名与前后车间距，里程碑及冲线强制取样。末段净升至少2位时尝试保存一次“末段超越”精彩回放，沿用原回放容量及冲线优先逻辑；结算展示全程/末段净升降与冲线近距离情况（距离不是正式时间差）。不新增持久存档字段，不改变排名、金币、成就、玩家/AI物理、难度或联机协议6；不引入任何追赶加成。计时/自由驾驶、联机不启用。
+- 接力：src/racecraft.js raceSnapshot/racePhase/resetRacePulse/racePulseStep/racePulseText/racePulseSummary；src/game.js reset/returnToMenu/loop HUD与原finishSession调用之后的结算显示。PWA p43。新增阶段边界、取样/退回、真实排名、末段回放、结果冻结与落败不虚报逆袭的测试；实际3D、手机横屏布局和玩法张力仍待实机验收。
+
+基线 70c9136 的 CI 46850236800 状态：container=in_progress、regression=success。p43完整CI与实机验证待确认。
+
+- 上一轮 p42 主分支 Game CI 46850236800 的 regression/container 均已确认成功。
+- p43 隔离 JS 执行实际提交 racecraft_test.mjs（Node assert/文件读取适配）36/36；game.js 去除模块 import 后语法编译通过；实际主循环结算片段模拟 3/3（有排名单机触发一次末段回放与净升结算，计时保留原结果，联机不采样或生成单机回放）。以上不是完整 Node/浏览器/真实设备运行，p43 完整 CI 待确认。
