@@ -99,3 +99,5 @@
 - MOUNTS III：扩展 tests/vehicle_test.mjs（12款唯一ID、七个独立模型配置、尾部动画确定性/幅度/减动效与摔车复位）、tests/quality_test.mjs（四款JSON往返）、tests/release_browser_test.py（四款实际Three.js模型、有限几何、轮廓隐藏、翼/尾与摔车登乘、单款<18000三角面）。本次通过GitHub连接器编辑源码，当前容器无法解析GitHub域名，未执行本地Node/Chromium；新提交CI待核实。未实测真实手机/GPU或公网，未部署生产。
 
 - 基线 3f66872：Game CI 46822220609 的 container（含真实软件WebGL）成功，regression 因 immersion_test.mjs 旧座舱固定字符串断言失败；本版对齐实际创意座驾隐藏传统仪表的逻辑，不修改该行为。修复尚待新CI确认。
+
+- a69410c：Game CI 46823267425 两项失败，日志显示 smoke 与三项历史美术测试仍固定 p21；本轮同步这四处断言至 p22，未降低测试要求。等待新提交CI。
