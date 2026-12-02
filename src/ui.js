@@ -67,10 +67,10 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const settings=$('settings'),advanced=make('dialog','rc2-settings');advanced.id='advancedSettings';advanced.setAttribute('aria-labelledby','advancedTitle');
  const head=make('header','rc2-dialog-head'),title=make('h2','','高级设置'),close=make('button','','完成');title.id='advancedTitle';close.type='button';close.onclick=()=>advanced.close();head.append(title,close);advanced.append(head);
  const fields=make('div','rc2-fields');fields.id='advancedFields';advanced.append(fields);document.body.append(advanced);
- for(const id of ['quality','frameLimit','resolutionScale','renderPolicy','postAA','sharpenMode','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle','touchSize','touchOpacity','touchHand','touchSteer','touchVibration'])fields.append($(id).closest('label'));
+ for(const id of ['quality','frameLimit','resolutionScale','renderPolicy','postAA','sharpenMode','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle','touchSize','touchOpacity','touchHand','touchSteer','touchVibration','musicVolume','engineVolume','effectsVolume'])fields.append($(id).closest('label'));
  fields.append($('controlModeInfo'));const help=settings.querySelector('.control-hint');if(help)fields.append(help);
  // Keep the original inputs mounted, with one category visible at a time.
- const settingsGroups=[['graphics','图形与性能',['quality','frameLimit','resolutionScale','renderPolicy','postAA','sharpenMode','smoothMode']],['driving','驾驶与镜头',['climateMode','cameraMode','autoGas','ghostToggle','randomRifts']],['controls','操作与手柄',['controlMode','gamepadEnabled','touchSize','touchOpacity','touchHand','touchSteer','touchVibration']]];
+ const settingsGroups=[['graphics','图形与性能',['quality','frameLimit','resolutionScale','renderPolicy','postAA','sharpenMode','smoothMode']],['driving','驾驶与镜头',['climateMode','cameraMode','autoGas','ghostToggle','randomRifts']],['controls','操作与手柄',['controlMode','gamepadEnabled','touchSize','touchOpacity','touchHand','touchSteer','touchVibration']],['audio','声音与音乐',['musicVolume','engineVolume','effectsVolume']]];
  const settingsLayout=make('div','settings-layout'),settingsNav=make('nav','settings-nav'),settingsContent=make('div','settings-content'),settingsHeading=make('h3','settings-heading');
  settingsNav.setAttribute('aria-label','设置分类');advanced.append(settingsLayout);settingsLayout.append(settingsNav,settingsContent);settingsContent.append(settingsHeading,fields);
  let settingsCategory='graphics';
@@ -78,7 +78,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  for(const [id,name] of settingsGroups){const tab=make('button','settings-tab',name);tab.type='button';tab.dataset.settingsCategory=id;tab.onclick=()=>chooseSettings(id);settingsNav.append(tab);}
  new MutationObserver(()=>chooseSettings(settingsCategory)).observe(fields,{childList:true});chooseSettings('graphics');
  advanced.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
- const advancedOpen=make('button','rc2-open','⚙ 高级设置 · 画质 / 天气 / 操作 ›');advancedOpen.type='button';advancedOpen.id='advancedOpen';advancedOpen.onclick=()=>{if(!advanced.open)advanced.showModal();};settings.after(advancedOpen);
+ const advancedOpen=make('button','rc2-open','⚙ 高级设置 · 画质 / 操作 / 声音 ›');advancedOpen.type='button';advancedOpen.id='advancedOpen';advancedOpen.onclick=()=>{if(!advanced.open)advanced.showModal();};settings.after(advancedOpen);
  const garage=make('section','rc2-garage'),garageTitle=make('h3','','车辆与装备'),garageFields=make('div','rc2-fields');garageFields.id='garageFields';garage.append(garageTitle,garageFields,$('upgrade'));
  for(const id of ['weaponChoice','paintChoice','rimChoice','flameChoice'])garageFields.append($(id).closest('label'));
  $('wardrobe').querySelector('.wardrobe-header h2').textContent='骑手车库';$('wardrobe').append(garage);

@@ -22,6 +22,28 @@ with sync_playwright() as w:
         p.evaluate("Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});Object.defineProperty(document,'webkitFullscreenEnabled',{value:false,configurable:true})")
         p.add_script_tag(content=(root/'src/viewport.js').read_text())
         p.add_script_tag(content=ui)
+        if width==1440:
+            score=(root/'src/soundtrack.js').read_text()
+            score=re.sub(r'^export ', '', score, flags=re.M)
+            # Real Chromium OfflineAudioContext; no claim of speaker or human listening.
+            metrics=p.evaluate('async()=>{'+score+'''
+                const values=[];
+                for(const key of ['menu','road','heaven','victory','finish']){
+                    const b=await renderSoundtrack(key);
+                    const layers=[];
+                    for(let c=0;c<2;c++){
+                        const x=b.getChannelData(c);let peak=0,sum=0;
+                        for(const v of x){if(!Number.isFinite(v))throw Error('non-finite PCM');peak=Math.max(peak,Math.abs(v));sum+=v*v;}
+                        layers.push({peak,rms:Math.sqrt(sum/x.length)});
+                    }
+                    values.push({key,channels:b.numberOfChannels,rate:b.sampleRate,seconds:b.duration,layers});
+                }
+                return values;
+            }''')
+            for m in metrics:
+                assert m['channels']==2 and m['rate']==22050 and 2<m['seconds']<19,m
+                assert all(0.005<layer['rms']<0.5 and layer['peak']<1 for layer in m['layers']),m
+            print('PASS real offline Web Audio score rendering',metrics,flush=True)
         assert p.locator('.drive-action #quickStart').is_visible()==(width>=1000)
         assert p.locator('#start').is_visible()
         assert p.evaluate('roadViewport.rotated') == (width<height)
@@ -117,6 +139,10 @@ with sync_playwright() as w:
                 assert control('touchSteer').is_visible() and not control('quality').is_visible()
                 d.locator('[data-settings-category="driving"]').click()
                 assert control('cameraMode').is_visible()
+                d.locator('[data-settings-category="audio"]').click()
+                for key,default in [('musicVolume','40'),('engineVolume','85'),('effectsVolume','80')]:
+                    assert d.locator('#'+key).is_visible() and d.locator('#'+key).input_value()==default
+                assert not control('cameraMode').is_visible()
                 d.locator('[data-settings-category="graphics"]').click()
             p.evaluate("id=>document.getElementById(id).close()",id)
         p.evaluate("document.querySelector('#raceType').value='free';document.querySelector('#raceType').dispatchEvent(new Event('change'))")

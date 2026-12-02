@@ -601,3 +601,6 @@ body.mobile #dangerDetail,body.mobile #dangerAction{font-size:10px}body.mobile #
 body.playing:has(#dangerHUD[data-level]:not([style*="display: none"])) #msg:not(.finish-moment){top:calc(max(8px,var(--safe-t,0px)) + 90px)}
 body.mobile.playing:has(#dangerHUD[data-level]:not([style*="display: none"])) #msg:not(.finish-moment){top:calc(max(8px,var(--safe-t,0px)) + 105px)}
 @media(prefers-reduced-motion:reduce){#dangerHUD{transform:translateX(-50%)}}
+
+/* Soundtrack controls; keep urgent warning specificity above mobile default. */
+body.mobile #dangerHUD[data-level=urgent],body.mobile.playing #dangerHUD[data-level=urgent]{--danger-paper:#ff6354}#advancedFields input[type=range]{width:100%;min-width:90px;accent-color:#d4b26a;touch-action:pan-x}
