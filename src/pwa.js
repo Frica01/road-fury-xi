@@ -1,6 +1,6 @@
 // RC3: progressive enhancement; no forced navigation or reload.
 (()=>{
- const cacheVersion='v136rc1p50';
+ const cacheVersion='v136rc1p51';
  const ua=navigator.userAgent||'',iphone=/iPhone|iPod/i.test(ua),ios=iphone||/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1),wechat=/MicroMessenger/i.test(ua),standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
  const $=id=>document.getElementById(id),open=$('pwaOpen'),dialog=$('pwaDialog'),hint=$('pwaHint'),install=$('pwaInstall'),prepare=$('pwaPrepare'),status=$('pwaStatus'),onlineFull=$('onlineFull');
  let prompt=null,registration=null;
@@ -37,7 +37,7 @@
  install.onclick=async()=>{if(!prompt)return;const event=prompt;prompt=null;try{await event.prompt();await event.userChoice;}catch(_){}hintUpdate();};
  function report(message){status.textContent=message;}
  function ask(worker,type,timeout=90000){return new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('缓存检查超时'));},timeout);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data?.ok?resolve(e.data):reject(Error(e.data?.error||'缓存失败'));};try{worker.postMessage({type},[channel.port2]);}catch(e){clearTimeout(timer);channel.port1.close();reject(e);}});}
- async function refresh(){if(!registration?.active)return;try{const r=await ask(registration.active,'RF_STATUS',8000);if(r.version!==cacheVersion){report('新版缓存准备中，请结束比赛后关闭全部游戏页面，再重新打开。');return;}report(r.ready?(navigator.serviceWorker.controller?'离线资源已准备，可断网重新打开游戏。':'资源已准备，请联网刷新一次后再断网。'):'在线游玩不受影响；点击准备离线游戏缓存引擎。');prepare.disabled=false;}catch(e){report('缓存状态暂不可用，仍可在线游玩。');}}
+ async function refresh(){if(!registration?.active)return;try{const r=await ask(registration.active,'RF_STATUS',8000);if(r.version!==cacheVersion){report('新版缓存准备中，请结束比赛后关闭全部游戏页面，再重新打开。');return;}report(r.ready?(navigator.serviceWorker.controller?'离线资源已准备，可断网重新打开游戏。':'资源已准备，请联网刷新一次后再断网。'):'在线游玩按需加载；点击准备离线游戏缓存全部地图、素材和引擎。');prepare.disabled=false;}catch(e){report('缓存状态暂不可用，仍可在线游玩。');}}
  hintUpdate();
  if(!window.isSecureContext){report('当前是 HTTP 入口。从主屏幕打开游戏时，仍需联网。');return;}
  if(!('serviceWorker' in navigator)||new URLSearchParams(location.search).get('qa')==='1'){report('当前环境不支持离线缓存，仍可在线游玩。');return;}

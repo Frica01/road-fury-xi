@@ -22,6 +22,10 @@ with sync_playwright() as p:
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
     page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
+    assert not page.evaluate('roadQA.artAudit().preview'), 'garage must not allocate a second WebGL renderer on startup'
+    assert page.locator('#skinPreview canvas').count()==0
+    assert page.locator('#skinPicker img[loading=lazy][decoding=async]').count()==17
+    print('PASS startup defers optional garage WebGL and portrait decoding',flush=True)
     # Opt-in native API lab: software WebGL actual draw/readback; WebGPU availability varies.
     assert not page.evaluate("document.querySelector('#gpuLabDialog').open")
     page.evaluate("document.querySelector('#gpuLabOpen').click()")
@@ -193,6 +197,10 @@ with sync_playwright() as p:
     assert audit['shellVisible'] and audit['wheelVisible'] and audit['riderY']==0 and audit['spirit']['id'] is None,audit
     # Showroom clones animate without mutating live race head/tail transforms.
     page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
+    assert page.evaluate('roadQA.artAudit().preview') and page.locator('#skinPreview canvas').count()==1
+    page.evaluate("window.firstGarageCanvas=document.querySelector('#skinPreview canvas');document.querySelector('#wardrobeClose').click();document.querySelector('#wardrobeOpen').click()")
+    assert page.evaluate("window.firstGarageCanvas===document.querySelector('#skinPreview canvas')")
+    page.evaluate("document.querySelector('[data-view=vehicle]').click()")
     for mount in ('duck','dragon','owl','chair','fish','sword','shuttle'):
         page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
         before=page.evaluate('roadQA.garageAudit()')
