@@ -133,3 +133,10 @@
 - 单机有倒计时的比赛在准备画面分帧调用WebGLRenderer.compile，针对0/1/2个活动点光源的适用变体最多尝试3次（中低画质2次），一次准备绘制最多一项；临时切换光源后finally恢复，完成或异常回退后才由首帧机制启动原3秒倒计时。联机/无倒计时自由驾驶/QA手工步进不强制预热；不更改服务器开赛时间。compile为同步调用，可能延长准备阶段，不保证所有未来地图/材质/后处理变体都预热；失败记录fallback后正常进入比赛。
 - 天气目标按有限地图×阶段缓存（最多72个常规组合），RGB渐变原地更新；particlePosition支持可选输出缓冲/偏移，雨线与环境粒子直接写复用Float32Array，通用氮气复用Color与直接写入，太阳、前照灯和路障复用位置向量。没有跨地图几何缓存，不改变原分块销毁与资源所有权；减少临时分配但GC改善幅度未测。
 - F2/F3诊断新增engine.cpuMeanMs/workBudget/warmup/hint；仅在有有效GPU计时数据时提供CPU/GPU压力启发式提示，未知时如实显示。GPU视觉自适应保留原机制，提示不直接修改GPU策略；不宣称精确定位瓶颈。运行时13.6-RC1、PWA p33、protocol6及存档不变，未部署生产。
+
+
+### PERFORMANCE VII · 次世代实验
+- 主菜单管理区新增可选GPU实验室，独立逻辑横屏dialog，点击运行才动态导入src/gpu-lab.js。正式Three.js 0.160.1/WebGL、所有地图/角色/光影/存档及联机协议6不变。实验不替换正式渲染器，不升级Three.js，不添加CDN依赖；本地PWA可缓存该小模块，不会启动WebGPU设备。
+- 原生WebGPU与WebGL2分别在独立离屏RGBA8目标上执行同一合成实例网格（轻量640×360/1024实例/2048三角形，压力1280×720/4096实例/8192三角形），两条路径对应相同顶点与片元工作负载，无阴影、纹理、深度测试、MSAA或游戏逻辑。每后端3次预热、16次测量，先后顺序可交替，完成后读取一个内部像素确认真实绘制。WebGL2用fence异步轮询完成，WebGPU用queue.onSubmittedWorkDone；提交/完成的均值、P50/P95/P99/最大值为CPU壁钟和队列完成延迟，包含驱动/浏览器调度及同步机制差异，不是纯GPU时间、吞吐上限或实际游戏FPS；仅检测timestamp-query能力，尚未实现WebGPU timestamp采样。
+- 安全上下文、navigator.gpu、adapter/device请求、shader/pipeline失败、超时和取消均有独立状态；未支持WebGPU仍可获得WebGL2结果，绝不假造数据。最多一个实验运行，关闭、后台或收到联机开赛时取消后续采样，清理WebGL程序/纹理/帧缓冲/VAO/fence及独立上下文、WebGPU纹理/读回缓冲/device；延迟返回的device也销毁。只允许主菜单且不在联机房间时启动，实验期间暂停主场景渲染以降低竞争，用户主动导出JSON，不上传。
+- 此轮仅建立原生API对照实验，尚未迁移任何真实游戏场景、材质、ShaderMaterial、Bloom、阴影或GPU compute；不能据此宣称WebGPU能提升游戏FPS。运行时13.6-RC1、PWA p34；未部署生产。

@@ -97,3 +97,16 @@ test('point lighting slots prioritize close active sources and never exceed capa
 
 test('PERFORMANCE VI CPU budget trims only optional work, keeps distant queue progressing',()=>{const normal=cpuWorkBudget(2),busy=cpuWorkBudget(12),heavy=cpuWorkBudget(25);assert.deepEqual([normal.tier,busy.tier,heavy.tier],[0,1,2]);assert.deepEqual([normal.chunkMax,busy.chunkMax,heavy.chunkMax],[4,2,1]);assert(heavy.hudMs>normal.hudMs&&heavy.labelMs>normal.labelMs);assert(presentationDue(10,0,50,true));assert(!presentationDue(49,0,50));assert(presentationDue(50,0,50));assert(presentationDue(0,50,100));assert.equal(performanceHint(14,null,16.67),'cpu-pressure');assert.equal(performanceHint(4,15,16.67),'gpu-pressure');assert.equal(performanceHint(15,15,16.67),'mixed');assert.equal(performanceHint(4,null,16.67),'gpu-unknown');});
 test('warmup processes one variant per preparation frame and fails open',()=>{const w=createWarmupQueue(),seen=[];w.reset(2);assert(!w.step(n=>seen.push(n),()=>0));assert(!w.step(n=>seen.push(n),()=>0));assert(w.step(n=>seen.push(n),()=>0));assert.deepEqual(seen,[0,1,2]);assert.equal(w.report().status,'complete');w.reset(2);assert(w.step(()=>{throw Error('compile')},()=>0));assert.equal(w.report().status,'fallback');w.reset(2,false);assert(w.step(()=>assert.fail(),()=>0));assert.equal(w.report().status,'skipped');});
+
+const {labProfile,probeWebGPU}=await import('../src/gpu-lab.js');
+test('PERFORMANCE VII bounded profiles and secure fallback',()=>{const l=labProfile('light'),h=labProfile('heavy');assert.equal(l.grid**2,1024);assert.equal(h.grid**2,4096);assert.equal(l.samples,16);assert.deepEqual(labProfile('invalid'),l);assert.deepEqual(labProfile('toString'),l);l.grid=999;assert.equal(labProfile('light').grid,32);});
+const labCases=[
+ [{secure:false,gpu:null},'insecure-context'],
+ [{secure:true,gpu:null},'unsupported'],
+ [{secure:true,gpu:{requestAdapter:async()=>null}},'no-adapter'],
+ [{secure:true,gpu:{requestAdapter:async()=>{throw Error('denied')}}},'adapter-failed'],
+ [{secure:true,gpu:{requestAdapter:async()=>({features:new Set(['timestamp-query'])})}},'adapter-ready']
+];
+for(const [opts,status] of labCases){const result=await probeWebGPU(opts);test('GPU adapter probe '+status,()=>assert.equal(result.status,status));}
+const cancelLab=new AbortController();cancelLab.abort();const cancelled=await probeWebGPU({secure:true,gpu:{requestAdapter:()=>assert.fail('cancelled must not request')},signal:cancelLab.signal});test('GPU probe cancelled before request',()=>assert.equal(cancelled.status,'cancelled'));
+test('GPU lab lazy path leaves primary Three.js renderer intact',()=>{assert(src.includes("await import('./gpu-lab.js')"));assert(src.includes("if(!running&&($('gpuLabDialog').open||gpuLabController)){renderPacer.reset();suspendPerformanceCapture();last=now;return;}"));assert(src.includes('new THREE.WebGLRenderer'));});

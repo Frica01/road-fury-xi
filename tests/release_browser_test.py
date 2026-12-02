@@ -22,6 +22,17 @@ with sync_playwright() as p:
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
     page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
+    # Opt-in native API lab: software WebGL actual draw/readback; WebGPU availability varies.
+    assert not page.evaluate("document.querySelector('#gpuLabDialog').open")
+    page.evaluate("document.querySelector('#gpuLabOpen').click()")
+    page.locator('#gpuLabRun').click()
+    page.wait_for_function("!document.querySelector('#gpuLabRun').disabled",timeout=90000)
+    lab=page.locator('#gpuLabResult').inner_text()
+    assert 'WEBGL2' in lab and 'measured' in lab and '像素验证通过' in lab and 'WEBGPU' in lab,lab
+    assert page.locator('#gpuLabExport').is_enabled()
+    page.locator('#gpuLabClose').click()
+    assert page.evaluate('roadQA.diagnostic().capture.backend') in ('WebGL 1','WebGL 2')
+    print('PASS isolated native GPU lab WebGL draw/readback and WebGPU capability result',flush=True)
     # Real render loop telemetry, not a manually stepped synthetic FPS measurement.
     assert page.evaluate('roadQA.diagnostic().capture.gpu.status')=='not-started'
     page.evaluate("document.querySelector('#frameLimit').value='30';document.querySelector('#frameLimit').dispatchEvent(new Event('change'));document.querySelector('#debugToggle').click();document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.perfLive()")

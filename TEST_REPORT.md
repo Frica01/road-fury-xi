@@ -147,3 +147,7 @@
 
 - p32基线1c619a1：Game CI 46833970572 completed/success，Pages完成。
 - PERFORMANCE VI：源代码纯函数抽查已通过（CPU重负载预算、预热0/1/2顺序与失败回退、粒子复用输出一致、天气雨量收敛）；扩展performance_n_test.mjs、climate_test.mjs、startup_test.mjs、release_test.mjs（同步实际build预算fixture和准备帧断言），release_browser_test.py增加实际软件WebGL预热及诊断验收。p33缓存同步。通过GitHub连接器修改；未执行本地完整Node/Chromium，新CI待核实。真实1%Low/GC/CPU/GPU、长局手机发热、生产未验收。
+
+
+- p33基线cc9875d：Game CI 46834873432 regression及container均completed/success，Pages成功。
+- PERFORMANCE VII：源代码能力/配置抽查8项通过（合成adapter，不是硬件）；performance_n_test.mjs新增配置边界、HTTPS、无API、无adapter、失败、能力、取消与惰性加载隔离；release_browser_test.py新增独立WebGL2实际离屏绘制/像素读回、WebGPU能力结果及主渲染器保持验收。tests/run.cjs检查新模块语法；p34同步缓存。当前经GitHub连接器修改，未本地完整Node/Chromium；新CI待核实。WebGPU真实设备绘制和性能对照尚未验证，不能用软件WebGL或模拟adapter替代。未部署生产。

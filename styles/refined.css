@@ -536,3 +536,6 @@ body.landscape-ui #achievementList{grid-template-columns:repeat(3,minmax(0,1fr))
 body.landscape-ui #recordsDialog{font-size:13px}
 
 @media(orientation:landscape){body:not(.landscape-ui) dialog[open]:not(#racePause){box-sizing:border-box;width:min(860px,94vw)!important;max-width:none!important;max-height:min(650px,86dvh)!important;overflow:auto}}
+
+/* Isolated GPU experiment uses the same top-layer landscape rules as settings. */
+#gpuLabDialog{width:min(760px,94vw);padding:12px}#gpuLabDialog p{font-size:12px;line-height:1.45;margin:8px 0}#gpuLabResult{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#101d27;padding:8px;border-radius:7px;min-height:42px}#gpuLabDialog button{min-height:40px}#gpuLabDialog .rc2-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
