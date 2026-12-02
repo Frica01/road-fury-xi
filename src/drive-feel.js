@@ -31,3 +31,15 @@ export function finishReward(rank,kills,distance){return kills*75+Math.round(Mat
 export function strikeReach(dx,dd,alt,side,weapon,kicking=false){return (dx>=0?1:-1)===side&&Math.abs(dx)<(kicking?2.2:weapon===1?2.8:3.5)&&Math.abs(dd)<3.8&&Math.abs(alt)<1.2;}
 export function attackRecovery(weapon){return weapon===1?.16:.24;}
 export function windupStep(remaining,dt,cancel=false){if(!(remaining>0)||cancel)return {remaining:0,strike:false};const left=Math.max(0,remaining-Math.max(0,dt));return left<=1e-9?{remaining:0,strike:true}:{remaining:left,strike:false};}
+
+/* Bounded visual acceleration envelope, independent of vehicle physics. */
+export function speedFeedback(previous,dt,{active,boost,speed,reduced=false}){
+ if(!active)return {rush:0,pulse:0,boost:false,strength:0,fov:0};
+ const time=Math.max(0,Math.min(.25,dt)),on=!!boost;
+ const rush=Number(on)+(previous.rush-Number(on))*Math.exp(-time*(on?11:6));
+ const pulse=(on&&!previous.boost?1:previous.pulse)*Math.exp(-time*5.5);
+ const cruise=speedIntensity(speed);
+ return {rush,pulse,boost:on,
+   strength:reduced?0:Math.min(1,.32*cruise*(1-rush)+rush+.22*pulse),
+   fov:reduced?0:6.5*cruise*(1-rush)+14*rush+1.6*pulse};
+}

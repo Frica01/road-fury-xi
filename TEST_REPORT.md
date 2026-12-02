@@ -42,3 +42,6 @@
 ## RC2 工程化增量
 - 已核实 GitHub Actions run 46804724675，提交 3de0621 的 regression/container 均成功，包括 Chromium playability、Node 回归与 Docker smoke。
 - 新部署/回滚脚本及隔离 CI 演练已加入；本次尚未执行新脚本，不能沿用上次 CI 结果。生产服务器的实际 Compose 配置、备份恢复和公网验收仍待核实。
+
+- 已核实 81571ac 的 Actions run 46805724871 regression/container 均成功，含部署及回滚隔离演练；未验证生产环境。
+- SPEED 第一轮：增加 6 个纯函数测试（点火、帧率一致性、释放、reduced-motion、暂停、巡航）；本次未执行 Node/Chromium 或真实 3D，待新提交 CI。PWA 缓存更新 p3。
