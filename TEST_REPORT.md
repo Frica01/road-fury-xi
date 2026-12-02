@@ -258,3 +258,5 @@
 基线 61f1a54 的 Game CI 46851962598：regression 与 container 全部通过。p45 新增服务器连续回合、代驾排除、重连身份、同分并列、模式隔离、房主权限、取消/逃亡以及客户端兼容测试。真实公网多设备比赛仍未验收。
 
 - p45 开发容器 DNS 无法直接 clone GitHub；从提交 f84946a 复制实际 server/online_series.py 并校验 Git blob 0090cfd9f43b3bf4b74b9310747255fedaa1eddc 一致，在本机 Python 执行隔离模块9/9（完赛/DNF/机器人、重复结算、并列/代驾、离房/同名、模式/称号、阶段隔离、单人不计、历史容量、保留席位状态）；实际 online.js 在 JS 隔离环境的 DOM/Socket doubles 验证7/7（榜单显示、积分行、房主重置、非房主/榜单刷新、本局称号、代驾、旧协议兼容）。JS语法编译通过（game.js移除模块import）。新增 Room/handle 集成用例已接入现有 CI，尚未执行完整回归或公网多设备实战。
+
+- p45 首次 CI 46852684684：Node 测试阶段已通过，源码与容器 smoke 因 index.html 遗留 p44 缓存引用失败；本次同步全部 HTML 缓存引用至 p45，保持 smoke 断言不变。修复后完整 CI 待确认。
