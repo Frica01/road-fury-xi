@@ -1,11 +1,47 @@
 // Pure race tactics, countdown, bounded local ghost data and engine sound model.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+import {nitroStep,MIN_BOOST_NITRO} from './online-race.js';
+// Equal access to power, different decisions. No position-dependent speed bonuses.
 export const tactics=Object.freeze([
- {name:'激进型',look:1.15,margin:1.0,pass:1.3,corner:.8,boost:1.2},
- {name:'技术型',look:1.8,margin:1.3,pass:1.0,corner:1,boost:1.0},
- {name:'稳健型',look:2.1,margin:1.55,pass:.7,corner:1.15,boost:.8},
- {name:'格斗型',look:1.35,margin:1.1,pass:.9,corner:.9,boost:.95}
+ {id:'aggressive',name:'狂暴型',look:1.2,margin:1.02,pass:1.3,corner:.85,attack:.96,commit:.72,start:38,reserve:10,burst:1.25,rest:1.6},
+ {id:'technical',name:'技术型',look:1.85,margin:1.3,pass:1.12,corner:1,attack:.58,commit:1,start:58,reserve:20,burst:1.4,rest:2.6},
+ {id:'steady',name:'稳健型',look:2.15,margin:1.6,pass:.72,corner:1.18,attack:.32,commit:1.65,start:82,reserve:32,burst:.9,rest:4.2},
+ {id:'sprint',name:'冲刺型',look:1.55,margin:1.22,pass:.98,corner:1.05,attack:.42,commit:1.15,start:72,reserve:15,burst:2.6,rest:3.4},
+ {id:'opportunity',name:'机会型',look:1.68,margin:1.18,pass:1.2,corner:.96,attack:.74,commit:.85,start:49,reserve:15,burst:1.65,rest:2.2}
 ].map(Object.freeze));
+export function rivalIntent(r,player,style,combat,index){
+ const side=index%2?1:-1,gap=player.d-r.d;
+ const own=clamp(r.x,-5.2,5.2);
+ if(combat&&Math.abs(gap)<13&&(style.id==='aggressive'||style.id==='opportunity'&&Math.abs(gap)<6))
+  return clamp(player.x+side*2.35,-5.2,5.2);
+ if(style.id==='steady')return clamp(own,-4.8,4.8);
+ if(style.id==='technical')return side*2.6;
+ if(style.id==='sprint')return side*1.7;
+ if(style.id==='opportunity')return own;
+ return side*3.9;
+}
+export function resetRivalBoost(r,index=0){
+ r.aiNitro=100;r.aiBurst=0;r.aiRest=index%5*.18;r.aiBoost=false;
+}
+// The same -16/+8 per second as the player. Commit a finite burst, release on risk.
+export function rivalBoostStep(r,dt,style,eligible,final,passing,itemBoost=false){
+ const elapsed=clamp(Number.isFinite(dt)?dt:0,0,.25);
+ r.aiRest=Math.max(0,r.aiRest-elapsed);
+ if(r.down){r.aiBurst=0;r.aiBoost=false;return false;}
+ if(!eligible||itemBoost||r.aiNitro<=MIN_BOOST_NITRO||r.aiBurst<=0){
+  if(r.aiBurst>0||r.aiBoost)r.aiRest=Math.max(r.aiRest,style.rest);
+  r.aiBurst=0;r.aiBoost=false;
+ }
+ const wanted=final||style.id==='aggressive'||style.id==='technical'&&passing||style.id==='opportunity'&&passing||style.id==='sprint'&&r.aiNitro>=96||style.id==='steady'&&r.aiNitro>=98;
+ const threshold=final?Math.max(MIN_BOOST_NITRO+1,style.reserve):style.start;
+ if(!r.aiBurst&&eligible&&!itemBoost&&!r.aiRest&&wanted&&r.aiNitro>=threshold){
+  r.aiBurst=style.burst;r.aiBoost=true;
+ }
+ const used=r.aiBurst>0&&eligible&&!itemBoost&&r.aiNitro>MIN_BOOST_NITRO;
+ r.aiNitro=nitroStep(r.aiNitro,elapsed,used,itemBoost);
+ if(used){r.aiBurst=Math.max(0,r.aiBurst-elapsed);if(!r.aiBurst||r.aiNitro<=MIN_BOOST_NITRO){r.aiBurst=0;r.aiRest=style.rest;}}
+ r.aiBoost=used;return used;
+}
 // Read-only obstacle snapshots. Mandatory bridge/branch routing remains authoritative.
 export function planRival(r,objects,desired,target,style=tactics[1],bounds={min:-5.5,max:5.5},locked=false){
  const min=bounds.min,max=bounds.max, lane=clamp(desired,min,max);
@@ -13,22 +49,22 @@ export function planRival(r,objects,desired,target,style=tactics[1],bounds={min:
  const candidates=locked?[lane]:[lane,clamp(r.x,min,max),-5.2,-2.6,0,2.6,5.2].map(x=>clamp(x,min,max));
  let best=null;
  for(const x of [...new Set(candidates)]){
-  let cost=Math.abs(x-lane)*.10+Math.abs(x-r.x)*.065,cap=target,blocked=false;
+  let cost=Math.abs(x-lane)*.10+Math.abs(x-r.x)*.065*(style.commit||1),cap=target,blocked=false,clearance=Infinity;
   for(const o of objects){if(o===r||!Number.isFinite(o.d)||!Number.isFinite(o.x))continue;
    const gap=o.d-r.d,closing=Math.max(0,r.v-(o.v||0)),width=(o.half||.9)+style.margin;
    if(gap< -Math.min(28,6+Math.max(0,(o.v||0)-r.v)*.8)||gap>look||Math.abs((o.airY||0)-(r.airY||0))>2.0)continue;
    const t=clamp(gap/Math.max(1,r.v),0,style.look),ox=o.x+(o.vx||0)*t;
    if(Math.abs(x-ox)>=width)continue;
    if(gap<0){if(Math.abs(x-r.x)>.6)cost+=5*(1-clamp(-gap/28,0,1));continue;}
-   const safe=8+closing*.7;cost+=(gap<safe?7:2)*(1-clamp(gap/look,0,1))*(o.half>=1.4?1.6:1);
+   clearance=Math.min(clearance,gap);const safe=8+closing*.7;cost+=(gap<safe?7:2)*(1-clamp(gap/look,0,1))*(o.half>=1.4?1.6:1);
    if(gap<safe+closing*.8){cap=Math.min(cap,Math.max(3,(o.v||0)+Math.max(0,gap-5)*.75));blocked=true;}
   }
-  if(!best||cost<best.cost)best={x,cap,blocked,cost};
+  if(!best||cost<best.cost)best={x,cap,blocked,cost,clearance};
  }
- return best||{x:lane,cap:target,blocked:false,cost:0};
+ return best||{x:lane,cap:target,blocked:false,cost:0,clearance:Infinity};
 }
-// Bounded catch-up in combat races; no player-dependent rubber band in pure racing.
-export function rivalTarget(base,gap,difficulty,style,combat,final,boost,slow){const catchup=combat&&gap>18&&gap<140?Math.min(6,Math.max(0,gap-18)*.10,Math.max(0,140-gap)*.15)*(0.65+.15*clamp(difficulty,0,2)):0;const sprint=final?3*style.boost:0;return Math.max(3,base+catchup+sprint+(boost?15:0)-(slow?20:0));}
+// Keep the historic signature for callers; gap, combat and final no longer grant speed.
+export function rivalTarget(base,gap,difficulty,style,combat,final,boost,slow){return Math.max(3,Math.min(91,Math.min(84,base)+(boost?15:0))-(slow?20:0));}
 export function cornerTarget(target,curve,grade,wet,style=tactics[1]){
  const grip=(wet?4.0:6.2)/style.corner;
  const cap=Math.sqrt(grip/Math.max(.00001,Math.abs(curve)));
