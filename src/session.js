@@ -1,7 +1,7 @@
 import {careerRewards} from './career.js';
 // Session policy is independent of the 3D renderer and shared by menus and tests.
 const defaults={rivals:true,traffic:true,combat:true,loot:true,chaos:true,finish:true,randomRifts:true,reward:true,ghost:true};
-export const modes=Object.freeze({item:Object.freeze({...defaults,name:'道具赛'}),classic:Object.freeze({...defaults,name:'经典赛'}),pure:Object.freeze({...defaults,name:'纯竞速',combat:false,loot:false,chaos:false,randomRifts:false}),time:Object.freeze({...defaults,name:'计时挑战',rivals:false,traffic:false,combat:false,loot:false,chaos:false,randomRifts:false,reward:false}),free:Object.freeze({...defaults,name:'自由驾驶',rivals:false,traffic:false,combat:false,loot:false,chaos:false,finish:false,randomRifts:false,reward:false,ghost:false})});
+export const modes=Object.freeze({item:Object.freeze({...defaults,name:'道具赛'}),classic:Object.freeze({...defaults,name:'经典赛'}),pure:Object.freeze({...defaults,name:'纯竞速',combat:false,loot:false,chaos:false,randomRifts:false}),time:Object.freeze({...defaults,name:'计时挑战',rivals:false,traffic:false,combat:false,loot:false,chaos:false,randomRifts:false,reward:false}),free:Object.freeze({...defaults,name:'自由驾驶',rivals:false,traffic:false,combat:false,loot:false,chaos:false,finish:false,randomRifts:false,reward:false,ghost:false}),survival:Object.freeze({...defaults,name:'死亡追逐',survival:true,chaos:false,randomRifts:false})});
 export const modeRules=id=>modes[id]||modes.item;
 export const views=['chase','near','rider'];
 export const viewNames={chase:'标准跟随',near:'近距离',rider:'骑手视角'};
@@ -82,4 +82,11 @@ export function completeGlory(progress,stats,day=gloryDay()){
  }
  const result=cleanGlory(g),after=glorySummary({...progress,glory:result},day);
  return {glory:result,fresh,titles:after.titles.filter(t=>t.earned&&!before.titles.find(a=>a.id===t.id).earned).map(t=>t.name)};
+}
+
+// Last place is evaluated against every actual opponent, never a rubber-band speed boost.
+export function survivalStep(previous,elapsed,dt,last){
+ const t=Math.max(0,Number.isFinite(elapsed)?elapsed:0),step=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0));
+ if(!last||t<=30)return 0;
+ return Math.min(15,Math.max(0,Number.isFinite(previous)?previous:0)+Math.min(step,t-30));
 }
