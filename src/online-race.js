@@ -30,3 +30,8 @@ export function obstacleLane(chunkStart, laps) {
   if (chunkStart < 0 || chunkStart >= laps * LAP_LENGTH) return undefined;
   return obstacles.get(lapDistance(chunkStart));
 }
+
+// Shared by solo and network races; server pickup grants remain unchanged.
+export function nitroStep(value,dt,boost,freeBoost=false){
+  return Math.max(0,Math.min(100,value+(freeBoost?0:boost?-16:8)*dt));
+}
