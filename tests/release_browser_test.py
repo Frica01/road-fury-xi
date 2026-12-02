@@ -234,7 +234,7 @@ with sync_playwright() as p:
     for m in maps:
         run(m,'free')
         if m in ('sakura','egypt','moon','giant','tropical','carnival'):
-            page.evaluate("()=>{document.querySelector('#climateMode').value='day';roadQA.scenario({d:650,x:0,v:35,clearTraffic:true});roadQA.step(8)}")
+            page.evaluate("()=>{document.querySelector('#climateMode').value='day';roadQA.scenario({d:580,x:0,v:35,clearTraffic:true});roadQA.step(8)}")
             view=capture_render(world_evidence/('world-'+m+'.png'))
             assert view['map']==m and view['terrain']==m,view
             print('PASS actual new-world rendered frame',m,view,flush=True)

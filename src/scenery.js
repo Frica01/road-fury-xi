@@ -167,14 +167,15 @@ export function cyberTrackData(d,position,quality='high',local=d){const s=batch(
 export function sceneryData(mode,d,quality='high'){
  const t=sceneryThemes[mode]||sceneryThemes.road,s=batch(),e=batch();
  if(d<0||d>6000)return {solid:s,light:e,landmark:false};
- const interval=quality==='low'?120:quality==='mid'?80:60;
+ const newWorld=['sakura','egypt','moon','giant','tropical','carnival'].includes(mode);
+ const interval=newWorld?(quality==='low'?80:quality==='mid'?60:40):(quality==='low'?120:quality==='mid'?80:60);
  const special=[720,2440,4340].includes(d);
  if(!special&&d%interval!==0)return {solid:s,light:e,landmark:false};
  // World-space alignment can bend by several metres over the length of a model.
- // Keep every new object at least 38m from the local road centre, well outside the 20.1m envelope.
+ // Keep decoration outside all locked road envelopes, including portal layouts; new-world silhouettes use the closer audited offset.
  if(special){const side=d===2440?-1:1;landmark(s,e,t,side*72,0,0,d+mode.length);}
  else if(['sakura','egypt','moon','giant','tropical','carnival'].includes(mode)){
-  const side=Math.floor(d/interval)%2?1:-1,x=side*56;
+  const side=Math.floor(d/interval)%2?1:-1,x=side*46;
   if(mode==='sakura'){for(let j=0;j<2;j++){s.lathe(x+side*j*8,0,-j*5,[[0,.5],[5,.34],[6,.2]],0x79564e,6);s.rock(x+side*j*8,4,-j*5,3.6,3.7,3.8,j?0xf5b7d1:0xe996be,d+j,8,3);}}
   else if(mode==='egypt'){s.lathe(x,0,0,[[0,9],[11,0]],t.stone,4);s.lathe(x+side*9,0,-9,[[0,1.3],[8,.8],[10,0]],t.trim,4);}
   else if(mode==='moon'){s.lathe(x,-1,0,[[0,8],[1.5,8],[1.9,6],[.3,4.8]],t.trim,12);s.rock(x+side*9,0,-10,5,4,7,t.stone,d,8,3);}
