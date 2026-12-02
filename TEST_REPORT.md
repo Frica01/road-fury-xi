@@ -290,3 +290,5 @@
 - 退出、重赛、暂停、完赛清理；不改车辆动力、碰撞、奖励、存档或协议6。修复p47快速关闭再打开暂停菜单时过期close事件可能改变当前暂停状态；增加实际Chromium漫画HUD布局回归与纯函数预警测试。真实驾驶识别、音量与手机GPU体验待验收。
 
 基线 p47 CI 46856381592：container成功，regression在 playability_ui_test.py 的 paused断言失败；本轮修复旧close事件抢占新菜单，未删除原断言。p48完整CI及真机待确认。
+
+- p48 实际源码 drive_feel_test.mjs 隔离 JS 严格断言适配 37/37；真实 updateDanger 函数 DOM doubles 7/7（440米断桥提前预警、紧急升级、保持安全侧、不可见卡车、暂停清理、联机路障、重置）；game.js 去除模块 import 后语法通过；原250米查询默认值及扩大查询通过；7处PWA版本一致。完整 Chromium DOM/Node/容器CI及真实手机仍待核实。
