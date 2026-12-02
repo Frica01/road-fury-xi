@@ -104,12 +104,12 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  function refreshGlory(){
   if(result.hidden){glory.hidden=true;panel.removeAttribute('data-glory');return;}
   const rankLabel=$('resultRankLabel').textContent,rank=Number.parseInt($('resultRank').textContent,10),time=$('resultTime').textContent.trim(),title=$('resultTitle').textContent;
-  const completed=/^(?:\d+(?:\.\d+)?\s*s|\d+:\d{2})$/.test(time),team=rankLabel==='团队逃生',teamWin=team&&title==='全员逃亡成功！';
+  const eliminated=$('resultRank').textContent.trim()==='淘汰',completed=!eliminated&&/^(?:\d+(?:\.\d+)?\s*s|\d+:\d{2})$/.test(time),team=rankLabel==='团队逃生',teamWin=team&&title==='全员逃亡成功！';
   const record=completed&&!team&&$('resultBest').textContent.includes('NEW RECORD');
   const ranked=rankLabel==='最终排名'&&completed&&Number.isFinite(rank)&&rank>0;
   let mood='finish',headline='挑战结束 · 下一局再战';
   if(team){mood=teamWin?'champion':'retry';headline=teamWin?'全队凯旋':'并肩再战';}
-  else if(!completed){mood='retry';headline='下一次，继续挑战';}
+  else if(!completed){mood='retry';headline=eliminated?'逃脱失败 · 再战追逐':'下一次，继续挑战';}
   else if(ranked&&rank===1){mood='champion';headline='冠军车手 · FIRST PLACE';}
   else if(record){mood='record';headline='突破自我 · NEW RECORD';}
   else if(ranked&&rank<=3){mood='podium';headline='登上领奖台 · TOP 3';}

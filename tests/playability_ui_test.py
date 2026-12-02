@@ -238,6 +238,17 @@ with sync_playwright() as w:
         rect=danger.bounding_box()
         assert rect['x']>=-2 and rect['y']>=-2 and rect['x']+rect['width']<=width+2 and rect['y']+rect['height']<=height+2,rect
         assert danger.evaluate("d=>getComputedStyle(d).backgroundColor==='rgb(255, 99, 84)'")
+        # Verify logical landscape position, including the physically rotated portrait viewport.
+        centers={}
+        for lane in ('left','center','right'):
+            danger.evaluate('(d,lane)=>d.dataset.lane=lane',lane)
+            rect=danger.bounding_box()
+            assert rect['x']>=-2 and rect['y']>=-2 and rect['x']+rect['width']<=width+2 and rect['y']+rect['height']<=height+2,(lane,rect,width,height)
+            logical=danger.evaluate('d=>{const r=d.getBoundingClientRect(),p=roadViewport.point(r.x+r.width/2,r.y+r.height/2);return {x:p.x,w:roadViewport.width,pointer:getComputedStyle(d).pointerEvents}}')
+            centers[lane]=logical['x']/logical['w']
+            assert logical['pointer']=='none',(lane,logical)
+        assert centers['left']<.35 and .42<centers['center']<.58 and centers['right']>.65,centers
+        print('PASS left/center/right comic warning actual Chromium layout',width,height,centers,flush=True)
         p.evaluate("document.querySelector('#dangerHUD').style.display='none'")
         # HUD quiet-state styling must not hide a danger or network warning.
         p.evaluate("""()=>{document.body.classList.add('playing');document.querySelector('#overlay').style.display='none';document.querySelector('#onlineNetHUD').hidden=false;document.querySelector('#onlineNetHUD').textContent='网络不稳';document.querySelector('#strikeWarning').hidden=false;document.querySelector('#strikeWarning').textContent='来袭';}""")
@@ -263,7 +274,13 @@ with sync_playwright() as w:
         assert '冠军' not in p.locator('#gloryHeadline').inner_text()
         p.evaluate("document.querySelector('#raceResult').hidden=true")
         p.wait_for_function("document.querySelector('#resultGlory').hidden")
-        p.evaluate("""()=>{document.querySelector('#resultRank').textContent='8 / 21';document.querySelector('#resultTime').textContent='1:28';document.querySelector('#resultBest').textContent='NEW RECORD · 新个人最佳 88.00s · 提升 2.30s';document.querySelector('#raceResult').hidden=false}""")
+        p.evaluate("""()=>{document.querySelector('#resultRankLabel').textContent='比赛结果';document.querySelector('#resultRank').textContent='淘汰';document.querySelector('#resultTitle').textContent='你被抓住啦！';document.querySelector('#resultTime').textContent='45.0 s';document.querySelector('#raceResult').hidden=false}""")
+        p.wait_for_function("document.querySelector('#resultPanel').dataset.glory==='retry'")
+        assert '逃脱失败' in p.locator('#gloryHeadline').inner_text() and '成功完赛' not in p.locator('#gloryHeadline').inner_text()
+        print('PASS survival elimination result never celebrates completion',width,height,flush=True)
+        p.evaluate("document.querySelector('#raceResult').hidden=true")
+        p.wait_for_function("document.querySelector('#resultGlory').hidden")
+        p.evaluate("""()=>{document.querySelector('#resultRankLabel').textContent='最终排名';document.querySelector('#resultTitle').textContent='成功完赛！';document.querySelector('#resultRank').textContent='8 / 21';document.querySelector('#resultTime').textContent='1:28';document.querySelector('#resultBest').textContent='NEW RECORD · 新个人最佳 88.00s · 提升 2.30s';document.querySelector('#raceResult').hidden=false}""")
         p.wait_for_function("document.querySelector('#resultPanel').dataset.glory==='record'")
         assert '2.30s' in p.locator('#gloryHighlights').inner_text()
         assert p.locator('#resultRetry').is_visible()
