@@ -280,3 +280,5 @@
 - 接力：src/game.js raceMenuConfirm/openRaceMenu；src/viewport.js firstMenuGesture；styles/refined.css。更新真实Chromium DOM布局、取消/ESC/确认、手机非overlay首次触摸和桌面保持原策略测试，PWA p47。协议6、物理、存档不变；不自动部署。
 
 基线 be97ea7 的 Game CI 46854766754 / 46854764852 已全部通过；p47 新增测试与真实iPhone/Android验收待确认。
+
+- p47 实际提交 JS 语法编译通过（game.js 去除 import）；实际 raceMenuConfirm/openRaceMenu 函数 DOM doubles 9/9（暂停、退出确认、取消、ESC、重开、完赛防迟到确认、联机不暂停、联机文案、退出）；viewport.js 可信交互策略 doubles 5/5（手机/桌面/独立PWA/不支持/拒绝，均核对无加载请求与不重复申请）；7处缓存版本一致。git ls-remote DNS 失败，完整真实 Chromium DOM 测试已更新并交由CI执行，未实测iOS/Android系统全屏。
