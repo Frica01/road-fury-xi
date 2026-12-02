@@ -29,8 +29,17 @@ with sync_playwright() as p:
     texture_urls=lambda: page.evaluate("performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.includes('/assets/textures/'))")
     optional=('coastal-asphalt','cyber-asphalt','jungle-soil')
     assert not any(key in url for key in optional for url in texture_urls()),texture_urls()
-    start=page.evaluate("({elapsedMs:performance.now(),resources:performance.getEntriesByType('resource').length,transferBytes:performance.getEntriesByType('resource').reduce((n,e)=>n+e.transferSize,0)})")
-    print('STARTUP p52 cold software Chromium',start,flush=True)
+    def startup_sample():
+        return page.evaluate("""()=>{const r=performance.getEntriesByType('resource'),n=performance.getEntriesByType('navigation')[0],m=performance.getEntriesByName('road-engine-ready')[0];return {readyMs:m.startTime,observedMs:performance.now(),resources:r.length,transferBytes:r.reduce((s,e)=>s+e.transferSize,0),navigationBytes:n.transferSize,cacheHits:r.filter(e=>e.transferSize===0&&e.decodedBodySize>0).length};}""")
+    print('STARTUP p53 cold software Chromium',startup_sample(),flush=True)
+    # Same browser context; navigate away instead of a forced reload. No Service Worker in QA.
+    for sample in range(3):
+        page.goto('about:blank')
+        page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
+        page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+        assert not any(key in url for key in optional for url in texture_urls()),texture_urls()
+        print(f'STARTUP p53 warm {sample+1} software Chromium',startup_sample(),flush=True)
+    page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
     page.evaluate("document.querySelector('[data-scene=cyber]').click()")
     page.wait_for_function("roadQA.artAudit().textureStatus.cyberAsphalt && roadQA.artAudit().textureStatus.cyberHeight")
     assert not any('jungle-soil' in url for url in texture_urls()),texture_urls()
@@ -258,4 +267,15 @@ with sync_playwright() as p:
     d=page.evaluate('roadQA.diagnostic()')
     assert d['chunkCount']==0 and d['contextLost']==0 and not errors and not bad and not d['errors'], (d,errors,bad)
     print('PASS 12 worlds, 5 modes represented; menu cleanup; no page/resource errors',flush=True)
+    # Repeated same-world real render/exit cycles, not a simulated device memory benchmark.
+    for cycle in range(6):
+        page.evaluate("""()=>{const t=document.querySelector('#raceType');t.value='free';syncModeDescription();roadQA.start('road');roadQA.scenario({d:240,x:0,v:25,clearTraffic:true});roadQA.perfLive();}""")
+        page.wait_for_function('roadQA.diagnostic().chunkCount>0 && roadQA.diagnostic().drawCalls>0',timeout=60000)
+        live=page.evaluate('roadQA.diagnostic()')
+        page.evaluate('roadQA.menu()')
+        page.wait_for_function('roadQA.diagnostic().chunkCount===0 && roadQA.diagnostic().performance.pendingChunks===0')
+        clean=page.evaluate('roadQA.diagnostic()')
+        assert clean['contextLost']==0 and not clean['errors'] and not errors and not bad,(clean,errors,bad)
+        print('MEMORY p53 cycle',cycle+1,{'liveGeometries':live['geometries'],'menuGeometries':clean['geometries'],'liveTextures':live['textures'],'menuTextures':clean['textures'],'chunks':clean['chunkCount'],'pending':clean['performance']['pendingChunks']},flush=True)
+    print('PASS six real rendering lifecycle cycles; zero leftover chunks and no context loss',flush=True)
     browser.close()

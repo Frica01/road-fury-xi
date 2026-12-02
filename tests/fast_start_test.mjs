@@ -16,3 +16,6 @@ assert(game.includes("prepareWorldSurfaces(mode==='rift'?'jungle':mode)"));asser
 const media=['coastal-asphalt','coastal-asphalt-height','cyber-asphalt','cyber-asphalt-height','jungle-soil','jungle-soil-height'];
 const bytes=media.reduce((n,k)=>n+fs.statSync('assets/textures/'+k+'.png').size,0);
 console.log('PASS map textures: 15 -> 9 initial requests, '+bytes+' raw asset bytes deferred; each texture loaded at most once');
+assert(game.includes('releaseMenuChunks();applyRealm();'));assert(game.includes('releaseMenuChunks();clearEvent();clearBoss();'));assert(game.includes('function setOutfit(id,temporary=false){clearOutfitPreview();'));assert(game.includes("if($('wardrobe').open)return;clearOutfitPreview();previewRenderer?.renderLists.dispose();"));
+const css=fs.readFileSync('styles/refined.css','utf8');assert.equal(css.split('body.landscape-ui #racePause[open]{width:min(720px,calc(var(--game-w)*.86))!important}').length,2);
+console.log('PASS shared chunk cleanup, safe garage close and duplicate CSS removal');
