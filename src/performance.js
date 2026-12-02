@@ -154,3 +154,36 @@ export function rivalDetailTier(previous,distance,quality='high',action=false){
  if(p===1)return d<near-4?0:d>far+6?2:1;
  return d<near-4?0:d<far-6?1:2;
 }
+
+
+// PERFORMANCE V: independent lighting budgets; all counts are presentation only.
+export function lightingBudget(quality='high',level=0,mobile=false){
+ const l=Math.max(0,Math.min(3,Number.isFinite(level)?Math.floor(level):0));
+ const q=quality==='low'?0:quality==='mid'?1:2;
+ const factor=[1,.8,.65,.5][l];
+ return {bloomScale:mobile?.65:.75,pointSlots:q===2?2:1,
+  shadowWidth:q===2?[45,40,36,32][l]:[35,32,30,28][l],
+  shadowHeight:q===2?[55,50,46,42][l]:[45,42,38,36][l],
+  shadowInterval:[33,50,83,100][l],shadowTravel:q===2?3:4,
+  boostCount:Math.max(12,Math.round([24,42,60][q]*factor)),
+  portalCount:Math.max(36,Math.round([96,168,240][q]*factor)),
+  rainFactor:factor};
+}
+export function scaledBloomSize(width,height,scale){
+ const size=v=>Number.isFinite(v)&&v>0?v:1;
+ const s=Math.min(1,Math.max(.25,Number.isFinite(scale)?scale:1));
+ return [Math.max(32,Math.floor(size(width)*s)),Math.max(32,Math.floor(size(height)*s))];
+}
+export function shadowRefresh(now,last,travel,profile,forced=false){
+ if(forced||!Number.isFinite(last)||now<last)return true;
+ return now-last>=profile.shadowInterval||(now-last>=16&&travel>=profile.shadowTravel);
+}
+// Order is deliberate: near rider boost, nearby gate, nearby police.
+// Slots are reused; unused slots must not participate in lighting.
+export function pointLightSelection({boost=false,gateDistance=Infinity,sirenDistance=Infinity,gate=false,siren=false}={},slots=2){
+ const a=[];
+ if(boost)a.push('boost');
+ if(gate&&Number.isFinite(gateDistance)&&gateDistance<48)a.push('gate');
+ if(siren&&Number.isFinite(sirenDistance)&&sirenDistance<25)a.push('siren');
+ return a.slice(0,Math.max(0,Math.min(2,slots)));
+}

@@ -45,6 +45,18 @@ with sync_playwright() as p:
     page.evaluate("""()=>{for(const id of ['resolutionScale','postAA','sharpenMode','renderPolicy']){const e=document.getElementById(id);e.value=id==='renderPolicy'?'clarity':'auto';e.dispatchEvent(new Event('change'));}roadQA.step(1);}""")
     assert not page.evaluate('roadQA.diagnostic().capture.clarity.post')
     print('PASS actual clarity pass and resolution controls',flush=True)
+    # High quality bloom uses a smaller internal mip chain, not a smaller scene.
+    page.evaluate("""()=>{const e=document.querySelector('#quality');e.value='high';e.dispatchEvent(new Event('change'));roadQA.perfLive();}""")
+    page.wait_for_timeout(800)
+    lit=page.evaluate('roadQA.diagnostic().capture')
+    assert lit['drawingBuffer']==[640,360] and lit['lighting']['bloomActive'],lit
+    assert lit['lighting']['bloomInput']==[480,270] and lit['lighting']['bloomBright']==[240,135],lit
+    assert lit['lighting']['pointSlots']==2 and lit['lighting']['pointSlotsVisible']<=2 and lit['lighting']['shadowEnabled'] and lit['lighting']['shadowBounds']==[45,55],lit
+    assert not errors and not bad,(errors,bad)
+    page.evaluate("""()=>{const e=document.querySelector('#quality');e.value='low';e.dispatchEvent(new Event('change'));roadQA.step(1);}""")
+    lit=page.evaluate('roadQA.diagnostic().capture.lighting')
+    assert not lit['bloomActive'] and not lit['shadowEnabled'] and lit['pointSlots']==1 and lit['pointSlotsVisible']<=1 and lit['boostCount']==24 and lit['portalCount']==96,lit
+    print('PASS actual bloom target dimensions, light slot capacity and low quality path',flush=True)
     # Real Three.js instances and visual-only LOD; no hardware FPS claim.
     audit=page.evaluate('roadQA.diagnostic().rivalRendering')
     assert audit['actors']==20 and audit['instanceMeshes']==60 and audit['representedParts']==560 and audit['avoidedFineMeshSubmissions']==500 and audit['uniqueInstanceGeometries']==2 and audit['sharedPrimitiveGeometries']==4,audit

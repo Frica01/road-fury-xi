@@ -139,3 +139,7 @@
 - PERFORMANCE IV：扩展performance_n_test.mjs（距离滞回、动作强制细节、非索引合批与实例排除、实际渲染门控顺序），release_browser_test.py（真实Three.js的20对手、60实例网格、560原零件、2个实例几何与4种共享基础几何、LOD可见性与骑手/根节点不受影响），保留原12图/17骑手/12座驾/碰撞回归。p31同步缓存断言。通过GitHub连接器修改，未在本地执行完整Node/Chromium；新CI待核实。没有真实GPU对比、手机性能与生产验收。
 
 - 新增对手同屏的真实rAF绘制及Shader错误检查；软件WebGL仍仅功能检查。
+
+
+- p31基线19407b4：Game CI 46832904897 completed/success（regression与container均通过），Pages完成。
+- PERFORMANCE V：扩展performance_n_test.mjs（Bloom独立尺寸、光影预算边界、阴影时间/位移触发、点光优先级及容量）；release_browser_test.py（真实Three.js高画质Bloom首层实际尺寸与主画面尺寸、阴影范围、低画质直接渲染/光源容量）。同步p32缓存与历史断言。通过GitHub连接器编辑，未本地执行完整Node/Chromium；新CI待确认，未测真实GPU帧率、实际泛光与阴影观感、手机热量或生产环境。

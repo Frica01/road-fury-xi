@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep,clarityBudget,renderProfile,rivalDetailTier} from '../src/performance.js';
+import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep,clarityBudget,renderProfile,rivalDetailTier,lightingBudget,scaledBloomSize,shadowRefresh,pointLightSelection} from '../src/performance.js';
 const src=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 let n=0;function test(name,fn){fn();n++;console.log('PASS '+name);}
 function simulate(fps){let elapsed=0,d=0,steps=0,dropped=0;for(let i=0;i<fps*10;i++){const p=frameStepPlan(1/fps);elapsed+=p.total;dropped+=p.dropped;for(let j=0;j<p.count;j++){d+=75*p.dt;steps++;assert(p.dt<=.025+1e-10);}}return {elapsed,d,steps,dropped};}
@@ -80,4 +80,16 @@ test('static batch can merge matching nonindexed scenery but excludes instances 
  const f=batchFixture();f.a.geometry.index=null;f.b.geometry.index=null;f.c.isInstancedMesh=true;
  f.ctx.batchStatic(f.parent,o=>o.userData.groundStrip===true);
  assert.equal(f.perfStats.batchedMeshes,1);assert(f.parent.children.includes(f.c)&&f.parent.children.includes(f.e));
+});
+
+
+test('PERFORMANCE V bloom independent dimensions and bounded lighting budgets',()=>{
+ assert.deepEqual(scaledBloomSize(1920,1080,.75),[1440,810]);assert.deepEqual(scaledBloomSize(1920,1080,.65),[1248,702]);
+ for(const q of ['low','mid','high'])for(const mobile of [true,false]){const base=lightingBudget(q,0,mobile);for(let l=0;l<=3;l++){const b=lightingBudget(q,l,mobile);assert(b.boostCount<=base.boostCount&&b.portalCount<=base.portalCount&&b.rainFactor<=1);assert(b.shadowWidth<=base.shadowWidth&&b.shadowHeight<=base.shadowHeight&&b.shadowInterval>=base.shadowInterval);assert.equal(b.pointSlots,q==='high'?2:1);assert.equal(b.bloomScale,mobile?.65:.75);}}
+ const p=lightingBudget('high',3);assert(shadowRefresh(0,-Infinity,0,p));assert(!shadowRefresh(10,0,100,p));assert(shadowRefresh(20,0,4,p));assert(shadowRefresh(100,0,0,p));assert(shadowRefresh(1,0,0,p,true));
+});
+test('point lighting slots prioritize close active sources and never exceed capacity',()=>{
+ const all={boost:true,gate:true,gateDistance:20,siren:true,sirenDistance:10};
+ assert.deepEqual(pointLightSelection(all,2),['boost','gate']);assert.deepEqual(pointLightSelection(all,1),['boost']);
+ assert.deepEqual(pointLightSelection({...all,boost:false,gateDistance:60},2),['siren']);assert.deepEqual(pointLightSelection({gate:true,gateDistance:NaN}),[]);assert.deepEqual(pointLightSelection(all,0),[]);
 });
