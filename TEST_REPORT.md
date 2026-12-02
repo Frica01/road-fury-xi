@@ -52,3 +52,5 @@
 
 - 6d35da5：Game CI 46807542410 regression/container 全部成功，包括上一轮修复及横屏设置/GLORY DOM。
 - GLORY II 新增3项 CPU/集成检查与3视口纪录反馈检查，本次未本地运行 Node/Chromium；等待该提交 CI。无实机帧率或音效验证，未部署腾讯云。
+
+- c47c694：Game CI 46808123202 全部成功。WORLDS I 新增宽手机横屏、窄竖屏轮播布局、滚动选择同步、世界挑战状态测试；本次未本地执行 Chromium/Node，最新 CI 待确认。滚动测试为 Chromium 真实 DOM + 程序化滚动，不等于真实手机触屏验收。

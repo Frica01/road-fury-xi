@@ -1,3 +1,32 @@
+
+// WORLDS: optional per-race driving objectives, using existing measured stats.
+// No reward, saved progression, online ranking or physics changes.
+const worldProfiles={
+ road:{tag:'极速狂飙',hint:'海湾长桥与隧道；断桥提前走两侧。',goal:'最高时速 ≥ 300 km/h',check:s=>s.speed>=300},
+ india:{tag:'灵活穿行',hint:'河畔积水会减速；右侧岔路，留意交通。',goal:'接触 ≤ 1 次且无紧急复位',check:s=>s.contacts<=1&&s.rescues===0},
+ tibet:{tag:'山路驾驶',hint:'高原长坡与岩廊；坡顶腾空后稳住落点。',goal:'自然腾空 ≥ 2 次',check:s=>s.flights>=2},
+ desert:{tag:'沙丘起伏',hint:'路外沙地减速明显；保持主路速度。',goal:'最高时速 ≥ 280 km/h 且自然腾空 ≥ 1 次',check:s=>s.speed>=280&&s.flights>=1},
+ jungle:{tag:'雨林逃生',hint:'浅滩与峡谷；道具/经典赛留意霸王龙。',goal:'接触 ≤ 2 次且无紧急复位',check:s=>s.contacts<=2&&s.rescues===0},
+ heaven:{tag:'云海飞跃',hint:'浮空天桥有缺口；走侧道或提前飞跃。',goal:'自然腾空 ≥ 3 次',check:s=>s.flights>=3},
+ lava:{tag:'险境生存',hint:'熔岩跨桥、黑曜石峡谷；断桥提前避让。',goal:'无紧急复位且接触 ≤ 1 次',check:s=>s.rescues===0&&s.contacts<=1},
+ candy:{tag:'欢乐格斗',hint:'糖果街市与巧克力河桥；道具赛留意拾取。',goal:'最高时速 ≥ 260 km/h 且无紧急复位',check:s=>s.speed>=260&&s.rescues===0,combatGoal:'击倒 ≥ 2 名对手',combatCheck:s=>s.kills>=2},
+ rift:{tag:'时空穿越',hint:'1250 米裂隙切换景观；地形布局保持连续。',goal:'自然腾空 ≥ 1 次且最高时速 ≥ 280 km/h',check:s=>s.flights>=1&&s.speed>=280},
+ cyber:{tag:'科技高速',hint:'霓虹高架与硬质分支；高速时注意弯道。',goal:'最高时速 ≥ 300 km/h 且接触 ≤ 1 次',check:s=>s.speed>=300&&s.contacts<=1},
+ alien:{tag:'异星奇观',hint:'晶体峡谷与异星丘陵；后段断桥需避让。',goal:'自然腾空 ≥ 2 次且无紧急复位',check:s=>s.flights>=2&&s.rescues===0},
+ ocean:{tag:'深海巡航',hint:'珊瑚通道与深海栈桥；平顺驾驶保持节奏。',goal:'零接触且无紧急复位',check:s=>s.contacts===0&&s.rescues===0}
+};
+function worldObjective(id,mode,stats=null){
+ const p=worldProfiles[id];if(!p||!['item','classic','pure','time'].includes(mode))return null;
+ const combat=!!p.combatGoal&&['item','classic'].includes(mode);
+ const goal=combat?p.combatGoal:p.goal,check=combat?p.combatCheck:p.check;
+ return {goal,passed:stats?check(stats):null};
+}
+function worldChallengeResult(id,mode,stats){
+ const el=document.getElementById('resultWorld'),r=worldObjective(id,mode,stats);
+ el.hidden=!r;el.textContent=r?(r.passed?'世界挑战达成 · ':'世界挑战 · 下次再试 · ')+r.goal:'';
+ el.classList.toggle('world-challenge-complete',!!r?.passed);
+}
+function clearWorldChallenge(){const el=document.getElementById('resultWorld');el.hidden=true;el.textContent='';el.classList.remove('world-challenge-complete');}
 // Presentation helpers only. Game state and selection remain in game.js.
 function syncSceneCard(id){const card=document.querySelector('[data-scene="'+id+'"]');if(!card)return;const title=card.querySelector('.map-name').textContent;const image=document.getElementById('sceneArt');image.src=card.querySelector('img').getAttribute('src');image.alt=title+' 场景插画';document.getElementById('sceneName').textContent=title;document.getElementById('sceneCode').textContent=card.querySelector('.map-code').textContent;}
 function syncPortrait(f){const url='assets/portraits/'+f.id+'.svg';for(const id of ['selectedPortrait','wardrobePortrait']){const image=document.getElementById(id);image.src=url;image.alt=f.name;}document.getElementById('wardrobeName').textContent=f.name;}
@@ -21,10 +50,28 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const groups=[['real','现实世界',['road','india','tibet','desert']],['fantasy','奇幻世界',['jungle','heaven','lava','candy']],['future','异次元世界',['rift','cyber','alien','ocean']]];
  const cards=[...$('scenePicker').querySelectorAll('[data-scene]')],tabs=make('div','world-tabs');tabs.setAttribute('aria-label','世界分类');$('scenePicker').before(tabs);
  const last={};let category='';
- const picker=$('scenePicker'),hero=$('sceneHero'),nav=make('div','map-carousel-nav'),prev=make('button','map-arrow','‹'),next=make('button','map-arrow','›'),counter=make('span','map-counter');prev.type=next.type='button';prev.setAttribute('aria-label','上一张地图');next.setAttribute('aria-label','下一张地图');counter.setAttribute('aria-live','polite');nav.append(prev,counter,next);hero.append(nav);
- function stepMap(delta){const group=groups.find(g=>g[0]===category);if(!group)return;const maps=group[2],i=Math.max(0,maps.indexOf(last[category]));cards.find(c=>c.dataset.scene===maps[(i+delta+maps.length)%maps.length])?.click();}
- function updateCarousel(id){const group=groups.find(g=>g[2].includes(id));if(!group)return;counter.textContent=(group[2].indexOf(id)+1)+' / '+group[2].length;const card=cards.find(c=>c.dataset.scene===id);if(card&&picker.clientWidth)picker.scrollTo({left:picker.scrollLeft+card.getBoundingClientRect().left-picker.getBoundingClientRect().left-(picker.clientWidth-card.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
- prev.onclick=()=>stepMap(-1);next.onclick=()=>stepMap(1);nav.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();stepMap(e.key==='ArrowLeft'?-1:1);}});let swipe=null;hero.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;swipe={x:e.clientX,y:e.clientY,id:e.pointerId};hero.setPointerCapture(e.pointerId);});hero.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)stepMap(dx<0?1:-1);});hero.addEventListener('pointercancel',()=>swipe=null);
+ const picker=$('scenePicker'),hero=$('sceneHero'),nav=make('div','map-carousel-nav'),prev=make('button','map-arrow','‹'),next=make('button','map-arrow','›'),counter=make('span','map-counter'),dots=make('div','map-dots'),hint=make('span','map-swipe-hint','左右滑动切换地图');
+ prev.type=next.type='button';prev.setAttribute('aria-label','上一张地图');next.setAttribute('aria-label','下一张地图');counter.setAttribute('aria-live','polite');nav.append(prev,counter,next);hero.append(nav);picker.after(dots,hint);picker.setAttribute('aria-label','地图轮播');
+ let userScroll=false,settle=0,previousGroup='';
+ function activeGroup(){return groups.find(g=>g[0]===category);}
+ function selectMap(id){cards.find(c=>c.dataset.scene===id)?.click();}
+ function stepMap(delta){const group=activeGroup();if(!group)return;const maps=group[2],i=Math.max(0,maps.indexOf(last[category]));selectMap(maps[(i+delta+maps.length)%maps.length]);}
+ function brief(id){const p=worldProfiles[id],o=worldObjective(id,$('raceType').value);$('worldIdentity').textContent=p?p.tag+' · '+p.hint:'';$('worldGoal').textContent=o?'世界挑战：'+o.goal:'自由驾驶 · 无完赛挑战';}
+ function centerCard(card,smooth){if(!card||!picker.clientWidth)return;const r=card.getBoundingClientRect(),pr=picker.getBoundingClientRect();picker.scrollTo({left:picker.scrollLeft+r.left-pr.left-(picker.clientWidth-r.width)/2,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});}
+ function updateCarousel(id){const group=groups.find(g=>g[2].includes(id));if(!group)return;clearTimeout(settle);userScroll=false;const index=group[2].indexOf(id);counter.textContent=(index+1)+' / '+group[2].length;
+  for(let i=0;i<dots.children.length;i++){const d=dots.children[i];d.setAttribute('aria-pressed',String(i===index));d.setAttribute('aria-label','选择 '+cards.find(c=>c.dataset.scene===group[2][i]).querySelector('.map-name').textContent);}
+  const changed=previousGroup!==group[0];previousGroup=group[0];centerCard(cards.find(c=>c.dataset.scene===id),!changed);brief(id);
+ }
+ for(let i=0;i<4;i++){const dot=make('button','map-dot');dot.type='button';dot.onclick=()=>{const g=activeGroup();if(g)selectMap(g[2][i]);};dots.append(dot);}
+ prev.onclick=()=>stepMap(-1);next.onclick=()=>stepMap(1);
+ for(const el of [nav,dots,picker])el.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();stepMap(e.key==='ArrowLeft'?-1:1);}});
+ let swipe=null;hero.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;swipe={x:e.clientX,y:e.clientY,id:e.pointerId};hero.setPointerCapture(e.pointerId);});hero.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)stepMap(dx<0?1:-1);});hero.addEventListener('pointercancel',()=>swipe=null);
+ // Native touch scrolling + CSS snap. Commit the nearest card only after
+ // user scrolling settles; programmatic centering must not change selection.
+ for(const event of ['touchstart','pointerdown','wheel'])picker.addEventListener(event,()=>{userScroll=true;},{passive:true});
+ picker.addEventListener('scroll',()=>{if(!userScroll)return;clearTimeout(settle);settle=setTimeout(()=>{if(!userScroll)return;userScroll=false;const r=picker.getBoundingClientRect(),middle=r.left+r.width/2;let nearest=null,best=Infinity;for(const card of cards){if(card.hidden)continue;const c=card.getBoundingClientRect(),d=Math.abs(c.left+c.width/2-middle);if(d<best){best=d;nearest=card;}}if(nearest&&nearest.dataset.scene!==last[category])nearest.click();},180);},{passive:true});
+ window.addEventListener('gameviewportchange',()=>{const id=last[category];if(id){userScroll=false;clearTimeout(settle);centerCard(cards.find(c=>c.dataset.scene===id),false);}});
+ $('raceType').addEventListener('change',()=>brief(last[category]));
 
  function showGroup(id){category=id;const group=groups.find(g=>g[0]===id);if(!group)return;for(const card of cards)card.hidden=!group[2].includes(card.dataset.scene);for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===id));}
  for(const [id,name,maps] of groups){const tab=make('button','world-tab',name);tab.type='button';tab.dataset.category=id;tab.onclick=()=>{if(category===id)return;showGroup(id);const selected=cards.find(c=>c.dataset.scene===(last[id]||maps[0]));selected?.click();};tabs.append(tab);}

@@ -323,3 +323,31 @@ body.game-rotated #msg.finish-moment{font-size:clamp(20px,calc(var(--game-h)*.07
  #resultPanel[data-glory=champion] #resultGlory::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 25%,#ffe0a626 49%,transparent 73%);transform:translateX(-100%);animation:gloryGold .65s ease-out 1}
  @keyframes gloryGold{to{transform:translateX(100%)}}
 }
+
+/* WORLDS: real mobile carousel in portrait AND landscape, including wide phones. */
+#overlay .world-panel{min-width:0}
+#overlay #scenePicker{min-width:0}
+#overlay .map-dots{display:flex;justify-content:center;gap:4px;margin:4px 0 0}
+#overlay .map-dot{display:grid;place-items:center;width:32px;height:32px;min-width:0;padding:0;margin:0;background:transparent;border:0;touch-action:manipulation}
+#overlay .map-dot:before{content:"";width:7px;height:7px;border-radius:10px;background:#93a8b4;transition:width .15s,background .15s}
+#overlay .map-dot[aria-pressed=true]:before{width:22px;background:#ebbd77}
+#overlay .map-swipe-hint{display:none;color:#b5c8d0;text-align:center;font-size:11px;line-height:1.2;margin:0 0 4px}
+#overlay .map-carousel-nav button{padding:0;min-width:44px;width:44px;height:44px;margin:0;font-size:30px;background:#13232fdd;color:#fff;touch-action:manipulation}
+#overlay .map-carousel-nav{inset:7px 7px auto}
+#overlay .world-brief{display:grid;gap:3px;margin-top:7px;color:#c5d9e0;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+#overlay #worldIdentity{color:#e3e9e7}
+#overlay #worldGoal{color:#ebbd77}
+body.mobile #overlay .map-swipe-hint{display:block}
+body.mobile #overlay #scenePicker{display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:8px!important;width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;padding:2px 0 4px}
+body.mobile #overlay #scenePicker::-webkit-scrollbar{display:none}
+body.mobile #overlay #scenePicker::before,body.mobile #overlay #scenePicker::after{content:"";flex:0 0 calc(12% - 8px);pointer-events:none}
+body.mobile #overlay #scenePicker button{flex:0 0 76%;min-width:0;max-width:none;scroll-snap-align:center;scroll-snap-stop:always;touch-action:pan-x}
+body.mobile #overlay #scenePicker button img{aspect-ratio:3.25;pointer-events:none}
+body.mobile #overlay #scenePicker button[aria-pressed=true]{border-color:#ebbd77}
+body.mobile #overlay #scenePicker button:hover{transform:none}
+body.mobile #overlay #sceneHero{height:clamp(158px,43vw,220px);touch-action:pan-y}
+@media(orientation:landscape) and (max-height:520px){body.mobile #overlay #sceneHero{height:158px}}
+#resultWorld[hidden]{display:none!important}
+#resultWorld{grid-column:1/-1;color:#b6ccd5;font-size:11px;line-height:1.4;text-align:left;margin:0;padding:5px 8px;border-left:2px solid #8197a5;overflow-wrap:anywhere}
+#resultWorld.world-challenge-complete{color:#ffe0a6;border-left-color:#ebbd77}
+@media(prefers-reduced-motion:reduce){#overlay .map-dot:before{transition:none}}

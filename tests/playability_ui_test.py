@@ -29,6 +29,29 @@ with sync_playwright() as w:
         assert p.locator('.map-counter').inner_text()=='1 / 4'
         p.locator('.map-carousel-nav button').nth(0).click()
         assert p.locator('.map-counter').inner_text()=='4 / 4'
+        if width<1000:
+            picker=p.locator('#scenePicker')
+            assert picker.evaluate("d=>getComputedStyle(d).display==='flex'&&d.scrollWidth>d.clientWidth")
+            assert picker.locator('[data-scene="road"]').evaluate("d=>d.offsetWidth/d.parentElement.clientWidth>.65")
+            assert p.locator('.map-swipe-hint').is_visible()
+            p.locator('.map-dot').nth(0).click()
+            assert p.locator('.map-counter').inner_text()=='1 / 4'
+            p.wait_for_function("Math.abs(document.querySelector('#scenePicker').scrollLeft)<3")
+            # Exercise scroll-to-selection in real Chromium, including wide mobile.
+            p.evaluate("""()=>{const d=document.querySelector('#scenePicker'),c=d.querySelector('[data-scene="india"]');d.dispatchEvent(new Event('touchstart'));const a=c.getBoundingClientRect(),b=d.getBoundingClientRect();d.scrollTo({left:d.scrollLeft+a.left-b.left-(b.width-a.width)/2,behavior:'instant'});}""")
+            p.wait_for_function("document.querySelector('[data-scene=india]').getAttribute('aria-pressed')==='true'")
+            assert p.locator('.map-counter').inner_text()=='2 / 4'
+            assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="india"] .map-name').inner_text()
+            assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
+        assert p.evaluate("Object.keys(worldProfiles).length")==12
+        assert p.evaluate("worldObjective('candy','item',{kills:2}).passed")
+        assert p.evaluate("worldObjective('candy','pure',{speed:270,rescues:0}).passed")
+        assert p.evaluate("worldObjective('road','free')===null")
+        assert p.evaluate("!worldObjective('road','time',{speed:280}).passed")
+        p.evaluate("worldChallengeResult('road','time',{speed:305})")
+        assert '达成' in p.locator('#resultWorld').text_content()
+        p.evaluate("clearWorldChallenge()")
+        assert p.locator('#resultWorld').get_attribute('hidden') is not None
         p.add_script_tag(content='''const $=id=>document.getElementById(id);let running=true,finished=false,contextUnavailable=false,onlineRace=null,paused=false,clears=0,resets=0,exits=0;function clearControls(){clears++}function resetCountdownClock(){}function reset(){resets++}function returnToMenu(){exits++;running=false;closeRaceMenu()}'''+menu)
         p.evaluate('openRaceMenu()')
         assert p.locator('#racePause').is_visible() and p.evaluate('paused')
