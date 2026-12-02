@@ -23,7 +23,7 @@ export function vehicleRigAudit(rig){return {pitch:rig.state.pitch,roll:rig.stat
 // Independent original meshes: no old motorcycle body is embedded here.
 // Only paint is borrowed. The caller owns/disposes every created geometry and material.
 export function makeCreativeMount(id,paint){
- const root=new T.Group(),materials=[],wings=[],engines=[];
+ const root=new T.Group(),materials=[],wings=[],engines=[],tails=[];
  const mat=(color,metalness=0,emissive=0)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness:.46,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
  const metal=mat(0x455464,.55),dark=mat(0x202d37,.15),glow=mat(0x67e6df,.2,0x36b8d6),gold=mat(0xdab46a,.3),cream=mat(0xf1ddba),brown=mat(0x987047),white=mat(0xfff7df),black=mat(0x29252b);
  function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
@@ -69,6 +69,98 @@ export function makeCreativeMount(id,paint){
   }
   const beak=put(root,new T.ConeGeometry(.10,.18,5),gold,0,3.35,-.63);beak.rotation.x=-Math.PI/2;
   for(let i=0;i<3;i++)ell(root,brown,(i-1)*.12,3.08,.61,.12,.08,.28);
+ }else if(id==='duck'){
+  // Glossy rubber duck with a buoyant silhouette and twin rocket pods.
+  const yellow=mat(0xffd52d,.08),orange=mat(0xff832b,.05),light=mat(0xffee78);
+  ell(root,yellow,0,.76,.10,.57,.49,.91);
+  ell(root,yellow,0,1.24,-.72,.40,.43,.43);
+  ell(root,orange,0,1.13,-1.11,.30,.115,.25);
+  ell(root,light,0,1.23,-1.13,.23,.055,.16);
+  ell(root,dark,0,1.25,.39,.31,.10,.32);
+  for(const s of [-1,1]){
+   ell(root,black,s*.30,1.37,-.87,.075,.092,.06);
+   ell(root,white,s*.32,1.40,-.91,.026,.028,.025);
+   ell(root,orange,s*.36,1.18,-.71,.045,.05,.08);
+   const wing=new T.Group();wing.position.set(s*.48,.84,.02);root.add(wing);wings.push(wing);
+   ell(wing,light,s*.11,0,.17,.15,.23,.43);
+   ell(root,paint,s*.54,.68,.47,.17,.17,.49);
+   const nozzle=cylinder(root,metal,s*.54,.68,.95,.16,.18,.22);nozzle.rotation.x=Math.PI/2;
+   engines.push(ell(root,glow,s*.54,.68,1.06,.12,.12,.045));
+   rod(root,gold,[s*.29,1.35,-.35],[s*.40,1.40,-.56],.035);
+  }
+  ell(root,yellow,0,.97,.95,.23,.27,.29).rotation.x=.50;
+ }else if(id==='dragon'){
+  // Rounded jade baby dragon: short horns, soft wings and an articulated tail.
+  const jade=mat(0x48caa1,.08),mint=mat(0xb5f5d1),teal=mat(0x258c87),coral=mat(0xff9a68),horn=mat(0xffe0a0);
+  ell(root,jade,0,.76,.03,.48,.48,.80);
+  ell(root,mint,0,.64,-.31,.36,.28,.47);
+  ell(root,jade,0,1.30,-.79,.43,.41,.43);
+  ell(root,mint,0,1.12,-1.11,.31,.21,.25);
+  ell(root,paint,0,1.24,.39,.31,.10,.31);
+  for(const s of [-1,1]){
+   ell(root,white,s*.30,1.43,-1.00,.105,.12,.06);
+   ell(root,black,s*.32,1.43,-1.045,.066,.079,.035);
+   ell(root,white,s*.34,1.47,-1.065,.022,.024,.015);
+   ell(root,coral,s*.35,1.22,-.98,.055,.055,.07);
+   const h=put(root,new T.ConeGeometry(.10,.27,8),horn,s*.25,1.75,-.72);h.rotation.z=-s*.30;
+   ell(root,teal,s*.39,1.34,-.55,.13,.15,.19);
+   ell(root,jade,s*.32,.42,.34,.20,.20,.29);
+   ell(root,jade,s*.32,.46,-.43,.17,.20,.22);
+   const wing=new T.Group();wing.position.set(s*.38,.95,.08);root.add(wing);wings.push(wing);
+   ell(wing,teal,s*.28,.12,.16,.40,.095,.32);
+   ell(wing,mint,s*.39,.11,.21,.29,.065,.24);
+   rod(wing,jade,[0,0,0],[s*.61,.14,.21],.044);
+   rod(root,gold,[s*.26,1.32,-.25],[s*.40,1.40,-.53],.035);
+  }
+  const tail=new T.Group();tail.position.set(0,.67,.64);root.add(tail);tails.push(tail);
+  ell(tail,jade,0,.03,.25,.22,.21,.39);
+  ell(tail,jade,0,.13,.60,.13,.13,.28);
+  ell(tail,coral,0,.22,.80,.11,.16,.15);
+  for(let j=0;j<3;j++){const spike=put(root,new T.ConeGeometry(.085,.17,6),coral,0,1.18-j*.06,.61+j*.15);spike.rotation.x=.18;}
+ }else if(id==='chair'){
+  // Office chair, five caster pairs, padded back and visible rocket hardware.
+  const fabric=mat(0x354664),edge=mat(0x819ab8,.22),rubber=mat(0x202330);
+  box(root,fabric,0,1.24,.40,.68,.19,.70);
+  ell(root,edge,0,1.30,.38,.34,.09,.34);
+  const back=box(root,fabric,0,1.65,.82,.70,.73,.18);back.rotation.x=-.12;
+  box(root,edge,0,1.94,.80,.45,.17,.20);
+  box(root,paint,0,1.52,.92,.39,.25,.07);
+  cylinder(root,metal,0,.77,.40,.10,.12,.76);
+  cylinder(root,dark,0,.36,.40,.19,.19,.16);
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*2/5,x=Math.sin(a)*.46,z=.40+Math.cos(a)*.46;
+   rod(root,metal,[0,.35,.40],[x,.20,z],.058);
+   for(const s of [-1,1])ell(root,rubber,x+s*.047,.12,z,.07,.11,.11);
+  }
+  box(root,metal,0,.76,-.18,.58,.08,.38);
+  for(const s of [-1,1]){
+   rod(root,metal,[s*.32,1.19,.48],[s*.43,1.51,.37],.045);
+   box(root,dark,s*.43,1.51,.24,.13,.10,.45);
+   rod(root,metal,[s*.34,1.35,-.04],[s*.41,1.40,-.55],.035);
+   ell(root,paint,s*.52,.67,.42,.17,.19,.43);
+   const nozzle=cylinder(root,metal,s*.52,.67,.83,.17,.19,.16);nozzle.rotation.x=Math.PI/2;
+   engines.push(ell(root,glow,s*.52,.67,.91,.12,.12,.04));
+  }
+ }else if(id==='fish'){
+  // Deadpan salted fish: pale belly, silver scales, tiny fins and swaying fork tail.
+  const silver=mat(0x9aadb4,.32),belly=mat(0xf4e2bd),fin=mat(0x6c8995,.12),scale=mat(0xc8d4d2,.25);
+  ell(root,silver,0,.34,-.13,.43,.30,1.01);
+  ell(root,belly,0,.22,-.14,.38,.19,.86);
+  ell(root,silver,0,.37,-.95,.35,.27,.38);
+  box(root,paint,0,.59,.12,.48,.085,.70);
+  for(const s of [-1,1]){
+   ell(root,white,s*.29,.44,-1.06,.085,.094,.10);
+   ell(root,black,s*.35,.44,-1.09,.038,.052,.06);
+   rod(root,dark,[s*.17,.27,-1.23],[s*.05,.25,-1.29],.018);
+   ell(root,fin,s*.39,.30,-.12,.23,.055,.32).rotation.y=-s*.38;
+   for(let j=0;j<4;j++)ell(root,scale,s*(.40-.012*j),.39+(j%2)*.06,-.43+j*.23,.026,.10,.09);
+   engines.push(ell(root,glow,s*.20,.36,1.20,.07,.06,.12));
+  }
+  const tail=new T.Group();tail.position.set(0,.34,.72);root.add(tail);tails.push(tail);
+  ell(tail,fin,0,0,.19,.18,.13,.30);
+  for(const s of [-1,1])ell(tail,fin,0,s*.15,.41,.095,.18,.29).rotation.x=s*.42;
  }
- return {root,materials,wings,engines,time:0};
+ // Record authored engine dimensions so each unique nozzle pulses without distortion.
+ engines.forEach(o=>{o.userData.restZ=o.scale.z;});
+ return {root,materials,wings,engines,tails,time:0};
 }

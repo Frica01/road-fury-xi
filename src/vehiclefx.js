@@ -55,7 +55,11 @@ export const mountProfiles=Object.freeze([
  {id:'trike',name:'趣味三轮车',family:'bike',posture:'seated',recovery:'righting',wheels:[true,false],mechanical:false},
  {id:'shuttle',name:'疾风穿梭机',family:'hover',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.54,jetY:.68,jetZ:1.06},
  {id:'sword',name:'飞升失败号',family:'fantasy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.12,jetY:.29,jetZ:1.35},
- {id:'owl',name:'咕咕航空',family:'creature',posture:'hanging',recovery:'harness',wheels:[false,false],mechanical:false,custom:true,lift:.40,jetX:.38,jetY:2.99,jetZ:.68}
+ {id:'owl',name:'咕咕航空',family:'creature',posture:'hanging',recovery:'harness',wheels:[false,false],mechanical:false,custom:true,lift:.40,jetX:.38,jetY:2.99,jetZ:.68},
+ {id:'duck',name:'嘎嘎暴走',family:'toy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.13,jetX:.54,jetY:.68,jetZ:1.06},
+ {id:'dragon',name:'实习龙王',family:'creature',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.48,jetY:.67,jetZ:1.02},
+ {id:'chair',name:'下班冲刺号',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.52,jetY:.67,jetZ:.91},
+ {id:'fish',name:'摸鱼专线',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.30,jetX:.20,jetY:.36,jetZ:1.33}
 ].map(p=>Object.freeze({...p,wheels:Object.freeze(p.wheels)})));
 export function mountProfile(id){return mountProfiles.find(p=>p.id===id)||mountProfiles[0];}
 export function recoveryApproach(distance,dt){
@@ -80,6 +84,10 @@ export function recoveryGait(distance,speed,stage='approach',u=1){
 // Visual-only, frame-rate-independent motion. The physics altitude is unchanged.
 export function creativeMountMotion(id,t,speed,boost=false,down=false,reduced=false){
  const time=Number.isFinite(t)?t:0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/90,0,1):0;
- if(down||reduced)return {bob:0,wing:.10,engine:1,bank:0};
- return {bob:Math.sin(time*(id==='owl'?6:3.4))*(id==='owl'?.055:.035),wing:.12+Math.sin(time*(boost?12:8))*(boost?.36:.59),engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08};
+ if(down||reduced)return {bob:0,wing:.10,engine:1,bank:0,tail:0};
+ const bird=id==='owl',duck=id==='duck',dragon=id==='dragon',fish=id==='fish';
+ const flutter=duck?.24:dragon?.48:boost?.36:.59;
+ return {bob:Math.sin(time*(bird?6:duck?5:fish?4.4:3.4))*(bird?.055:duck?.045:.035),
+  wing:.12+Math.sin(time*(boost?12:8))*flutter,engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08,
+  tail:dragon||fish?Math.sin(time*(boost?11:6))*(.12+.22*v):0};
 }

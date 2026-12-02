@@ -54,15 +54,18 @@ with sync_playwright() as p:
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
         info=page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));return roadQA.diagnostic().mount;}""",mount)
         assert info=={'id':mount,'posture':'seated','recovery':'righting'},info
-    for mount,posture in (('shuttle','cockpit'),('sword','standing'),('owl','hanging')):
+    for mount,posture in (('shuttle','cockpit'),('sword','standing'),('owl','hanging'),('duck','cockpit'),('dragon','cockpit'),('chair','cockpit'),('fish','standing')):
         page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
         audit=page.evaluate('roadQA.mountAudit()')
         assert audit['id']==mount and audit['posture']==posture and audit['custom'] and audit['finite'] and audit['meshes']>=8 and audit['triangles']>0 and not audit['shellVisible'] and not audit['wheelVisible'],audit
         page.evaluate("""()=>{document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""")
         audit=page.evaluate('roadQA.mountAudit()')
         assert audit['riderY']>0 and audit['attached'] and audit['standingLegs']==(posture!='cockpit'),audit
-        if mount=='owl':
+        if mount in ('owl','duck','dragon'):
             assert len(audit['wings'])==2 and abs(sum(audit['wings']))<1e-6,audit
+        if mount in ('dragon','fish'):
+            assert len(audit['tails'])==1 and abs(audit['tails'][0])<=.341,audit
+        assert audit['triangles']<18000,audit
         page.evaluate("roadQA.scenario({crash:true});roadQA.step(3)")
         for _ in range(100):
             state=page.evaluate('()=>{roadQA.step(6);return roadQA.state()}')
