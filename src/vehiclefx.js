@@ -145,3 +145,32 @@ export function mountIdlePose(id,time=0,reduced=false,dragging=false){
  else if(id==='shuttle'){p.bob=.05*Math.sin(t*2.2);p.roll=.025*Math.sin(t*1.4);p.glow=1+.22*Math.sin(t*3.5);}
  return p;
 }
+
+
+// MOUNTS VI: one transient showroom reaction, never a reward or saved state.
+const greetings=Object.freeze({
+ duck:Object.freeze({line:'嘎嘎嘎！收到你的快乐！',duration:1.25}),
+ dragon:Object.freeze({line:'啊！醒啦醒啦，这就出发！',duration:1.5}),
+ owl:Object.freeze({line:'咕！原来是你呀。',duration:1.35}),
+ chair:Object.freeze({line:'叮！下班申请已批准。',duration:1.5}),
+ fish:Object.freeze({line:'扑腾！我真的还活着。',duration:1.15}),
+ sword:Object.freeze({line:'剑鸣回应，与你同游。',duration:1.4}),
+ shuttle:Object.freeze({line:'收到指令！推进器预热。',duration:1.4})
+});
+export function mountGreeting(id){return Object.hasOwn(greetings,id)?greetings[id]:null;}
+export function mountGreetingAllowed(id,now,lastAt){return !!mountGreeting(id)&&Number.isFinite(now)&&now-lastAt>=1.8;}
+export function garageTap(maxTravel,elapsed){return Number.isFinite(maxTravel)&&maxTravel>=0&&maxTravel<=8&&Number.isFinite(elapsed)&&elapsed>=0&&elapsed<=.65;}
+// Blend a short authored action into the existing idle pose, with smooth neutral endpoints.
+export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
+ const g=mountGreeting(id);if(!g||reduced||dragging||!Number.isFinite(elapsed)||elapsed<=0||elapsed>=g.duration)return idle;
+ const u=elapsed/g.duration,w=Math.sin(Math.PI*u)**2,beat=Math.sin(u*Math.PI*6);
+ const p={...idle},mix=(k,v)=>{p[k]=idle[k]+(v-idle[k])*w;};
+ if(id==='duck'){mix('wing',.43*Math.sin(u*Math.PI*10));mix('bob',.12+.035*beat);mix('headZ',.17*beat);mix('blink',1);}
+ else if(id==='dragon'){mix('headX',-.26);mix('blink',1);mix('bob',.16);mix('wing',.32*beat);mix('tail',.25*beat);}
+ else if(id==='owl'){mix('headY',-.48);mix('headZ',.24*Math.sin(u*Math.PI*2));mix('blink',1);mix('wing',.24*beat);}
+ else if(id==='chair'){mix('yaw',.92*Math.sin(u*Math.PI*2));mix('glow',1.55);mix('bob',.045);}
+ else if(id==='fish'){mix('tail',.62*Math.sin(u*Math.PI*10));mix('roll',.19*Math.sin(u*Math.PI*8));mix('bob',.10);}
+ else if(id==='sword'){mix('glow',1.85);mix('bob',.20);mix('roll',.09*beat);}
+ else if(id==='shuttle'){mix('glow',1.95);mix('bob',.15);mix('roll',.06*beat);}
+ return p;
+}

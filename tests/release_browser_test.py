@@ -108,7 +108,30 @@ with sync_playwright() as p:
         quiet=page.evaluate('roadQA.garageAudit()')
         assert quiet['pose']=={'bob':0,'roll':0,'yaw':0,'headX':0,'headY':0,'headZ':0,'blink':1,'wing':0,'tail':0,'glow':1},quiet
         page.emulate_media(reduced_motion='no-preference')
-        print(f'PASS showroom idle clone and reduced motion: {mount}',flush=True)
+        # A real pointer tap, not a direct reaction QA hook. Dragging never greets.
+        page.evaluate('roadQA.garageTick(2)')
+        host=page.locator('#skinPreview')
+        bounds=host.bounding_box()
+        x,y=bounds['x']+bounds['width']*.5,bounds['y']+bounds['height']*.5
+        page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+25,y,steps=3);page.mouse.move(x,y,steps=3);page.mouse.up()
+        assert not page.evaluate('roadQA.garageAudit().greeting')
+        host.click()
+        assert page.evaluate('roadQA.garageAudit().greeting')
+        page.evaluate('roadQA.garageTick(12)')
+        reaction=page.evaluate('roadQA.garageAudit()')
+        assert reaction['greeting'] and reaction['finite'] and reaction['liveHead']==before['liveHead'] and reaction['liveTail']==before['liveTail'],reaction
+        page.evaluate('roadQA.garageTick(48)')
+        assert not page.evaluate('roadQA.garageAudit().greeting')
+        page.emulate_media(reduced_motion='reduce')
+        host.focus();host.press('Enter')
+        assert page.evaluate('roadQA.garageAudit().greeting')
+        page.evaluate('roadQA.garageTick(12)')
+        still=page.evaluate('roadQA.garageAudit()')
+        assert still['pose']==quiet['pose'],still
+        page.evaluate('roadQA.garageTick(48)')
+        assert not page.evaluate('roadQA.garageAudit().greeting')
+        page.emulate_media(reduced_motion='no-preference')
+        print(f'PASS showroom idle, greeting, drag, keyboard and reduced motion: {mount}',flush=True)
     page.evaluate("document.querySelector('[data-view=rider]').click()")
     assert page.evaluate('roadQA.garageAudit().id') is None
     page.evaluate("document.querySelector('[data-view=vehicle]').click();document.querySelector('#wardrobeClose').click()")

@@ -57,3 +57,11 @@ test('MOUNTS V idle personalities are bounded, deterministic, distinct and honor
  for(const id of ids){let changed=false;for(let t=0;t<20;t+=.033){const p=V.mountIdlePose(id,t);assert.deepEqual(p,V.mountIdlePose(id,t));assert(Object.values(p).every(Number.isFinite));assert(Math.abs(p.bob)<=.151&&Math.abs(p.roll)<=.111&&Math.abs(p.yaw)<=.581&&Math.abs(p.headX)<=.29&&Math.abs(p.headY)<=.31&&Math.abs(p.headZ)<=.25&&p.blink>=.059&&p.blink<=1&&Math.abs(p.tail)<=.311&&p.glow>=.74&&p.glow<=1.26);assert.deepEqual(V.mountIdlePose(id,t,true),neutral);changed ||= JSON.stringify(p)!==JSON.stringify(neutral);}assert(changed,id);}
  assert.equal(V.mountIdlePose('chair',1,false,true).yaw,0);assert(V.mountIdlePose('dragon',4.9).blink<.1);assert(Math.abs(V.mountIdlePose('fish',2.3).tail)>.05);assert.equal(V.mountIdleLine('constructor'),'');
 });
+
+
+test('MOUNTS VI greetings are bounded, smooth, text-only when reduced and do not stack',()=>{
+ const ids=['duck','dragon','owl','chair','fish','sword','shuttle'];assert.equal(new Set(ids.map(id=>V.mountGreeting(id).line)).size,7);
+ for(const id of ids){const g=V.mountGreeting(id),idle=V.mountIdlePose(id,4.9);assert(Object.isFrozen(g));assert(V.mountGreetingAllowed(id,0,-Infinity));assert(!V.mountGreetingAllowed(id,1.79,0));assert(V.mountGreetingAllowed(id,1.8,0));assert.deepEqual(V.mountGreetingPose(id,idle,0),idle);assert.deepEqual(V.mountGreetingPose(id,idle,g.duration),idle);assert.notDeepEqual(V.mountGreetingPose(id,idle,g.duration*.5),idle);
+ for(let t=.01;t<g.duration;t+=.01){const p=V.mountGreetingPose(id,idle,t);assert(Object.values(p).every(Number.isFinite));assert(Math.abs(p.bob)<=.21&&Math.abs(p.roll)<=.2&&Math.abs(p.yaw)<=.93&&Math.abs(p.headY)<=.49&&Math.abs(p.tail)<=.63&&Math.abs(p.wing)<=.44&&p.glow<=2&&p.blink>=.059&&p.blink<=1);assert.deepEqual(V.mountGreetingPose(id,idle,t,true),idle);assert.deepEqual(V.mountGreetingPose(id,idle,t,false,true),idle);}
+ }assert.equal(V.mountGreeting('sport'),null);assert(!V.mountGreetingAllowed('constructor',10,0));assert(V.garageTap(8,.65));assert(!V.garageTap(9,.1));assert(!V.garageTap(0,.7));assert(!V.garageTap(NaN,.1));
+});

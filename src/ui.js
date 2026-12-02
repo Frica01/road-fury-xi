@@ -168,7 +168,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const stage=make('section','garage-stage'),previewHeading=side.querySelector('.preview-heading');
  layout.prepend(stage);stage.append(previewHeading,$('skinPreview'),portrait);
  const tabs=make('div','garage-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','车库分类');wardrobe.querySelector('.wardrobe-header').after(tabs);
- const tip=make('p','garage-preview-tip','拖动模型查看不同角度');tip.id='garagePreviewTip';stage.append(tip);
+ const tip=make('p','garage-preview-tip','拖动模型查看不同角度');tip.id='garagePreviewTip';tip.setAttribute('aria-live','polite');stage.append(tip);
  const choices=[['vehicle','车辆装备'],['rider','骑手衣橱']];
  function choose(id){
   wardrobe.dataset.garageView=id;side.hidden=id!=='rider';portrait.hidden=id!=='rider';garage.hidden=id!=='vehicle';

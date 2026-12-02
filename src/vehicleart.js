@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose} from './vehiclefx.js';
+import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose} from './vehiclefx.js';
 const cache=new Map(),material=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48,side:T.DoubleSide});
 function mechMesh(parent,kind,hero){const key=kind+':'+hero;let g=cache.get(key);if(!g){const data=kind==='body'?bodyMechanics(hero):wheelMechanics(hero);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);}const o=new T.Mesh(g,material);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
 export function makeVehicleRig(body,wheels,upper,arms,tail,front,hero){
@@ -215,9 +215,9 @@ export function createMountIdleRig(model,id){
  const nodes=[];root.traverse(o=>{if(/^mountIdle(?:Head|Eye[LR]|Wing\d+|Tail\d+|Engine\d+|Glow)$/.test(o.name))nodes.push({o,rotation:o.rotation.clone(),scale:o.scale.clone()});});
  return {id,model,nodes,y:model.position.y,roll:model.rotation.z,pose:mountIdlePose(id,0,true)};
 }
-export function stepMountIdle(rig,time,reduced=false,dragging=false){
+export function stepMountIdle(rig,time,reduced=false,dragging=false,reactionAge=Infinity){
  if(!rig)return 0;
- const p=mountIdlePose(rig.id,time,reduced,dragging);rig.pose=p;
+ const p=mountGreetingPose(rig.id,mountIdlePose(rig.id,time,reduced,dragging),reactionAge,reduced,dragging);rig.pose=p;
  rig.model.position.y=rig.y+p.bob;rig.model.rotation.z=rig.roll+p.roll;
  for(const {o,rotation,scale} of rig.nodes){
   o.rotation.copy(rotation);o.scale.copy(scale);
