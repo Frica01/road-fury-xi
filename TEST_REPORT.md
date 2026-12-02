@@ -163,3 +163,6 @@
 
 - p36基线06750a0：Game CI 46839848911 regression/container completed/success。
 - ONLINE I：新增 tests/online_reconnect_test.py，覆盖私发凭证、错误race/token、禁止在线接管、旧连接失效、ID/lane/seq/位置与结果保持、位移窗口重置、过期与清理、rematch撤销、legacy/混合/非纯竞速/永久退出，以及ASGI WebSocket关闭后重连。加入CI联机回归。通过GitHub连接器修改，未本地执行完整测试，新CI待确认；浏览器UI未接入、公网与生产未验收。
+
+
+- ONLINE II：扩展tests/online_reconnect_test.py，覆盖保守巡航、位置和速度渐变、序列保留、时间步上限、倒计时与倒地恢复、代驾完赛只结算一次、席位超时后比赛延续、房主移交、重连停止代驾及ASGI WebSocket实际移动快照。ONLINE I CI在本轮开始检查时仍运行中；本轮通过GitHub连接器修改，未执行本地Python完整回归，新CI待确认；前端、真实设备及公网未验收。

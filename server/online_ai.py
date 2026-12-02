@@ -54,3 +54,39 @@ def create_bots(target, humans, race):
                 (-1 if i%2==0 else 1)*(5.5 + rng.uniform(0,.55)),
                 rng.uniform(.1,.9),rng.uniform(53,72),rng.uniform(0,math.tau),-8*(1+i//2))
             for i in range(max(0,target-humans))]
+
+
+# ONLINE II: conservative disconnected-seat pace, not full client physics.
+ASSIST_SPEED = 42.0
+ASSIST_MAX_STEP = .5
+ASSIST_LANE = 5.7
+
+def assist_motion(state, elapsed, finish, lane):
+    """Return new state, simulated seconds, and optional finish crossing offset."""
+    dt=max(0.0,min(ASSIST_MAX_STEP,elapsed))
+    d=max(0.0,min(finish,state['d']))
+    if dt<=0 or d>=finish:
+        return dict(state),0.0,None
+    v=max(0.0,min(120.0,state['v']))
+    rate=6.0 if v<ASSIST_SPEED else 10.0
+    direction=1 if v<ASSIST_SPEED else -1
+    ramp=min(dt,abs(ASSIST_SPEED-v)/rate)
+    end_v=v+direction*rate*ramp
+    distance=(v+end_v)*.5*ramp+end_v*(dt-ramp)
+    crossing=None
+    if d+distance>=finish:
+        lo,hi=0.0,dt
+        for _ in range(24):
+            mid=(lo+hi)*.5
+            a=min(mid,ramp)
+            moved=v*a+direction*rate*a*a*.5+end_v*(mid-a)
+            if d+moved>=finish: hi=mid
+            else: lo=mid
+        crossing=hi
+    used=dt if crossing is None else crossing
+    x=state['x']
+    x+=max(-2.0*used,min(2.0*used,lane-x))
+    result={**state,'d':min(finish,d+distance),'x':x,
+            'v':0.0 if crossing is not None else end_v,
+            'y':0.0,'down':False,'boost':False}
+    return result,used,crossing
