@@ -24,6 +24,9 @@ jobs:
       - run: |
           python tests/launch_test.py
           python tests/guest_save_test.py
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/playability_ui_test.py
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 20
