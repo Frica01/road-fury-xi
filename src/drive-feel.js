@@ -117,3 +117,26 @@ export function speedMoment(run,time,active){
  const visible=active&&run.chain>0&&age>=0&&age<2.2;
  return {label:visible?(run.kind==='near'?'极限擦身':'高速超车')+(run.chain>1?' ×'+run.chain:''):'',pulse:visible?Math.max(0,1-age/.65):0};
 }
+
+
+// PLAYABILITY II: fixed presentation profiles, no damage, reach or cooldown changes.
+const combatStyles=Object.freeze({
+ club:Object.freeze({color:'#ffbb72',light:'#fff1c4',duration:.38,spread:1,arcs:1,particles:10,width:5,label:'重击'}),
+ chain:Object.freeze({color:'#8ce8ff',light:'#e8fcff',duration:.44,spread:1.2,arcs:3,particles:14,width:2,label:'铁链命中'}),
+ kick:Object.freeze({color:'#ffdf9e',light:'#fff4d9',duration:.36,spread:.8,arcs:2,particles:8,width:4,label:'飞踢'})
+});
+export function combatStyle(weapon,kicking=false){return combatStyles[kicking?'kick':weapon===1?'club':'chain'];}
+export function combatMotion(progress,weapon,kicking=false){
+ const p=Math.max(0,Math.min(1,Number.isFinite(progress)?progress:0));
+ const peak=kicking?.42:weapon===1?.35:.40;
+ return Math.sin(Math.PI*.5*(p<=peak?p/peak:(1-p)/(1-peak)));
+}
+export function combatMoment(cue,reduced=false,quality='high'){
+ if(!cue||!Number.isFinite(cue.age)||cue.age<0)return null;
+ const style=combatStyle(cue.weapon,cue.kicking),kind=cue.kind;
+ const outcome=kind==='counter'?['精准反击','#ffe29a',.55]:kind==='knockdown'?['击倒！','#ffce7c',.55]:kind==='blocked'?['护盾格挡','#a1e6ff',.34]:kind==='dodge'?['成功闪避','#9ff7d1',.38]:kind==='miss'?['挥空','#d1d9e5',.3]:kind==='received'?['遭到攻击','#ff9a86',.38]:kind==='hit'?[style.label,style.color,style.duration]:null;
+ if(!outcome||cue.age>=outcome[2])return null;
+ const [label,color,duration]=outcome,progress=cue.age/duration;
+ const particles=kind==='miss'||kind==='dodge'?0:kind==='blocked'?8:style.particles;
+ return {label,color,light:style.light,progress,alpha:Math.min(1,(1-progress)*1.5),particles:reduced?0:Math.min(particles,quality==='low'?6:quality==='mid'?10:14),side:cue.side<0?-1:1,spread:style.spread,kind,reduced};
+}

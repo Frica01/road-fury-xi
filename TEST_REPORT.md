@@ -192,3 +192,11 @@
 基线 ff3d203 的 Game CI 46845247237 已通过。当前工作环境 GitHub DNS 不可解析，未本地 clone/npm test；通过 GitHub 提交触发实际仓库 CI，结果以 Actions 为准。真实设备视觉、音频、帧时间及发热未验证。
 
 - 本轮额外在 JS 隔离运行环境从已提交源码执行 drive_feel_test.mjs（替代 Node assert 的等值断言适配器）28/28；实际 windMix 专项 5/5；game.js 去除模块 import 后语法编译通过，缓存入口/worker/PWA/smoke 版本一致 p39。这不替代完整 npm test、真实浏览器和真机验收。完整 CI 仍在运行。
+
+
+### PLAYABILITY II · 暴力美学（开发候选）
+- 棍棒暖色重击、铁链冷色多段弧光及金属短音；独立确认命中/反击/击倒/格挡/闪避/挥空/受击的有界反馈。单机武器手臂动作视觉峰值前移，联机保持服务器蓄力时序；只消费真实结算事件，挥空与闪避不显示命中粒子。保留原0.025秒单机命中停顿、攻击距离、伤害、冷却、氮气奖励、击倒和联机裁决，不新增攻击方式。
+- 复用combatFX画布与已有音频节点，最多14/10/6个命中粒子，高/中/低画质弧光按档收敛，不新增常驻3D资源、灯光或纹理；减少动态效果仅显示短文字，不绘制弧光与粒子。暂停、结束、回菜单、重赛清理提示；联机不新增命中停顿或协议字段。
+- 接力：src/drive-feel.js combatStyle/combatMotion/combatMoment；src/game.js combatDraw/resolveStrike/onlineCombatEvent/pose。PWA p40。新增武器曲线、七类事件、粒子预算和实际攻防路径断言；修复p39四份结算VM夹具缺失speedStats的问题，保留原断言并补充统计展示验证。
+
+基线 bee0f0f 的 CI 46846673624：container 成功，regression 在 npm test 因 session/release/v131b_gameplay/career 独立结算夹具未注入 speedStats 而失败。本轮修复夹具并增加结果统计断言，不跳过原测试。当前环境 git ls-remote 因 DNS 失败；通过连接器交付，新增 CI 待核实，真实 GPU、设备音画体验未测。
