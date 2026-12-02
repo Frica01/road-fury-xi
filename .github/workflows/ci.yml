@@ -1,0 +1,41 @@
+name: Game CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: |
+          for test in tests/online_*_test.cjs tests/pwa_test.cjs; do
+            node "$test" || exit 1
+          done
+      - run: python -m pip install -r requirements.txt httpx
+      - run: |
+          python tests/launch_test.py
+          python tests/guest_save_test.py
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install websockets==16.0
+      - run: docker compose -f compose.yaml up -d --build --wait
+      - run: python tools/smoke.py http://127.0.0.1:18080 --rooms
+      - if: always()
+        run: docker compose -f compose.yaml logs --tail=100
+      - if: always()
+        run: docker compose -f compose.yaml down

@@ -1,0 +1,11 @@
+# ROAD FURY XI — AI 开发入口
+
+先读 [游戏开发 Skill](.agents/skills/game-development-workflow/SKILL.md)、README.md、开发文档.md、TEST_REPORT.md、上线验收清单.md 和 CHANGELOG.md。以源码和实际测试为准。
+
+- 当前运行时基线 V13.6-RC1，RC2 工程化进行中；不新增玩法或重构物理。
+- Three.js 0.160.1、纯 JS、FastAPI、WebSocket protocol 6；联机房间在内存中，仅允许一个 worker。
+- SQLite 云存档卷 road-fury-saves 必须保留；本地测试使用独立卷。禁止提交 .env、密钥、真实存档。
+- 生产部署显式选择 compose 文件；默认 override 为 ECR 方案，不可误用。
+- Node: npm test；额外运行联机客户端/PWA 测试。Python: tests/launch_test.py、tests/guest_save_test.py 等；Docker: 构建、健康检查、tools/smoke.py。
+- 真实 WebGL、手机及公网验收不能被 mock 测试替代。
+- 发布前更新文档与版本标识，保留提交历史；不使用 force push，不直接部署生产环境。

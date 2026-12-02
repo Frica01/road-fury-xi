@@ -77,7 +77,7 @@ python -m uvicorn server.app:app --host 127.0.0.1 --port 8000 --ws websockets --
 
 ## 3. 部署验收清单（必须实测）
 
-1. `GET /healthz` 返回 ok、version 13.5-A、protocol 6；浏览器能加载所有同域 Three.js 模块，无 404；主菜单版本正确。
+1. `GET /healthz` 返回 ok、version 13.6-RC1、protocol 6；浏览器能加载所有同域 Three.js 模块，无 404；主菜单版本正确。
 2. 两台独立设备打开同一个 HTTPS URL，分别选择角色；A 创建指定房间号，B 加入；检查同一成员列表、房主权限、房间号和准备状态。
 3. 房主改变地图后双方重新准备；开始后核对两端倒计时、起跑位置、彼此的 3D 骑手、移动/腾空与平滑显示；分别用键盘和手机摇杆。
 4. 跑完选定圈数，确认先冲线者等待另一人、服务端最终排序相同，退出后可重新准备；测试断线取消、重开及房主离开。
@@ -221,3 +221,8 @@ python -m uvicorn server.app:app --host 127.0.0.1 --port 8000 --ws websockets --
 - 服务端 `request_guard.py` 统一 Origin 校验；巨型数字、非法类型、非文本帧、超长消息拒绝；SQLite 启动写事务可用性检查、云备份上传 15s 超时。保留 schema/恢复密钥/If-Match/持久化卷。新增 `server/backup.py` 一致性快照与 `tools/smoke.py` 健康、资源、WS 和可选临时双人房检查。Nginx 限流模板仅供运维合并使用。
 - `deploy.bat` 继续使用独立本地 Compose、检查 13.6-RC1/protocol6；生产镜像 road-fury:13.6-rc1，PWA v136rc1。升级不删除任何存档。完整上线、回滚流程见上线验收清单。
 - 本机 8 真人客户端/13 AI 的道具模式测试约 5.29s，8个客户端各54份比赛快照，未压缩应用层下行合计4.495Mbps；仅本机短时，不能推断公网容量。完整测试见报告及 tests/v136rc1_results。
+
+
+## RC2 工程化
+
+见 [AGENTS.md](AGENTS.md)、[CHANGELOG.md](CHANGELOG.md) 与 [DEPLOYMENT.md](DEPLOYMENT.md)。运行时保持 RC1，待工程化验收后统一升级。
