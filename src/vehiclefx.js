@@ -62,13 +62,18 @@ export const mountProfiles=Object.freeze([
  {id:'fish',name:'摸鱼专线',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.51,jetX:.20,jetY:.36,jetZ:1.33},
  {id:'horse',name:'快乐小马 · 马上出发',family:'creature',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.14,jetX:.29,jetY:.30,jetZ:1.05},
  {id:'broom',name:'魔女扫把 · 不扫地号',family:'fantasy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.13,jetX:.18,jetY:.58,jetZ:1.22},
- {id:'carpet',name:'波斯魔毯 · 随心飞',family:'fantasy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.53,jetX:.40,jetY:.42,jetZ:1.15}
+ {id:'carpet',name:'波斯魔毯 · 随心飞',family:'fantasy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.53,jetX:.40,jetY:.42,jetZ:1.15},
+ {id:'toilet',name:'思考者号 · 哲学冲刺',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.32,jetY:.39,jetZ:1.10},
+ {id:'banana',name:'香蕉单车 · 彪起来',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.10,jetX:.27,jetY:.44,jetZ:1.35},
+ {id:'eagle',name:'猛鹰快递 · 爪爪航空',family:'creature',posture:'hanging',recovery:'harness',wheels:[false,false],mechanical:false,custom:true,lift:.40,jetX:.45,jetY:3.0,jetZ:.72},
+ {id:'cart',name:'超市逃亡号 · 满载起飞',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.26,jetX:.51,jetY:.50,jetZ:1.20},
+ {id:'bath',name:'泡泡浴缸号 · 洗澡也要赢',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.10,jetX:.46,jetY:.48,jetZ:1.15}
 ].map(p=>Object.freeze({...p,wheels:Object.freeze(p.wheels)})));
 export const mountCategories=Object.freeze([
  ['mechanical','机械竞速',['sport','cruiser','trike','hover','shuttle']],
- ['pets','萌宠伙伴',['duck','owl','dragon','horse']],
+ ['pets','萌宠伙伴',['duck','owl','dragon','horse','eagle']],
  ['magic','奇幻飞行',['cloud','sword','broom','carpet']],
- ['comedy','搞怪脑洞',['chair','fish']]
+ ['comedy','搞怪脑洞',['chair','fish','toilet','banana','cart','bath']]
 ].map(([id,name,ids])=>Object.freeze({id,name,ids:Object.freeze(ids)})));
 export function mountCategory(id){return mountCategories.find(c=>c.ids.includes(id))?.id||'mechanical';}
 // Four independently articulated legs, mirrored and offset for a playful gallop.
@@ -77,6 +82,12 @@ export function mountGallop(time,speed,boost=false,rest=false){
  if(rest||v===0)return [0,0,0,0];
  return [0,.58,2.45,3.02].map(phase=>Math.sin(t*(5+v*8+(boost?3:0))+phase)*(.16+.43*v));
 }
+// Cosmetic pedal cycle; no cadence or speed feedback into physics.
+export function pedalPose(t,speed,boost=false,reduced=false){
+ const v=Number.isFinite(speed)?clamp(Math.abs(speed)/55,0,1):0,p=(reduced||v===0?0:(Number.isFinite(t)?t:0)*(3+v*8+(boost?2:0)))%(Math.PI*2);
+ const a=[p,p+Math.PI];return {phase:p,hip:a.map(x=>.57+.28*Math.cos(x)),knee:a.map(x=>-.85-.32*Math.sin(x)),arm:[0,0]};
+}
+export function bananaBite(t,speed,boost=false,attack=false,reduced=false){if(reduced||boost||attack||!Number.isFinite(t)||!Number.isFinite(speed)||Math.abs(speed)>35)return 0;const p=((t%7)+7)%7;return p>=3&&p<=4.5?Math.sin(Math.PI*(p-3)/1.5)**2:0;}
 export function mountProfile(id){return mountProfiles.find(p=>p.id===id)||mountProfiles[0];}
 export function recoveryApproach(distance,dt){
  const d=Number.isFinite(distance)?Math.max(0,distance):0,t=Number.isFinite(dt)?clamp(dt,0,.1):0;
@@ -101,11 +112,11 @@ export function recoveryGait(distance,speed,stage='approach',u=1){
 export function creativeMountMotion(id,t,speed,boost=false,down=false,reduced=false){
  const time=Number.isFinite(t)?t:0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/90,0,1):0;
  if(down||reduced)return {bob:0,wing:.10,engine:1,bank:0,tail:0};
- const bird=id==='owl',duck=id==='duck',dragon=id==='dragon',fish=id==='fish',horse=id==='horse',magic=id==='broom'||id==='carpet';
+ const bird=id==='owl'||id==='eagle',duck=id==='duck',dragon=id==='dragon',fish=id==='fish',horse=id==='horse',magic=id==='broom'||id==='carpet';
  const flutter=duck?.24:dragon?.48:bird&&!boost&&v>.65?.14:boost?.36:.59;
  return {bob:Math.sin(time*(horse?10:magic?3:bird?6:duck?5:fish?4.4:3.4))*(horse?.052:magic?.045:bird?.055:duck?.045:.035),
   wing:.12+Math.sin(time*(boost?12:8))*flutter,engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08,
-  tail:dragon||fish||horse||magic?Math.sin(time*(boost?11:6))*(.12+.22*v):0};
+  tail:dragon||fish||horse||magic||id==='bath'||id==='banana'||id==='eagle'?Math.sin(time*(boost?11:6))*(.12+.22*v):0};
 }
 
 
@@ -120,7 +131,12 @@ const spiritProfiles=Object.freeze(Object.fromEntries([
  ['shuttle','plasma',0x4de4ff,0xb2faff,[[185,530,.21,.040,'sine',0],[370,950,.17,.022,'sine',.03]]],
  ['horse','sparks',0xffbb64,0xff82b1,[[160,95,.10,.04,'triangle',0],[185,420,.24,.045,'triangle',.12]]],
  ['broom','runes',0xb887ff,0xffd35e,[[720,1350,.18,.04,'sine',0],[1080,1800,.15,.035,'triangle',.12]]],
- ['carpet','sparks',0xff69a5,0xffdc68,[[480,760,.19,.04,'sine',0],[720,1140,.17,.035,'sine',.12]]]
+ ['carpet','sparks',0xff69a5,0xffdc68,[[480,760,.19,.04,'sine',0],[720,1140,.17,.035,'sine',.12]]],
+ ['toilet','bubbles',0x60d6ff,0xffffff,[[260,110,.22,.045,'triangle',0],[410,600,.14,.035,'sine',.10]]],
+ ['banana','sparks',0xffd43b,0xfff4a3,[[370,520,.09,.04,'triangle',0],[550,760,.18,.03,'sine',.10]]],
+ ['eagle','feathers',0xd9aa70,0xffefd8,[[780,390,.23,.04,'triangle',0],[900,540,.15,.028,'sine',.10]]],
+ ['cart','paper',0xff5884,0xffd866,[[220,440,.12,.04,'square',0],[420,190,.19,.035,'triangle',.12]]],
+ ['bath','bubbles',0xff9ed5,0x8be9ff,[[480,840,.12,.04,'sine',0],[650,1180,.16,.03,'sine',.10]]]
 ].map(([id,kind,color,accent,voice])=>[id,Object.freeze({id,kind,color,accent,voice:Object.freeze(voice.map(Object.freeze))})])));
 export function mountSpiritProfile(id){return Object.hasOwn(spiritProfiles,id)?spiritProfiles[id]:null;}
 export function mountSpiritCount(id,{active=false,boost=false,reduced=false,quality='high'}={}){
@@ -140,6 +156,10 @@ export function mountSpiritSample(id,index,time){
  else if(id==='fish'){x=Math.cos(a)*(.10+phase*.45);y=.42+phase*.50;z=.98+phase*2.35;sx=.07+.11*fade;sy=sx;sz=sx;rx=.12*Math.sin(a);ry=.12*Math.cos(a);rz=0;}
  else if(id==='owl'){x=s*(.50+phase*.60);y=2.93-phase*.35+Math.sin(a)*.13;z=.52+phase*2.4;sx=.065*fade;sy=.21*fade;sz=1;rx=t*3+i;ry=a;rz=s*.6;}
  else if(id==='sword'){x=Math.cos(a)*r*.65;y=.28+Math.sin(a)*r*.55;z=1.04+phase*2.9;sx=.045*fade;sy=.075*fade;sz=.22*fade;}
+ else if(id==='eagle'){x=s*(.48+phase*.6);y=2.95-phase*.36;z=.55+phase*2.6;sx=.065*fade;sy=.20*fade;sz=1;}
+ else if(id==='bath'||id==='toilet'){x=Math.cos(a)*(.25+phase*.4);y=.55+phase*.5;z=1.0+phase*2.5;sx=sy=sz=.07+.09*fade;}
+ else if(id==='cart'){x=s*(.48+phase*.3);y=.75+phase*.4;z=1+phase*2.5;sx=.15*fade;sy=.12*fade;sz=1;}
+ else if(id==='banana'){x=Math.cos(a)*.4;y=.35+phase*.3;z=1.1+phase*2.6;sx=sy=.09*fade;sz=.15*fade;}
  else if(id==='horse'){x=s*(.30+phase*.2);y=.12+phase*.36;z=.75+phase*2.8;sx=sy=sz=.11*fade;}
  else if(id==='broom'||id==='carpet'){x=Math.cos(a)*(.20+phase*.45);y=.48+Math.sin(a)*.18;z=1.10+phase*2.6;sx=sy=.10*fade;sz=.14*fade;}
  else if(id==='shuttle'){x=s*.54+Math.cos(a)*r*.42;y=.68+Math.sin(a)*r*.42;z=1.06+phase*3;sx=.045*fade;sy=sx;sz=.24*fade;}
@@ -148,7 +168,7 @@ export function mountSpiritSample(id,index,time){
 
 
 // MOUNTS V: showroom-only personality, independent of race animation and physics.
-const idleLines=Object.freeze({duck:'嘎嘎！今天也要快乐出发。',dragon:'再睡一小会儿，就能飞升啦。',owl:'咕？你也在看我吗？',chair:'下班倒计时，随时准备起飞。',fish:'别看我这样，我还会扑腾。',sword:'灵气已就绪，御剑待发。',shuttle:'系统自检完成，等待发车。',horse:'嘶——今天也要撒欢跑！',broom:'本扫把只负责飞，不负责扫地。',carpet:'风一吹，毯子就想去旅行。'});
+const idleLines=Object.freeze({duck:'嘎嘎！今天也要快乐出发。',dragon:'再睡一小会儿，就能飞升啦。',owl:'咕？你也在看我吗？',chair:'下班倒计时，随时准备起飞。',fish:'别看我这样，我还会扑腾。',sword:'灵气已就绪，御剑待发。',shuttle:'系统自检完成，等待发车。',horse:'嘶——今天也要撒欢跑！',broom:'本扫把只负责飞，不负责扫地。',carpet:'风一吹，毯子就想去旅行。',toilet:'我在思考，为什么人生如此堵车。',banana:'香蕉管够，脚踏实地！',eagle:'鹰师傅接单，双爪安全带已就绪。',cart:'结账？先冲过终点再说！',bath:'泡澡时间到，谁也别催。'});
 export function mountIdleLine(id){return Object.hasOwn(idleLines,id)?idleLines[id]:'';}
 export function mountIdlePose(id,time=0,reduced=false,dragging=false){
  const p={bob:0,roll:0,yaw:0,headX:0,headY:0,headZ:0,blink:1,wing:0,tail:0,glow:1};
@@ -163,6 +183,11 @@ export function mountIdlePose(id,time=0,reduced=false,dragging=false){
  else if(id==='chair'){p.yaw=dragging?0:.58*Math.sin(t*.75);p.bob=.012*Math.sin(t*2);p.glow=1+.17*Math.sin(t*2.6);}
  else if(id==='fish'){const flop=pulse(6,1.6,1.7);p.bob=.035*flop;p.roll=.11*flop*Math.sin(t*14);p.tail=.31*flop*Math.sin(t*13);}
  else if(id==='sword'){p.bob=.085+.065*Math.sin(t*1.8);p.roll=.035*Math.sin(t*1.4);p.glow=1+.25*Math.sin(t*2);}
+ else if(id==='eagle'){p.bob=.045*Math.sin(t*2.4);p.wing=.18*Math.sin(t*3);p.headY=.20*Math.sin(t*1.8);p.blink=1-.93*blink;}
+ else if(id==='toilet'){p.bob=.055*Math.sin(t*2);p.roll=.04*Math.sin(t*2);p.glow=1+.20*Math.sin(t*3);}
+ else if(id==='banana'){p.bob=.022*Math.sin(t*4);p.tail=.18*Math.sin(t*3);p.glow=1+.15*Math.sin(t*4);}
+ else if(id==='cart'){p.bob=.035*Math.sin(t*3);p.roll=.06*Math.sin(t*3);p.glow=1+.20*Math.sin(t*4);}
+ else if(id==='bath'){p.bob=.045*Math.sin(t*2.4);p.tail=.20*Math.sin(t*3);p.glow=1+.19*Math.sin(t*2);}
  else if(id==='horse'){p.bob=.045*Math.sin(t*3);p.headX=.12*Math.sin(t*2.6);p.blink=1-.93*blink;p.tail=.22*Math.sin(t*3);}
  else if(id==='broom'){p.bob=.08+.05*Math.sin(t*2.4);p.roll=.06*Math.sin(t*2);p.tail=.22*Math.sin(t*3);p.glow=1+.18*Math.sin(t*3);}
  else if(id==='carpet'){p.bob=.07+.05*Math.sin(t*2.2);p.roll=.07*Math.sin(t*1.8);p.wing=.18*Math.sin(t*3);p.tail=.18*Math.sin(t*4);}
@@ -180,7 +205,8 @@ const greetings=Object.freeze({
  fish:Object.freeze({line:'扑腾！我真的还活着。',duration:1.15}),
  sword:Object.freeze({line:'剑鸣回应，与你同游。',duration:1.4}),
  shuttle:Object.freeze({line:'收到指令！推进器预热。',duration:1.4}),
- horse:Object.freeze({line:'嘶鸣！马上出发！',duration:1.4}),broom:Object.freeze({line:'魔法启动！扫帚拒绝加班！',duration:1.35}),carpet:Object.freeze({line:'叮铃！请坐稳，云端见！',duration:1.4})
+ horse:Object.freeze({line:'嘶鸣！马上出发！',duration:1.4}),broom:Object.freeze({line:'魔法启动！扫帚拒绝加班！',duration:1.35}),carpet:Object.freeze({line:'叮铃！请坐稳，云端见！',duration:1.4}),
+ toilet:Object.freeze({line:'灵感来了！冲水启动！',duration:1.4}),banana:Object.freeze({line:'香蕉充能，彪起来！',duration:1.4}),eagle:Object.freeze({line:'唳！抓紧肩带，出发！',duration:1.4}),cart:Object.freeze({line:'滴！本车商品全部打折！',duration:1.4}),bath:Object.freeze({line:'咕噜咕噜，泡泡发射！',duration:1.4})
 });
 export function mountGreeting(id){return Object.hasOwn(greetings,id)?greetings[id]:null;}
 export function mountGreetingAllowed(id,now,lastAt){return !!mountGreeting(id)&&Number.isFinite(now)&&now-lastAt>=1.8;}
@@ -196,6 +222,11 @@ export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
  else if(id==='chair'){mix('yaw',.92*Math.sin(u*Math.PI*2));mix('glow',1.55);mix('bob',.045);}
  else if(id==='fish'){mix('tail',.62*Math.sin(u*Math.PI*10));mix('roll',.19*Math.sin(u*Math.PI*8));mix('bob',.10);}
  else if(id==='sword'){mix('glow',1.85);mix('bob',.20);mix('roll',.09*beat);}
+ else if(id==='eagle'){mix('wing',.38*beat);mix('headY',.25);mix('bob',.16);}
+ else if(id==='toilet'){mix('glow',1.7);mix('bob',.15);mix('roll',.09*beat);}
+ else if(id==='banana'){mix('tail',.38*beat);mix('bob',.10);mix('glow',1.45);}
+ else if(id==='cart'){mix('glow',1.75);mix('bob',.15);mix('roll',.10*beat);}
+ else if(id==='bath'){mix('tail',.36*beat);mix('bob',.13);mix('glow',1.65);}
  else if(id==='horse'){mix('headX',-.24);mix('bob',.16);mix('tail',.40*beat);}
  else if(id==='broom'){mix('bob',.18);mix('tail',.42*beat);mix('glow',1.7);}
  else if(id==='carpet'){mix('bob',.18);mix('wing',.32*beat);mix('roll',.12*beat);}
@@ -207,15 +238,16 @@ export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
 // MOUNTS FINAL: authored contact targets and bounded camera/preview presentation.
 const contactGrips=Object.freeze(Object.fromEntries([
  ['shuttle',[.42,1.26,-.55]],['duck',[.40,1.40,-.56]],['dragon',[.40,1.40,-.53]],
- ['chair',[.41,1.40,-.55]],['owl',[.34,2.82,.15]],['horse',[.30,1.55,-.58]],['broom',[.25,1.30,-.50]]
+ ['chair',[.41,1.40,-.55]],['owl',[.34,2.82,.15]],['horse',[.30,1.55,-.58]],['broom',[.25,1.30,-.50]],['banana',[.34,1.30,-.57]],['eagle',[.34,2.82,.15]],['cart',[.42,1.83,-.62]],['bath',[.44,1.36,-.48]]
 ].map(([id,v])=>[id,Object.freeze(v)])));
 export function mountGrip(id,side,lift){
+ if(id==='toilet')return side>0?[.12,1.93,-.11]:[-.35,1.25,-.32];
  const p=Object.hasOwn(contactGrips,id)?contactGrips[id]:null;if(!p)return null;
  return [(side<0?-1:1)*p[0],p[1]-(Number.isFinite(lift)?lift:0),p[2]];
 }
 const framing=Object.freeze({
  owl:Object.freeze([1.24,.58]),fish:Object.freeze([1.08,.18]),sword:Object.freeze([1.08,.12]),
- duck:Object.freeze([1.05,.03]),dragon:Object.freeze([1.08,.07]),chair:Object.freeze([1.06,.08]),shuttle:Object.freeze([1.06,.02]),horse:Object.freeze([1.13,.12]),broom:Object.freeze([1.12,.08]),carpet:Object.freeze([1.14,.15])
+ duck:Object.freeze([1.05,.03]),dragon:Object.freeze([1.08,.07]),chair:Object.freeze([1.06,.08]),shuttle:Object.freeze([1.06,.02]),horse:Object.freeze([1.13,.12]),broom:Object.freeze([1.12,.08]),carpet:Object.freeze([1.14,.15]),toilet:Object.freeze([1.12,.08]),banana:Object.freeze([1.12,.08]),eagle:Object.freeze([1.25,.58]),cart:Object.freeze([1.16,.15]),bath:Object.freeze([1.13,.08])
 });
 export function mountCameraFrame(id,aspect=16/9){
  const f=Object.hasOwn(framing,id)?framing[id]:[1,0],a=Number.isFinite(aspect)&&aspect>0?aspect:16/9;
@@ -252,7 +284,12 @@ const audioProfiles=Object.freeze(Object.fromEntries([
  ['fish','sine','triangle',1.98,.73,1.08,1.48,5.6,.23,1.55,1.35,.82],
  ['horse','triangle','square',.91,.52,.65,1.48,9,.26,.86,1.37,.80],
  ['broom','sine','triangle',2.18,.62,1.20,1.45,3.8,.17,1.93,1.40,.81],
- ['carpet','triangle','sine',1.74,.81,.94,1.46,2.3,.19,1.76,1.38,.82]
+ ['carpet','triangle','sine',1.74,.81,.94,1.46,2.3,.19,1.76,1.38,.82],
+ ['toilet','sine','square',.77,.61,.85,1.45,5.4,.22,1.16,1.37,.80],
+ ['banana','triangle','triangle',1.16,.55,.75,1.44,12,.20,1.26,1.36,.79],
+ ['eagle','triangle','sine',1.35,.69,.81,1.49,5.2,.29,1.21,1.39,.81],
+ ['cart','square','triangle',1.43,.50,.83,1.42,15,.20,1.51,1.43,.78],
+ ['bath','sine','triangle',2.12,.78,1.03,1.44,4.1,.25,1.68,1.38,.82]
 ].map(([id,wave,subWave,pitch,subRatio,filter,volume,rate,depth,jetPitch,jetVolume,wind])=>[id,Object.freeze({id,wave,subWave,pitch,subRatio,filter,volume,rate,depth,jetPitch,jetVolume,wind})])));
 const audioClamp=(v,min,max)=>Math.max(min,Math.min(max,Number.isFinite(v)?v:min));
 export function mountAudioProfile(id){return Object.hasOwn(audioProfiles,id)?audioProfiles[id]:audioProfiles.sport;}
