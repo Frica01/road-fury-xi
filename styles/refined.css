@@ -512,7 +512,6 @@ body.landscape-ui #overlay .world-selection-hint{font-size:10px;margin:3px 0}
 /* Every native top-layer dialog shares logical landscape sizing and safe-area bounds. */
 body.landscape-ui dialog[open]{position:fixed!important;inset:auto!important;left:var(--game-center-x,50%)!important;top:var(--game-center-y,50%)!important;margin:0!important;box-sizing:border-box;width:min(860px,calc(var(--game-w) - 2*max(12px,var(--safe-l),var(--safe-r))))!important;max-width:none!important;max-height:calc(var(--game-h) - 2*max(8px,var(--safe-t),var(--safe-b)))!important;overflow:auto;overscroll-behavior:contain;transform:translate(-50%,-50%)}
 body.game-rotated dialog[open]{transform:translate(-50%,-50%) rotate(90deg)!important}
-body.landscape-ui #racePause[open]{width:min(720px,calc(var(--game-w)*.86))!important}
 body.landscape-ui #racePause .race-pause-body{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
 body.landscape-ui #wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #advancedSettings[open]{width:min(820px,94vw);padding:12px}
