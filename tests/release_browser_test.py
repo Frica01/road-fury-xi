@@ -22,6 +22,7 @@ with sync_playwright() as p:
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
     page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
+    assert [page.locator('#'+key).input_value() for key in ('musicVolume','engineVolume','effectsVolume')]==['65','65','80']
     assert not page.evaluate('roadQA.artAudit().preview'), 'garage must not allocate a second WebGL renderer on startup'
     assert page.locator('#skinPreview canvas').count()==0
     assert page.locator('#skinPicker img[loading=lazy][decoding=async]').count()==17
@@ -31,20 +32,30 @@ with sync_playwright() as p:
     assert not any(key in url for key in optional for url in texture_urls()),texture_urls()
     def startup_sample():
         return page.evaluate("""()=>{const r=performance.getEntriesByType('resource'),n=performance.getEntriesByType('navigation')[0],m=performance.getEntriesByName('road-engine-ready')[0];return {readyMs:m.startTime,observedMs:performance.now(),resources:r.length,transferBytes:r.reduce((s,e)=>s+e.transferSize,0),navigationBytes:n.transferSize,cacheHits:r.filter(e=>e.transferSize===0&&e.decodedBodySize>0).length};}""")
-    print('STARTUP p53 cold software Chromium',startup_sample(),flush=True)
+    print('STARTUP p54 cold software Chromium',startup_sample(),flush=True)
     # Same browser context; navigate away instead of a forced reload. No Service Worker in QA.
     for sample in range(3):
         page.goto('about:blank')
         page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
         page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
         assert not any(key in url for key in optional for url in texture_urls()),texture_urls()
-        print(f'STARTUP p53 warm {sample+1} software Chromium',startup_sample(),flush=True)
+        print(f'STARTUP p54 warm {sample+1} software Chromium',startup_sample(),flush=True)
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
     page.evaluate("document.querySelector('[data-scene=cyber]').click()")
     page.wait_for_function("roadQA.artAudit().textureStatus.cyberAsphalt && roadQA.artAudit().textureStatus.cyberHeight")
     assert not any('jungle-soil' in url for url in texture_urls()),texture_urls()
     page.evaluate("document.querySelector('[data-scene=rift]').click()")
     print('PASS per-world texture loading with unchanged source images',flush=True)
+    # Explicit existing values must win, including zero. Keep QA saves isolated.
+    page.evaluate("localStorage.setItem('rf11settings',JSON.stringify({musicVolume:0,engineVolume:85,effectsVolume:45}))")
+    page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
+    page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+    assert [page.locator('#'+key).input_value() for key in ('musicVolume','engineVolume','effectsVolume')]==['0','85','45']
+    page.evaluate("localStorage.removeItem('rf11settings')")
+    page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
+    page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+    page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
+    print('PASS default audio balance and explicit saved volume including zero',flush=True)
     # Opt-in native API lab: software WebGL actual draw/readback; WebGPU availability varies.
     assert not page.evaluate("document.querySelector('#gpuLabDialog').open")
     page.evaluate("document.querySelector('#gpuLabOpen').click()")
@@ -276,6 +287,6 @@ with sync_playwright() as p:
         page.wait_for_function('roadQA.diagnostic().chunkCount===0 && roadQA.diagnostic().performance.pendingChunks===0')
         clean=page.evaluate('roadQA.diagnostic()')
         assert clean['contextLost']==0 and not clean['errors'] and not errors and not bad,(clean,errors,bad)
-        print('MEMORY p53 cycle',cycle+1,{'liveGeometries':live['geometries'],'menuGeometries':clean['geometries'],'liveTextures':live['textures'],'menuTextures':clean['textures'],'chunks':clean['chunkCount'],'pending':clean['performance']['pendingChunks']},flush=True)
+        print('MEMORY p54 cycle',cycle+1,{'liveGeometries':live['geometries'],'menuGeometries':clean['geometries'],'liveTextures':live['textures'],'menuTextures':clean['textures'],'chunks':clean['chunkCount'],'pending':clean['performance']['pendingChunks']},flush=True)
     print('PASS six real rendering lifecycle cycles; zero leftover chunks and no context loss',flush=True)
     browser.close()

@@ -140,7 +140,7 @@ with sync_playwright() as w:
                 d.locator('[data-settings-category="driving"]').click()
                 assert control('cameraMode').is_visible()
                 d.locator('[data-settings-category="audio"]').click()
-                for key,default in [('musicVolume','40'),('engineVolume','85'),('effectsVolume','80')]:
+                for key,default in [('musicVolume','65'),('engineVolume','65'),('effectsVolume','80')]:
                     assert d.locator('#'+key).is_visible() and d.locator('#'+key).input_value()==default
                 assert not control('cameraMode').is_visible()
                 d.locator('[data-settings-category="graphics"]').click()
