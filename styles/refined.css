@@ -660,3 +660,23 @@ body.landscape-ui #overlay .play-nav :is(#onlineOpen,#careerOpen,#wardrobeOpen,#
 body.landscape-ui #mountBrowser .mount-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 body.landscape-ui #mountBrowser .mount-cards button{min-height:100px}
 #mountBrowser button:focus-visible,#overlay button:focus-visible{outline:2px solid #a6eeff;outline-offset:2px}
+
+/* Screenshot-driven first-fold correction: the action and mount cards precede configuration. */
+#overlay .setup-panel #start{display:block;width:100%;margin:4px 0 10px}
+#wardrobe .garage-stage #skinPreview canvas{display:block;width:100%!important;height:100%!important;object-fit:contain}
+#mountBrowser .mount-tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#mountBrowser .mount-tabs button{overflow-wrap:anywhere;line-height:1.2}
+body.landscape-ui #mountBrowser .mount-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.landscape-ui #mountBrowser .mount-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+body.landscape-ui #wardrobe .garage-tabs{margin-top:5px;gap:5px}
+body.landscape-ui #wardrobe .garage-tab{min-height:38px;padding:4px}
+body.landscape-ui #wardrobe .wardrobe-header{padding-bottom:5px}
+body.landscape-ui #wardrobe .rc2-garage h3{margin:2px 0 5px}
+@media(min-width:580px) and (max-height:520px){
+ #wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ #wardrobe .garage-stage #skinPreview{height:140px}
+ #wardrobe .garage-tabs{margin-top:5px}
+ #wardrobe .garage-tab{min-height:38px;padding:4px}
+ #wardrobe .wardrobe-header{padding-bottom:5px}
+ #wardrobe .rc2-garage h3{margin:2px 0 5px}
+}

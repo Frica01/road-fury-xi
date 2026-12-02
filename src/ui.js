@@ -139,7 +139,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  $('wardrobeLabel').textContent=$('wardrobeLabel').textContent.replace('换装 · ','车库 · ');
  const riderHeading=setup.querySelector('.rider-heading');if(riderHeading)riderHeading.hidden=true;
  const management=setup.querySelector('.rc2-management');if(management){management.append($('pwaOpen'),$('guestSaveOpen'));management.querySelector('summary').textContent='游戏管理 · 存档 / 安装';}
- $('settings').after($('start'));
+ setup.querySelector('.section-heading').after($('start'));
  function refreshAction(){
   const mode=$('raceType'),distance=$('raceDistance'),diff=$('difficulty');
   summary.textContent=$('sceneName').textContent+' · '+mode.options[mode.selectedIndex].textContent+(mode.value==='free'?'':' · '+Number(distance.value)/1000+' km')+(!diff.disabled?' · '+diff.options[diff.selectedIndex].textContent:'');
