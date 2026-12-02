@@ -236,3 +236,12 @@
 
 - 上一轮 p42 主分支 Game CI 46850236800 的 regression/container 均已确认成功。
 - p43 隔离 JS 执行实际提交 racecraft_test.mjs（Node assert/文件读取适配）36/36；game.js 去除模块 import 后语法编译通过；实际主循环结算片段模拟 3/3（有排名单机触发一次末段回放与净升结算，计时保留原结果，联机不采样或生成单机回放）。以上不是完整 Node/浏览器/真实设备运行，p43 完整 CI 待确认。
+
+
+### PLAYABILITY VI · 荣耀征途（开发候选）
+- 复用骑手成就弹窗：新增每日挑战、累计驾驶数据及7个永久驾驶称号。每日从6个模板确定性轮换3项，UTC 00:00（北京时间08:00）按完赛日期结算；同日每任务只计一次荣誉，日期回拨不重复领取，错过日期无惩罚、不补签、不发金币或性能奖励。称号为永久收藏展示，暂不支持装备到骑手名牌；旧生涯星级、地图勋章、限定尾焰不变。
+- 仅3/6km单机正式完赛（含计时）累计场次、完赛里程、零碰撞/零复位场次、前三与完成挑战数；自由驾驶、未完赛、QA和联机不计；计时不计前三。新增统计从p44开始，不推算历史里程；原有地图探索记录可直接解锁对应称号。结果页追加新称号和完成挑战提示。
+- 荣誉数据使用可选 progress.glory；cleanProgress 清洗有界计数、日期及每日进度，旧存档无字段时保持原形状，现有 JSON v1/手动云备份可携带；不变更服务端数据库/协议6。旧版本客户端可能丢弃新字段，回滚前导出备份。纯本地荣誉依赖设备时间与存档，不属于服务器权威排名，手工恢复旧备份不保证防重复。
+- 接力：src/session.js cleanGlory/gloryDay/dailyChallenges/glorySummary/completeGlory/completeProgress；src/game.js renderGlory/finishSession；index.html achievementDialog。PWA p44。修复p43 CI 的同距离后车间距负零（-0）；新增荣誉轮换、日期回拨、无效模式、旧存档与备份回归。
+
+基线 cbef6bf 的 CI 46850997855：regression 在 racecraft snapshot 严格断言因 -0 与 0 不同失败；本轮修复实际函数而非放宽断言。p44 完整CI与真实设备、云备份实机操作待确认。

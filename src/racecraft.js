@@ -85,7 +85,7 @@ export function engineMix(speed,throttle,boost,down=false){const kmh=Math.abs(sp
 export function raceSnapshot(d,rivals){
  let rank=1,ahead=Infinity,behind=Infinity;
  for(const r of rivals){if(!Number.isFinite(r.d))continue;const gap=r.d-d;
-  if(gap>0){rank++;ahead=Math.min(ahead,gap);}else behind=Math.min(behind,-gap);
+  if(gap>0){rank++;ahead=Math.min(ahead,gap);}else behind=Math.min(behind,Math.abs(gap));
  }
  return {rank,ahead,behind};
 }
