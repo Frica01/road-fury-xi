@@ -79,3 +79,55 @@ export function validGhost(g,distance=6000){return !!g&&Number.isFinite(g.time)&
 export function ghostAt(frames,t){if(!frames?.length||t<0||t>frames.at(-1)[0])return null;let lo=0,hi=frames.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(frames[mid][0]<=t)lo=mid;else hi=mid;}const a=frames[lo],b=frames[hi],u=clamp((t-a[0])/Math.max(.001,b[0]-a[0]),0,1);return {d:a[1]+(b[1]-a[1])*u,x:a[2]+(b[2]-a[2])*u,y:a[3]+(b[3]-a[3])*u,down:!!(u<.5?a[4]:b[4])};}
 export function updateBest(records,key,time,frames){const candidate={time:Math.round(time*100)/100,frames};const distance=ghostDistance(key);if(!validGhost(candidate,distance))return false;if(validGhost(records[key],distance)&&records[key].time<=candidate.time)return false;records[key]=candidate;const keys=Object.keys(records);while(keys.length>12)delete records[keys.shift()];return true;}
 export function engineMix(speed,throttle,boost,down=false){const kmh=Math.abs(speed)*3.6,steps=[0,43,82,128,180,237],gear=speed<-.1?0:steps.filter(s=>kmh>=s).length;const base=steps[Math.max(0,gear-1)]||0,next=steps[gear]||335;const rpm=clamp(2400+clamp((kmh-base)/(next-base),0,1)*6800+throttle*500+(boost?600:0),1800,9800);return {gear,rpm,hz:rpm/60*1.55,sub:rpm/120,filter:350+rpm*.18,gain:down?0:.024+.022*throttle+.014*clamp(kmh/300,0,1)};}
+
+
+// PLAYABILITY V: read-only race rhythm. All ranks use the existing distance ordering.
+export function raceSnapshot(d,rivals){
+ let rank=1,ahead=Infinity,behind=Infinity;
+ for(const r of rivals){if(!Number.isFinite(r.d))continue;const gap=r.d-d;
+  if(gap>0){rank++;ahead=Math.min(ahead,gap);}else behind=Math.min(behind,-gap);
+ }
+ return {rank,ahead,behind};
+}
+export function racePhase(d,finish){
+ const remaining=Math.max(0,finish-d);
+ return remaining<=500?3:remaining<=1000?2:d>=Math.min(600,finish*.2)?1:0;
+}
+const phaseNames=['开局争夺','中段角逐','最后1公里','最后500米'];
+export function resetRacePulse(d,rivals){
+ const s=raceSnapshot(d,rivals);
+ return {...s,startRank:s.rank,bestRank:s.rank,worstRank:s.rank,phase:0,finalRank:null,highWater:d,nextAt:0,highlight:false,ended:false};
+}
+// Sample every 0.2s, or immediately on a milestone/finish. Never replay phases on retreat.
+export function racePulseStep(s,d,time,rivals,finish,force=false,down=false){
+ if(s.ended||!Number.isFinite(d)||!Number.isFinite(time)||!(finish>1000))return null;
+ const phase=Math.max(s.phase,racePhase(d,finish)),changed=phase!==s.phase;
+ if(!force&&!changed&&time+1e-9<s.nextAt)return null;
+ const oldRank=s.rank,oldPhase=s.phase,forward=d>s.highWater;
+ Object.assign(s,raceSnapshot(d,rivals));
+ s.nextAt=time+.2;s.highWater=Math.max(s.highWater,d);s.phase=phase;
+ s.bestRank=Math.min(s.bestRank,s.rank);s.worstRank=Math.max(s.worstRank,s.rank);
+ if(oldPhase<2&&phase>=2)s.finalRank=s.rank;
+ const comeback=!s.highlight&&!down&&forward&&s.finalRank!==null&&s.finalRank-s.rank>=2;
+ if(comeback)s.highlight=true;
+ if(force)s.ended=true;
+ return {changed,phase,gain:oldRank-s.rank,comeback};
+}
+export function racePulseText(s){
+ if(!s||s.ended)return '';
+ const ahead=Number.isFinite(s.ahead)?'前 '+Math.round(s.ahead)+'m':'';
+ const behind=Number.isFinite(s.behind)?'后 '+Math.round(s.behind)+'m':'';
+ // Keep one gap on the compact HUD; close pursuer takes priority for a leader or near tie.
+ const gap=s.rank===1?behind:s.behind<=8&&s.behind<s.ahead?behind:ahead;
+ return phaseNames[s.phase]+(gap?' · '+gap:'');
+}
+export function racePulseSummary(s){
+ if(!s?.ended)return '';
+ const gain=s.finalRank===null?0:s.finalRank-s.rank;
+ const total=s.startRank-s.rank;
+ const parts=[total>0?'全程净升 '+total+' 位':total<0?'全程净降 '+(-total)+' 位':'全程名次持平'];
+ if(s.finalRank!==null)parts.push(gain>0?'末段净升 '+gain+' 位':gain<0?'末段净降 '+(-gain)+' 位':'末段守住名次');
+ if(s.rank===1&&s.behind<=8)parts.push('险胜 · 后车 '+s.behind.toFixed(1)+'m');
+ else if(s.ahead<=8)parts.push('紧贴前车 '+s.ahead.toFixed(1)+'m');
+ return parts.join(' · ');
+}
