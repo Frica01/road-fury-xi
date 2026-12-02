@@ -9,9 +9,11 @@ export function loadSurface(name,renderer,{data=false,repeat=1}={}){
 export function surfacePack(renderer,scene){
  const pack={};for(const name of ['asphalt','soil','sand','grass','paint-wear'])pack[name]=loadSurface(name,renderer);
  pack.ripple=loadSurface('water-normal',renderer,{data:true,repeat:1});pack.height=loadSurface('asphalt-height',renderer,{data:true});pack.fabric=loadSurface('fabric-height',renderer,{data:true,repeat:3});
- pack.coastalAsphalt=loadSurface('coastal-asphalt',renderer);pack.coastalHeight=loadSurface('coastal-asphalt-height',renderer,{data:true});
- pack.cyberAsphalt=loadSurface('cyber-asphalt',renderer);pack.cyberHeight=loadSurface('cyber-asphalt-height',renderer,{data:true});
- pack.jungleSoil=loadSurface('jungle-soil',renderer);pack.jungleHeight=loadSurface('jungle-soil-height',renderer,{data:true});
+ // Map-specific textures are fetched once, on the first relevant selection or portal.
+ const lazy=(key,load)=>Object.defineProperty(pack,key,{enumerable:true,configurable:true,get(){const texture=load();Object.defineProperty(pack,key,{value:texture,enumerable:true});return texture;}});
+ lazy('coastalAsphalt',()=>loadSurface('coastal-asphalt',renderer));lazy('coastalHeight',()=>loadSurface('coastal-asphalt-height',renderer,{data:true}));
+ lazy('cyberAsphalt',()=>loadSurface('cyber-asphalt',renderer));lazy('cyberHeight',()=>loadSurface('cyber-asphalt-height',renderer,{data:true}));
+ lazy('jungleSoil',()=>loadSurface('jungle-soil',renderer));lazy('jungleHeight',()=>loadSurface('jungle-soil-height',renderer,{data:true}));
  // Separate from sky colour: a soft reflection source for painted and metallic parts.
  pack.environment=new T.TextureLoader().load(asset('textures','studio-reflection.png'),t=>{scene.environment=t;},undefined,()=>console.warn('Reflection texture unavailable'));
  pack.environment.mapping=T.EquirectangularReflectionMapping;pack.environment.colorSpace=T.SRGBColorSpace;return pack;

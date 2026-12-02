@@ -17,6 +17,7 @@ from server.request_guard import same_site_origin
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = Path(os.getenv('ROAD_FURY_WEB', str(ROOT))).resolve()
@@ -444,7 +445,11 @@ async def websocket(ws: WebSocket):
 
 for directory in ('src','styles','assets','vendor'):
     if (WEB/directory).is_dir():
-        app.mount('/'+directory,StaticFiles(directory=WEB/directory),name=directory)
+        static=StaticFiles(directory=WEB/directory)
+        # Compress text modules/styles only; leave media, save API and WebSocket untouched.
+        if directory in ('src','styles','vendor'):
+            static=GZipMiddleware(static,minimum_size=1024,compresslevel=5)
+        app.mount('/'+directory,static,name=directory)
 @app.get('/')
 @app.get('/index.html')
 async def index(): return FileResponse(WEB/'index.html',headers={'Cache-Control':'no-cache'})

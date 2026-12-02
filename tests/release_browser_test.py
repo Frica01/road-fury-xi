@@ -22,6 +22,20 @@ with sync_playwright() as p:
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
     page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
+    assert not page.evaluate('roadQA.artAudit().preview'), 'garage must not allocate a second WebGL renderer on startup'
+    assert page.locator('#skinPreview canvas').count()==0
+    assert page.locator('#skinPicker img[loading=lazy][decoding=async]').count()==17
+    print('PASS startup defers optional garage WebGL and portrait decoding',flush=True)
+    texture_urls=lambda: page.evaluate("performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.includes('/assets/textures/'))")
+    optional=('coastal-asphalt','cyber-asphalt','jungle-soil')
+    assert not any(key in url for key in optional for url in texture_urls()),texture_urls()
+    start=page.evaluate("({elapsedMs:performance.now(),resources:performance.getEntriesByType('resource').length,transferBytes:performance.getEntriesByType('resource').reduce((n,e)=>n+e.transferSize,0)})")
+    print('STARTUP p52 cold software Chromium',start,flush=True)
+    page.evaluate("document.querySelector('[data-scene=cyber]').click()")
+    page.wait_for_function("roadQA.artAudit().textureStatus.cyberAsphalt && roadQA.artAudit().textureStatus.cyberHeight")
+    assert not any('jungle-soil' in url for url in texture_urls()),texture_urls()
+    page.evaluate("document.querySelector('[data-scene=rift]').click()")
+    print('PASS per-world texture loading with unchanged source images',flush=True)
     # Opt-in native API lab: software WebGL actual draw/readback; WebGPU availability varies.
     assert not page.evaluate("document.querySelector('#gpuLabDialog').open")
     page.evaluate("document.querySelector('#gpuLabOpen').click()")
@@ -193,6 +207,12 @@ with sync_playwright() as p:
     assert audit['shellVisible'] and audit['wheelVisible'] and audit['riderY']==0 and audit['spirit']['id'] is None,audit
     # Showroom clones animate without mutating live race head/tail transforms.
     page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
+    assert page.evaluate('roadQA.artAudit().preview') and page.locator('#skinPreview canvas').count()==1
+    page.evaluate("window.firstGarageCanvas=document.querySelector('#skinPreview canvas');document.querySelector('#wardrobeClose').click()")
+    page.wait_for_function("roadQA.garageAudit().id===null")
+    page.evaluate("document.querySelector('#wardrobeOpen').click()")
+    assert page.evaluate("window.firstGarageCanvas===document.querySelector('#skinPreview canvas')")
+    page.evaluate("document.querySelector('[data-view=vehicle]').click()")
     for mount in ('duck','dragon','owl','chair','fish','sword','shuttle'):
         page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
         before=page.evaluate('roadQA.garageAudit()')
