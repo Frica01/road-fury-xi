@@ -141,3 +141,16 @@ export function clarityBudget(profile,{resolution='auto',policy='clarity',edge='
  const strength=sharpen==='on'?.24:sharpen==='auto'&&bloom?.12:0;
  return {requestedRatio:requested,baseRatio,ratio,limited:baseRatio<requested-.001,policy:strategy,level:l,bloom,shadowInterval,decorativeLevel,antialias,sharpen:strength,post:bloom||antialias||strength>0};
 }
+
+
+// PERFORMANCE IV: visual-only hysteresis. The rider, silhouette, physics and root
+// visibility are not governed by this function.
+export function rivalDetailTier(previous,distance,quality='high',action=false){
+ if(action)return 0;
+ const d=Number.isFinite(distance)?Math.max(0,distance):0;
+ const [near,far]=quality==='low'?[28,52]:quality==='mid'?[38,68]:[52,95];
+ const p=previous===1||previous===2?previous:0;
+ if(p===0)return d>far+6?2:d>near+4?1:0;
+ if(p===1)return d<near-4?0:d>far+6?2:1;
+ return d<near-4?0:d<far-6?1:2;
+}

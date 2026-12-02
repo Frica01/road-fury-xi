@@ -133,3 +133,9 @@
 
 - p29基线654fa49：Game CI 46830556577 container成功，regression失败；日志确认jump_performance_test旧adaptFrame(drawMs及release_test旧returnToMenu固定字符串未同步。本轮修复对应断言，保持实际运行行为。
 - PERFORMANCE III：扩展performance_n_test.mjs（高清优先阶梯、固定/流畅策略、设备像素与尺寸上限、后处理开关和低画质直出）、quality_test.mjs（四项设置及备份）、playability_ui_test.py（横屏图形配置控件）、release_browser_test.py（实际ShaderPass、125%绘图缓冲及texel、恢复低画质直出、着色器错误监听）。p30缓存同步。通过GitHub连接器编辑，未本地执行完整Node/Chromium，新CI待核实。真实GPU帧率、画质主观对比、手机发热及生产未验收。
+
+
+- p30基线90ac393：Game CI 46831569092 container成功、regression失败，日志确认terrain_test.mjs仍检查旧renderSettings.bloom分支，本轮同步实际visualBudget.post分支。
+- PERFORMANCE IV：扩展performance_n_test.mjs（距离滞回、动作强制细节、非索引合批与实例排除、实际渲染门控顺序），release_browser_test.py（真实Three.js的20对手、60实例网格、560原零件、2个实例几何与4种共享基础几何、LOD可见性与骑手/根节点不受影响），保留原12图/17骑手/12座驾/碰撞回归。p31同步缓存断言。通过GitHub连接器修改，未在本地执行完整Node/Chromium；新CI待核实。没有真实GPU对比、手机性能与生产验收。
+
+- 新增对手同屏的真实rAF绘制及Shader错误检查；软件WebGL仍仅功能检查。

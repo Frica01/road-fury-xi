@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep,clarityBudget,renderProfile} from '../src/performance.js';
+import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep,clarityBudget,renderProfile,rivalDetailTier} from '../src/performance.js';
 const src=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 let n=0;function test(name,fn){fn();n++;console.log('PASS '+name);}
 function simulate(fps){let elapsed=0,d=0,steps=0,dropped=0;for(let i=0;i<fps*10;i++){const p=frameStepPlan(1/fps);elapsed+=p.total;dropped+=p.dropped;for(let j=0;j<p.count;j++){d+=75*p.dt;steps++;assert(p.dt<=.025+1e-10);}}return {elapsed,d,steps,dropped};}
@@ -45,7 +45,7 @@ test('intentional 30fps and display-limited 120fps do not trigger resolution dow
  }
  const p=createFramePacer(),s=adaptiveState();for(let i=0;i<120;i++)p.step(i*1000/60,'60');for(let i=0;i<180;i++){const f=p.step(2000+i*40,'60');if(f.draw&&f.intervalMs!==null)adaptiveStep(s,f.intervalMs,f.budgetMs);}assert(s.level>=1);
 });
-test('game render cap is applied only after simulation and online tick',()=>{const i=src.indexOf("const pacing=manual?null:renderPacer.step");assert(i>src.indexOf('if(onlineRace)onlineFrame(now,plan.total)'));assert(i>src.indexOf('for(let sub=0;sub<stepPlan.count;sub++)'));assert(src.includes('if(pacing?.draw){adaptFrame(pacing.intervalMs'));});
+test('game render cap is applied only after simulation and online tick',()=>{const i=src.indexOf("const pacing=manual?null:renderPacer.step");assert(i>src.indexOf('if(onlineRace)onlineFrame(now,plan.total)'));assert(i>src.indexOf('for(let sub=0;sub<stepPlan.count;sub++)'));assert(src.includes('if(pacing?.draw){for(const r of rivals)if(r.root.visible)updateRivalDetail'));assert(src.includes('adaptFrame(pacing.intervalMs'));});
 
 
 test('PERFORMANCE III clarity-first drops bloom and decorations before resolution; fixed retains ratio',()=>{
@@ -65,4 +65,19 @@ test('resolution and optional post obey independent settings, device bounds and 
   const v=clarityBudget(p,{resolution,level,width:640,height:360,edge:'on',sharpen:'on'});assert(v.ratio>0&&v.ratio<=2&&v.post&&v.antialias&&v.sharpen===.24);
  }
  const no=clarityBudget(renderProfile('high',false,2),{edge:'off',sharpen:'off',level:1});assert(!no.post);
+});
+
+
+test('PERFORMANCE IV rival detail hysteresis keeps near/action detail and never mutates physics',()=>{
+ for(const [q,n,f] of [['low',28,52],['mid',38,68],['high',52,95]]){
+  assert.equal(rivalDetailTier(0,n+3,q),0);assert.equal(rivalDetailTier(0,n+5,q),1);
+  assert.equal(rivalDetailTier(1,n-3,q),1);assert.equal(rivalDetailTier(1,n-5,q),0);
+  assert.equal(rivalDetailTier(1,f+7,q),2);assert.equal(rivalDetailTier(2,f-5,q),2);assert.equal(rivalDetailTier(2,f-7,q),1);
+  assert.equal(rivalDetailTier(2,0,q),0);assert.equal(rivalDetailTier(2,1000,q,true),0);
+ }assert.equal(rivalDetailTier(2,NaN),0);
+});
+test('static batch can merge matching nonindexed scenery but excludes instances and preserves collision marks',()=>{
+ const f=batchFixture();f.a.geometry.index=null;f.b.geometry.index=null;f.c.isInstancedMesh=true;
+ f.ctx.batchStatic(f.parent,o=>o.userData.groundStrip===true);
+ assert.equal(f.perfStats.batchedMeshes,1);assert(f.parent.children.includes(f.c)&&f.parent.children.includes(f.e));
 });

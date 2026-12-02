@@ -45,6 +45,24 @@ with sync_playwright() as p:
     page.evaluate("""()=>{for(const id of ['resolutionScale','postAA','sharpenMode','renderPolicy']){const e=document.getElementById(id);e.value=id==='renderPolicy'?'clarity':'auto';e.dispatchEvent(new Event('change'));}roadQA.step(1);}""")
     assert not page.evaluate('roadQA.diagnostic().capture.clarity.post')
     print('PASS actual clarity pass and resolution controls',flush=True)
+    # Real Three.js instances and visual-only LOD; no hardware FPS claim.
+    audit=page.evaluate('roadQA.diagnostic().rivalRendering')
+    assert audit['actors']==20 and audit['instanceMeshes']==60 and audit['representedParts']==560 and audit['avoidedFineMeshSubmissions']==500 and audit['uniqueInstanceGeometries']==2 and audit['sharedPrimitiveGeometries']==4,audit
+    near=page.evaluate("roadQA.rivalRenderProbe(0,'high')")
+    mid=page.evaluate("roadQA.rivalRenderProbe(65,'high')")
+    far=page.evaluate("roadQA.rivalRenderProbe(110,'high')")
+    assert near['tier']==0 and all(near['fine']) and all(near['trim']),near
+    assert mid['tier']==1 and not any(mid['fine']) and all(mid['trim']),mid
+    assert far['tier']==2 and not any(far['fine']) and not any(far['trim']),far
+    assert near['rider']==mid['rider']==far['rider'] and near['root']==far['root']
+    action=page.evaluate("roadQA.rivalRenderProbe(110,'high',true)")
+    assert action['tier']==0 and all(action['fine']) and all(action['trim']),action
+    # Submit the instanced rival geometry through the live renderer as well.
+    page.evaluate("document.querySelector('#raceType').value='item';syncModeDescription();document.querySelector('#debugToggle').click();roadQA.start('road');roadQA.perfLive()")
+    page.wait_for_function("roadQA.diagnostic().capture.frame.count>=2 && roadQA.diagnostic().rivalRendering.tiers[0]>0",timeout=60000)
+    assert not errors and not bad,(errors,bad)
+    page.evaluate("document.querySelector('#debugToggle').click();roadQA.menu();roadQA.step(1)")
+    print('PASS shared rival geometry, instancing and LOD hysteresis',flush=True)
     # Exercise actual geometry/material creation for all legacy save IDs in QA.
     ids=page.locator('#skinPicker [data-outfit]').evaluate_all('(cards)=>cards.map(c=>c.dataset.outfit)')
     assert len(ids)==len(set(ids))==17
