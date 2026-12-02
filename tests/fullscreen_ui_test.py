@@ -84,6 +84,16 @@ with sync_playwright() as p:
     assert page.evaluate("""()=>{const e=new Event('gesturestart',{bubbles:true,cancelable:true});return document.querySelector('#text').dispatchEvent(e)}""")
     page.evaluate("document.querySelector('#settings').close();roadViewport.leave()")
     assert page.evaluate("""()=>{const e=new Event('touchend',{bubbles:true,cancelable:true});return document.querySelector('#attackBtn').dispatchEvent(e)}""")
+    # Extract the actual control binding, exercise multi-pointer ownership and window fallback.
+    game=(ROOT/'src/game.js').read_text()
+    controls=game[game.index('const touchPointers=new Map();'):game.index("const joystick=$('joystick')")]
+    page.evaluate("window.keyEvents=[];for(const t of ['keydown','keyup'])window.addEventListener(t,e=>keyEvents.push([e.type,e.key]))")
+    page.add_script_tag(content=controls)
+    page.evaluate("""()=>{const b=document.querySelector('#attackBtn');b.setPointerCapture=()=>{throw Error('capture unavailable')};const send=(target,type,id)=>target.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',bubbles:true,cancelable:true}));send(b,'pointerdown',1);send(b,'pointerdown',2);send(b,'pointercancel',1);send(window,'pointerup',2);}""")
+    assert page.evaluate('keyEvents')==[['keydown','j'],['keyup','j']]
+    assert not page.locator('#attackBtn').evaluate("e=>e.classList.contains('active')")
+    page.evaluate("""()=>{const b=document.querySelector('#attackBtn');b.dispatchEvent(new PointerEvent('pointerdown',{pointerId:3,pointerType:'touch',bubbles:true,cancelable:true}));b.dispatchEvent(new PointerEvent('lostpointercapture',{pointerId:3,pointerType:'touch',bubbles:true}));}""")
+    assert page.evaluate('keyEvents')==[['keydown','j'],['keyup','j'],['keydown','j'],['keyup','j']]
     page.close()
     print('PASS scoped race gesture cancellation and zoomed portrait fit / recovery; simulated visualViewport, not iPhone',flush=True)
     b.close()
