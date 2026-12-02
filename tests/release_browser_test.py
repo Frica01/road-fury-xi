@@ -66,7 +66,21 @@ with sync_playwright() as p:
         if mount in ('dragon','fish'):
             assert len(audit['tails'])==1 and abs(audit['tails'][0])<=.341,audit
         assert audit['triangles']<18000,audit
+        assert audit['spirit']=={'id':mount,'count':0,'visible':False,'finite':True},audit
+        page.evaluate("roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(8)")
+        spirit=page.evaluate('roadQA.mountAudit().spirit')
+        assert spirit=={'id':mount,'count':8,'visible':True,'finite':True},spirit
+        page.emulate_media(reduced_motion='reduce')
+        page.evaluate('roadQA.step(2)')
+        assert not page.evaluate('roadQA.mountAudit().spirit.visible')
+        page.emulate_media(reduced_motion='no-preference')
+        page.evaluate("roadQA.keys('shift',false);roadQA.keys('w',false);roadQA.step(2)")
+        assert not page.evaluate('roadQA.mountAudit().spirit.visible')
+        page.evaluate("roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(2);roadQA.pause();roadQA.step(2)")
+        assert not page.evaluate('roadQA.mountAudit().spirit.visible')
+        page.evaluate("roadQA.resume();roadQA.keys('w',false);roadQA.keys('shift',false)")
         page.evaluate("roadQA.scenario({crash:true});roadQA.step(3)")
+        assert not page.evaluate('roadQA.mountAudit().spirit.visible')
         for _ in range(100):
             state=page.evaluate('()=>{roadQA.step(6);return roadQA.state()}')
             assert state['finite'],state
@@ -78,7 +92,7 @@ with sync_playwright() as p:
     assert not page.evaluate('roadQA.mountAudit().standingLegs')
     page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='sport';el.dispatchEvent(new Event('change'));}""")
     audit=page.evaluate('roadQA.mountAudit()')
-    assert audit['shellVisible'] and audit['wheelVisible'] and audit['riderY']==0,audit
+    assert audit['shellVisible'] and audit['wheelVisible'] and audit['riderY']==0 and audit['spirit']['id'] is None,audit
     d=page.evaluate('roadQA.diagnostic()')
     assert d['chunkCount']==0 and d['contextLost']==0 and not errors and not bad and not d['errors'], (d,errors,bad)
     print('PASS 12 worlds, 5 modes represented; menu cleanup; no page/resource errors',flush=True)

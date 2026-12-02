@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint} from './vehiclefx.js';
+import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample} from './vehiclefx.js';
 const cache=new Map(),material=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48,side:T.DoubleSide});
 function mechMesh(parent,kind,hero){const key=kind+':'+hero;let g=cache.get(key);if(!g){const data=kind==='body'?bodyMechanics(hero):wheelMechanics(hero);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);}const o=new T.Mesh(g,material);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
 export function makeVehicleRig(body,wheels,upper,arms,tail,front,hero){
@@ -19,6 +19,34 @@ export function seatArm(rig,i,active){const a=rig.arms[i].arm,shoulder=rig.shoul
 }
 export function vehicleRigAudit(rig){return {pitch:rig.state.pitch,roll:rig.state.roll,brake:rig.state.brake,tail:rig.tail.emissiveIntensity,front:rig.front.emissiveIntensity,detail:rig.state.near,geometryCache:cache.size};}
 
+
+// One instanced mesh per selected mount, no per-frame mesh/material allocation.
+function makeMountSpirit(id,root,materials){
+ const p=mountSpiritProfile(id);if(!p)return null;
+ const geometry=p.kind==='bubbles'?new T.TorusGeometry(1,.12,5,12):
+  p.kind==='paper'||p.kind==='feathers'?new T.PlaneGeometry(1,1):
+  p.kind==='breath'?new T.SphereGeometry(1,8,6):new T.OctahedronGeometry(1,0);
+ const material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide});
+ materials.push(material);
+ const mesh=new T.InstancedMesh(geometry,material,24);mesh.name='mountSpirit:'+id;mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ const color=new T.Color();for(let i=0;i<24;i++)mesh.setColorAt(i,color.setHex(i%3?p.color:p.accent));
+ mesh.instanceColor.needsUpdate=true;root.add(mesh);
+ return {id,mesh,dummy:new T.Object3D(),time:0};
+}
+export function stepMountSpirit(spirit,input={},dt=0){
+ if(!spirit)return;
+ const {mesh,dummy,id}=spirit,count=mountSpiritCount(id,input);
+ mesh.count=count;mesh.visible=count>0;
+ if(!count){spirit.time=0;return;}
+ spirit.time=(spirit.time+Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)))%600;
+ for(let i=0;i<count;i++){const p=mountSpiritSample(id,i,spirit.time);dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.sx,p.sy,p.sz);dummy.rotation.set(p.rx,p.ry,p.rz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
+ mesh.instanceMatrix.needsUpdate=true;
+}
+export function mountSpiritAudit(spirit){
+ if(!spirit)return {id:null,count:0,visible:false,finite:true};
+ const {mesh,id}=spirit;return {id,count:mesh.count,visible:mesh.visible,finite:mesh.instanceMatrix.array.subarray(0,mesh.count*16).every(Number.isFinite)};
+}
 
 // Independent original meshes: no old motorcycle body is embedded here.
 // Only paint is borrowed. The caller owns/disposes every created geometry and material.
@@ -162,5 +190,6 @@ export function makeCreativeMount(id,paint){
  }
  // Record authored engine dimensions so each unique nozzle pulses without distortion.
  engines.forEach(o=>{o.userData.restZ=o.scale.z;});
- return {root,materials,wings,engines,tails,time:0};
+ const spirit=makeMountSpirit(id,root,materials);
+ return {root,materials,wings,engines,tails,spirit,time:0,voiceAt:-Infinity};
 }

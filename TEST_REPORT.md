@@ -101,3 +101,7 @@
 - 基线 3f66872：Game CI 46822220609 的 container（含真实软件WebGL）成功，regression 因 immersion_test.mjs 旧座舱固定字符串断言失败；本版对齐实际创意座驾隐藏传统仪表的逻辑，不修改该行为。修复尚待新CI确认。
 
 - a69410c：Game CI 46823267425 两项失败，日志显示 smoke 与三项历史美术测试仍固定 p21；本轮同步这四处断言至 p22，未降低测试要求。等待新提交CI。
+
+
+- p22 基线 f43dda1：Game CI 46823520815 completed/success，以对应运行日志为准。
+- MOUNTS IV：扩展 vehicle_test.mjs 的7种主题、确定性有限采样、低/中/高与减动效预算、拟声单次/冷却/静音和猫头鹰滑翔；扩展 release_browser_test.py 的七款实际Three.js实例池检查（启停氮气、暂停、减少动态、摔车、换回sport）。p23与smoke/三项历史美术断言同步。当前容器 git ls-remote 无法解析 GitHub 域名，未本地运行完整Node/Chromium；新CI待核实。真实手机、音效主观听感及生产未验收。

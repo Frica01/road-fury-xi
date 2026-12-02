@@ -86,8 +86,41 @@ export function creativeMountMotion(id,t,speed,boost=false,down=false,reduced=fa
  const time=Number.isFinite(t)?t:0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/90,0,1):0;
  if(down||reduced)return {bob:0,wing:.10,engine:1,bank:0,tail:0};
  const bird=id==='owl',duck=id==='duck',dragon=id==='dragon',fish=id==='fish';
- const flutter=duck?.24:dragon?.48:boost?.36:.59;
+ const flutter=duck?.24:dragon?.48:bird&&!boost&&v>.65?.14:boost?.36:.59;
  return {bob:Math.sin(time*(bird?6:duck?5:fish?4.4:3.4))*(bird?.055:duck?.045:.035),
   wing:.12+Math.sin(time*(boost?12:8))*flutter,engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08,
   tail:dragon||fish?Math.sin(time*(boost?11:6))*(.12+.22*v):0};
+}
+
+
+// MOUNTS IV: presentation only, fixed authored palette and bounded pool.
+const spiritProfiles=Object.freeze(Object.fromEntries([
+ ['duck','sparks',0xffcf36,0xfff4b0,[[410,255,.12,.048,'square',0],[475,290,.14,.040,'triangle',.14]]],
+ ['dragon','breath',0x3ee5a4,0xffc66b,[[105,62,.23,.055,'sawtooth',0],[210,85,.20,.026,'triangle',.04]]],
+ ['chair','paper',0xfff1d6,0xb8d9ff,[[330,480,.09,.035,'triangle',0],[660,810,.12,.031,'sine',.10]]],
+ ['fish','bubbles',0x85dbff,0xc8fff0,[[390,690,.13,.040,'sine',0],[610,1040,.12,.027,'sine',.12]]],
+ ['owl','feathers',0xe9c68b,0xfff1d2,[[310,220,.19,.043,'sine',0],[255,175,.15,.035,'sine',.19]]],
+ ['sword','runes',0xb9a2ff,0x78f7e5,[[620,1240,.18,.035,'sine',0],[930,1560,.17,.023,'triangle',.10]]],
+ ['shuttle','plasma',0x4de4ff,0xb2faff,[[185,530,.21,.040,'sine',0],[370,950,.17,.022,'sine',.03]]]
+].map(([id,kind,color,accent,voice])=>[id,Object.freeze({id,kind,color,accent,voice:Object.freeze(voice.map(Object.freeze))})])));
+export function mountSpiritProfile(id){return Object.hasOwn(spiritProfiles,id)?spiritProfiles[id]:null;}
+export function mountSpiritCount(id,{active=false,boost=false,reduced=false,quality='high'}={}){
+ return active&&boost&&!reduced&&mountSpiritProfile(id)?(quality==='low'?8:quality==='mid'?14:24):0;
+}
+export function mountVoiceCue(id,now,lastAt,boost,previous,enabled=true){
+ const p=mountSpiritProfile(id);return enabled&&boost&&!previous&&p&&Number.isFinite(now)&&now-lastAt>=1.6?p.voice:null;
+}
+// Closed-form deterministic local trail. No spawned world objects or collisions.
+export function mountSpiritSample(id,index,time){
+ const i=Number.isFinite(index)?Math.max(0,Math.floor(index)):0,t=Number.isFinite(time)?Math.max(0,time):0;
+ const phase=(t*1.65+i*.61803398875)%1,a=i*2.399963+t*2,s=i%2?1:-1;
+ const fade=Math.sin(Math.PI*phase),r=.09+phase*.34;
+ let x=s*.28+Math.cos(a)*r,y=.68+Math.sin(a)*r,z=.92+phase*2.8,sx=.07*fade,sy=sx,sz=sx,rx=a,ry=a*.7,rz=a*.4;
+ if(id==='dragon'){x=Math.cos(a)*(.05+phase*.27);y=1.16+Math.sin(a)*(.04+phase*.19);z=-1.30-phase*1.25;sx=.05+.12*fade;sy=sx;sz=.12+.23*fade;}
+ else if(id==='chair'){x=s*(.45+phase*.52)+Math.cos(a)*.16;y=.85+phase*.46+Math.sin(a)*.13;z=.85+phase*2.4;sx=.19*fade;sy=.13*fade;sz=1;rx=t*4+i;ry=t*3+i;rz=t*5+i;}
+ else if(id==='fish'){x=Math.cos(a)*(.10+phase*.45);y=.42+phase*.50;z=.98+phase*2.35;sx=.07+.11*fade;sy=sx;sz=sx;rx=.12*Math.sin(a);ry=.12*Math.cos(a);rz=0;}
+ else if(id==='owl'){x=s*(.50+phase*.60);y=2.93-phase*.35+Math.sin(a)*.13;z=.52+phase*2.4;sx=.065*fade;sy=.21*fade;sz=1;rx=t*3+i;ry=a;rz=s*.6;}
+ else if(id==='sword'){x=Math.cos(a)*r*.65;y=.28+Math.sin(a)*r*.55;z=1.04+phase*2.9;sx=.045*fade;sy=.075*fade;sz=.22*fade;}
+ else if(id==='shuttle'){x=s*.54+Math.cos(a)*r*.42;y=.68+Math.sin(a)*r*.42;z=1.06+phase*3;sx=.045*fade;sy=sx;sz=.24*fade;}
+ return {x,y,z,sx,sy,sz,rx,ry,rz};
 }
