@@ -205,3 +205,45 @@ export function garagePixelRatio(quality,dpr,mobile=false){
  const n=Number.isFinite(dpr)&&dpr>0?dpr:1;
  return Math.min(n,quality==='low'?1:quality==='mid'||mobile?1.35:2);
 }
+
+
+// MOUNT AUDIO: synthesized local player timbres. Reuse the two engine and two jet voices.
+// [wave, subWave, pitch, sub ratio, filter scale, gain, modulation Hz, depth, jet pitch, jet gain, wind]
+const audioProfiles=Object.freeze(Object.fromEntries([
+ ['sport','sawtooth','triangle',1.12,.48,1.12,1.50,0,0,1.12,1.38,.80],
+ ['cruiser','triangle','sawtooth',.68,.44,.64,1.65,19,.19,.72,1.42,.76],
+ ['cloud','sine','triangle',1.65,.67,.80,1.48,1.4,.13,1.45,1.35,.83],
+ ['hover','triangle','sine',1.82,.52,1.15,1.47,3.5,.07,1.63,1.43,.78],
+ ['trike','square','triangle',.87,.56,.57,1.35,11,.22,.94,1.30,.79],
+ ['shuttle','sine','triangle',1.42,.55,1.30,1.60,4.3,.08,1.82,1.48,.77],
+ ['sword','sine','sine',2.55,.69,1.48,1.48,2.7,.10,2.06,1.42,.82],
+ ['owl','triangle','sine',.78,.66,.68,1.50,4.8,.34,.88,1.35,.80],
+ ['duck','triangle','square',1.05,.74,.80,1.45,6.2,.18,1.03,1.32,.80],
+ ['dragon','sawtooth','triangle',.53,.48,.60,1.65,7.2,.28,.62,1.55,.75],
+ ['chair','square','sine',1.30,.58,.72,1.40,13,.18,1.28,1.37,.80],
+ ['fish','sine','triangle',1.98,.73,1.08,1.48,5.6,.23,1.55,1.35,.82]
+].map(([id,wave,subWave,pitch,subRatio,filter,volume,rate,depth,jetPitch,jetVolume,wind])=>[id,Object.freeze({id,wave,subWave,pitch,subRatio,filter,volume,rate,depth,jetPitch,jetVolume,wind})])));
+const audioClamp=(v,min,max)=>Math.max(min,Math.min(max,Number.isFinite(v)?v:min));
+export function mountAudioProfile(id){return Object.hasOwn(audioProfiles,id)?audioProfiles[id]:audioProfiles.sport;}
+export function mountAudioMix(id,mix,speed,throttle,boost,active,now,online=false,down=false){
+ const p=mountAudioProfile(id),v=audioClamp(Math.abs(speed),0,120),gas=audioClamp(throttle,0,1),t=Number.isFinite(now)?now:0;
+ const mechanical=['sport','cruiser','trike','chair'].includes(p.id);
+ const base=mechanical?audioClamp(mix?.hz,45,270):65+v*1.45+gas*22;
+ const pulse=Math.sin(t*Math.PI*2*p.rate),mod=1+p.depth*pulse*.35;
+ const audible=active&&!down;
+ const level=audioClamp(mix?.gain,0,.07)*p.volume*(1+p.depth*pulse);
+ return {id:p.id,wave:p.wave,subWave:p.subWave,frequency:audioClamp(base*p.pitch*mod,35,750),sub:audioClamp(base*p.pitch*p.subRatio/mod,25,500),filter:audioClamp((mechanical?mix?.filter:480+v*10)*p.filter,150,3200),gain:audible?audioClamp(level,0,.115):0,
+  boostGain:audible&&boost?Math.min(.21,(online?.122:.136)*p.jetVolume):0,jet:(boost?260+v*2.1:160)*p.jetPitch,over:(boost?520+v*4.2:320)*p.jetPitch,jetFilter:audioClamp((650+v*5)*p.jetPitch,250,2800),wind:p.wind};
+}
+const extraBoostVoices=Object.freeze({
+ sport:[[155,560,.28,.085,'sawtooth',0]],
+ cruiser:[[95,180,.32,.10,'triangle',0],[120,65,.20,.035,'sawtooth',.12]],
+ cloud:[[440,880,.25,.06,'sine',0],[660,1100,.20,.045,'triangle',.10]],
+ hover:[[220,900,.27,.075,'triangle',0]],
+ trike:[[200,350,.12,.055,'square',0],[260,140,.16,.055,'triangle',.13]]
+});
+export function mountBoostVoice(id,now,lastAt,boost,previous,enabled=true){
+ if(!enabled||!boost||previous||!Number.isFinite(now)||now-lastAt<1.6)return null;
+ const p=mountAudioProfile(id),notes=mountSpiritProfile(p.id)?.voice||extraBoostVoices[p.id];
+ return notes.map(([f,to,d,vol,type,delay])=>[f,to,d,Math.min(.12,vol*(mountSpiritProfile(p.id)?1.75:1)),type,delay]);
+}
