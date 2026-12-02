@@ -9,7 +9,7 @@ let n=0;const test=(name,fn)=>{fn();n++;console.log('PASS '+name)};
 const themes=Object.keys(sceneryThemes),qualities=['low','mid','high'];
 const count=b=>b.positions.length/9;
 const valid=b=>{assert.equal(b.positions.length,b.colors.length);assert.equal(b.positions.length%9,0);assert(b.positions.every(Number.isFinite));assert(b.colors.every(c=>Number.isFinite(c)&&c>=0&&c<=1));};
-test('12 unique landmark types and labels',()=>{assert.equal(themes.length,12);assert.equal(new Set(Object.values(sceneryThemes).map(t=>t.kind)).size,12);assert.equal(new Set(Object.values(sceneryThemes).map(t=>t.label)).size,12)});
+test('18 unique landmark types and labels',()=>{assert.equal(themes.length,18);assert.equal(new Set(Object.values(sceneryThemes).map(t=>t.kind)).size,18);assert.equal(new Set(Object.values(sceneryThemes).map(t=>t.label)).size,18)});
 for(const mode of themes)test(mode+' landmark geometry, colour and actual road clearance',()=>{
  for(const d of [720,2440,4340])for(const quality of qualities){const a=sceneryData(mode,d,quality);assert(a.landmark);assert(count(a.solid)>30);for(const b of [a.solid,a.light]){valid(b);for(let i=0;i<b.positions.length;i+=3){const x=b.positions[i]+roadCenter(d,mode),z=d-b.positions[i+2],offset=x-roadCenter(z,mode),bounds=roadBounds(mode,z);assert(offset<bounds.min-8||offset>bounds.max+8,`${mode} ${d} ${offset}`);}}}
 });

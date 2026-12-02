@@ -13,7 +13,7 @@ import {frameStepPlan,chunkPlan,drainChunks} from '../src/performance.js';
 import {writeSettings,settingsKey} from '../src/quality.js';
 const src=fs.readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 const line=name=>src.split('\n').find(l=>l.startsWith('function '+name+'('));
-const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean'];
+const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean','sakura','egypt','moon','giant','tropical','carnival'];
 const modes=['item','classic','pure','time','free'];
 let n=0;function test(name,fn){fn();n++;console.log('PASS '+name);}
 // Run the real finish dispatcher on all combinations, with renderer and persistence doubles.

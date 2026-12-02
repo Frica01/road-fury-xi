@@ -6,7 +6,7 @@ import {roadCenter,roadTurn,bank,branchLift,lateralLift,lateralSamples,crossBrea
 import {terrainProfile,elevation as terrainElevation,grade as terrainGrade,curvature as terrainCurvature,airborneStep as terrainFlight,TERRAIN_GRAVITY} from '../src/terrain.js';
 import {loopSample} from '../src/online-race.js';
 let n=0;function test(name,fn){fn();console.log('PASS',name);n++;}
-const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean'];
+const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean','sakura','egypt','moon','giant','tropical','carnival'];
 const src=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 const wrappers=src.slice(src.indexOf('const baseElevation='),src.indexOf('const relativeAltitude='));
 const ctx=vm.createContext({terrainElevation,terrainGrade,terrainCurvature,terrainFlight,lateralLift,loopSample,onlineRace:null,raceTerrain:terrainProfile('road')});vm.runInContext(wrappers+'\nthis.api={elevation,grade,curvature,airborneStep};',ctx);const api=ctx.api;

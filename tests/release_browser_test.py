@@ -3,14 +3,14 @@
 Real Three.js and WebGL via Chromium SwiftShader; not a real phone/GPU benchmark.
 Use a fresh browser context and QA mode. Never run against production.
 """
-import sys, os
+import sys, os, base64
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 base=sys.argv[1].rstrip('/')
 assert urlsplit(base).hostname in ('127.0.0.1','localhost'), 'isolated local instance only'
-maps=('road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean')
+maps=('road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean','sakura','egypt','moon','giant','tropical','carnival')
 modes=('item','classic','pure','time','free')
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
@@ -222,7 +222,22 @@ with sync_playwright() as p:
         assert d['chunkCount']>0 and d['drawCalls']>0 and d['triangles']>0 and d['contextLost']==0, d
         assert not errors and not d['errors'] and not bad, (errors,d['errors'],bad)
         print(f'PASS actual engine: {map_id}/{mode}',flush=True)
-    for m in maps: run(m,'free')
+    world_evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+    world_evidence.mkdir(parents=True,exist_ok=True)
+    def capture_render(path):
+        result=page.evaluate('roadQA.renderEvidence()')
+        image=result.pop('png')
+        assert result['colors']>=16 and result['triangles']>100 and result['chunks']>0,result
+        assert image.startswith('data:image/png;base64,')
+        path.write_bytes(base64.b64decode(image.split(',',1)[1]))
+        return result
+    for m in maps:
+        run(m,'free')
+        if m in ('sakura','egypt','moon','giant','tropical','carnival'):
+            page.evaluate("()=>{document.querySelector('#climateMode').value='day';roadQA.scenario({d:650,x:0,v:35,clearTraffic:true});roadQA.step(8)}")
+            view=capture_render(world_evidence/('world-'+m+'.png'))
+            assert view['map']==m and view['terrain']==m,view
+            print('PASS actual new-world rendered frame',m,view,flush=True)
     for mode in modes[:-1]: run('road',mode)
     # PLAYABILITY FINAL: exercise real game loop, result UI, retry and mode isolation.
     # Controlled QA positions shorten the race; this is not a human difficulty test.
@@ -279,15 +294,15 @@ with sync_playwright() as p:
     weather_evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
     weather_evidence.mkdir(parents=True,exist_ok=True)
     page.evaluate('roadQA.step(1)')
-    page.screenshot(path=str(weather_evidence/'weather-storm.png'))
+    capture_render(weather_evidence/'weather-storm.png')
     clearing=page.evaluate("(d)=>roadQA.weatherProbe(null,d,6)",weather['plan']['starts'][1]+1)
     assert clearing['phase']=='clearing' and clearing['visual']['wet']>.5 and clearing['visual']['rain']<.15,clearing
     page.evaluate('roadQA.step(1)')
-    page.screenshot(path=str(weather_evidence/'weather-clearing.png'))
+    capture_render(weather_evidence/'weather-clearing.png')
     clear=page.evaluate("(d)=>roadQA.weatherProbe(null,d,12)",weather['plan']['starts'][2]+1)
     assert clear['phase']=='day' and not clear['visible'] and clear['roughness']>weather['roughness'] and clear['visual']['wet']<.1,clear
     page.evaluate('roadQA.step(1)')
-    page.screenshot(path=str(weather_evidence/'weather-sun.png'))
+    capture_render(weather_evidence/'weather-sun.png')
     page.evaluate("document.querySelector('#climateMode').value='day';roadQA.menu()")
     print('PASS real climate storm / clearing / sunshine, rain fades and material dries',flush=True)
     # FUN REVOLUTION II: actual game loop, geometry and swept ground contact.

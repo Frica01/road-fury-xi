@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {racePads,padState,padContact,padStep,padNear,worldStations} from '../src/drive-feel.js';
 import {crossings} from '../src/crossings.js';
 import {roadSurface} from '../src/routes.js';
-const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean'];
+const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean','sakura','egypt','moon','giant','tropical','carnival'];
 const point=(d,x,y=0)=>({d,x,y});
 for(const map of maps)for(const mode of ['item','classic','survival','free'])for(const distance of [3000,6000]){
  const pads=racePads(map,mode,distance);
