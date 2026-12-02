@@ -3,13 +3,13 @@ import fs from 'node:fs';import vm from 'node:vm';
 import {secretState,secretBegin,secretLeave,secretOnline,secretCommand} from '../src/secret-mode.js';
 import {modeRules,completeProgress} from '../src/session.js';
 const s=secretState();assert.deepEqual(s,{active:false,tainted:false});
-assert.equal(secretCommand(s,'bad'),'unknown');assert.equal(secretCommand(s,' nitro999 '),'active');secretBegin(s);assert(s.tainted&&s.active);
+assert.equal(secretCommand(s,'bad'),'unknown');assert.equal(secretCommand(s,'NITRO999'),'unknown');assert(!s.active);assert.equal(secretCommand(s,' fRiCa '),'active');secretBegin(s);assert(s.tainted&&s.active);
 assert.equal(secretCommand(s,'NORMAL',{racing:true}),'normal');assert(!s.active&&s.tainted);
-assert.equal(secretCommand(s,'NITRO999',{racing:true,earned:0}),'active');secretLeave(s);assert(s.active&&!s.tainted);
+assert.equal(secretCommand(s,'FRICA',{racing:true,earned:0}),'active');secretLeave(s);assert(s.active&&!s.tainted);
 secretBegin(s,true);assert(!s.active&&!s.tainted);
-assert.equal(secretCommand(s,'NITRO999',{online:true}),'online');assert(!s.active);
-assert.equal(secretCommand(s,'NITRO999',{racing:true,earned:50}),'earned');assert(!s.active&&!s.tainted);
-assert.equal(secretCommand(s,'NITRO999',{racing:true,earned:0}),'active');secretOnline(s);assert(!s.active&&s.tainted);
+assert.equal(secretCommand(s,'FRICA',{online:true}),'online');assert(!s.active);
+assert.equal(secretCommand(s,'FRICA',{racing:true,earned:50}),'earned');assert(!s.active&&!s.tainted);
+assert.equal(secretCommand(s,'FRICA',{racing:true,earned:0}),'active');secretOnline(s);assert(!s.active&&s.tainted);
 const game=fs.readFileSync('src/game.js','utf8'),line=n=>game.split('\n').find(x=>x.startsWith('function '+n+'('));
 for(const mode of ['item','classic','pure','time']){
  const els=new Map(),$=id=>{if(!els.has(id))els.set(id,{style:{},textContent:'',hidden:false});return els.get(id)};

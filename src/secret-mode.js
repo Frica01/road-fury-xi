@@ -6,7 +6,7 @@ export function secretOnline(s){s.active=false;}
 export function secretCommand(s,raw,{online=false,racing=false,earned=0}={}){
  const code=String(raw??'').trim().toUpperCase();
  if(code==='NORMAL'){s.active=false;return 'normal';}
- if(code!=='NITRO999')return 'unknown';
+ if(code!=='FRICA')return 'unknown';
  if(online){s.active=false;return 'online';}
  // Normal races award coins immediately. Never erase already saved legitimate progress.
  if(racing&&!s.tainted&&earned>0)return 'earned';
