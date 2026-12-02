@@ -315,3 +315,22 @@ export function mountBoostVoice(id,now,lastAt,boost,previous,enabled=true){
  const p=mountAudioProfile(id),notes=mountSpiritProfile(p.id)?.voice||extraBoostVoices[p.id];
  return notes.map(([f,to,d,vol,type,delay])=>[f,to,d,Math.min(.12,vol*(mountSpiritProfile(p.id)?1.75:1)),type,delay]);
 }
+
+// Local player-only acting; no gameplay or collision feedback. Angles stay bounded
+// to preserve the original face/hair identity and the authored mount grip targets.
+export function riderShowPose(id,time=0,{speed=0,steer=0,boost=false,attack=false,air=false,down=false,reduced=false,garage=false,greeting=false,finish=false,winner=false}={}){
+ const neutral={pitch:0,yaw:0,roll:0,wave:0};if(reduced)return neutral;
+ const t=Number.isFinite(time)?Math.max(0,time):0,turn=Number.isFinite(steer)?clamp(steer,-1,1):0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/70,0,1):0;
+ if(down)return {pitch:.12,yaw:0,roll:-.13,wave:0};
+ if(finish){const u=clamp(t/.65,0,1),p=Math.sin(Math.PI*u);return {pitch:-.12*p,yaw:.34*u,roll:.10*Math.sin(u*Math.PI*2),wave:winner?Math.sin(Math.PI*u)*.9:0};}
+ if(garage){const p=greeting?Math.sin(t*6):Math.sin(t*1.9);return {pitch:.055*p,yaw:.17*Math.sin(t*1.4),roll:(greeting?.16:.045)*p,wave:0};}
+ if(attack)return {pitch:-.08,yaw:turn*.12,roll:-turn*.10,wave:0};
+ let pitch=boost?-.12:air?-.09:0,yaw=turn*.14,roll=-turn*.12;
+ if(id==='toilet'){pitch+=.07;roll+=.08*Math.sin(t*1.8);yaw+=.07*Math.sin(t*1.1);}
+ else if(id==='banana'){pitch+=.06*Math.sin(t*(3+v*8));roll+=.07*Math.sin(t*5);}
+ else if(id==='eagle'||id==='owl'){yaw+=.09*Math.sin(t*2.3);roll+=.06*Math.sin(t*4.4);}
+ else if(id==='cart'){pitch-=.04*v;roll+=.06*Math.sin(t*7);}
+ else if(id==='bath'){pitch+=.055*Math.sin(t*2.2);yaw+=.10*Math.sin(t*1.9);}
+ else {pitch+=.035*v*Math.sin(t*4);roll+=.035*v*Math.sin(t*3);}
+ return {pitch:clamp(pitch,-.22,.22),yaw:clamp(yaw,-.3,.3),roll:clamp(roll,-.22,.22),wave:0};
+}
