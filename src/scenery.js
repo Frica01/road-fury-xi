@@ -61,7 +61,10 @@ function landmark(s,e,t,x,y,z,seed){const B=(a,b,c,w,h,d,col=t.stone)=>s.box(x+a
  case 'moonbase':{
   L(0,0,0,[[0,9],[1.4,9],[2.6,7],[3.2,5],[8,4],[11,2],[12,0]],t.stone,16);
   L(0,3,0,[[0,6],[.7,6]],t.trim,16);for(let i=0;i<8;i++){const a=i*Math.PI/4;E(Math.cos(a)*8,1.7,Math.sin(a)*8,1,.55,1);}
-  B(14,1.2,0,9,2.4,5,t.trim);B(14,3,0,8,.25,4.6,0x395c94);B(0,14,0,.4,5,.4);E(0,16.5,0,.65,.65,.65);L(-15,-1,-12,[[0,8],[1.7,7],[.3,5]],0x747b95,14);break;
+  B(14,1.2,0,9,2.4,5,t.trim);B(14,3,0,8,.25,4.6,0x395c94);B(0,14,0,.4,5,.4);E(0,16.5,0,.65,.65,.65);L(-15,-1,-12,[[0,8],[1.7,7],[.3,5]],0x747b95,14);
+  const px=Math.sign(x)*40;
+  L(px,28,-20,[[0,0],[2,8],[6,12],[12,14],[18,12],[22,8],[24,0]],0x98a6e4,16);
+  L(px,39,-20,[[0,15],[.25,22],[.65,22],[.8,15]],0xc6c2eb,24);break;
  }
  case 'mushroom':{
   for(const [ox,oz,ht,r] of [[0,0,15,10],[-13,-9,10,6],[12,8,8,5]]){
@@ -75,7 +78,14 @@ function landmark(s,e,t,x,y,z,seed){const B=(a,b,c,w,h,d,col=t.stone)=>s.box(x+a
  }
  case 'ferris':{
   const rad=12,cy=15;B(-4,4,0,1.5,8,3,t.trim);B(4,4,0,1.5,8,3,t.trim);
-  for(let j=0;j<16;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8,ax=rad*Math.cos(a),ay=cy+rad*Math.sin(a),bx=rad*Math.cos(b),by=cy+rad*Math.sin(b);s.quad([x+ax,y+ay,z-.35],[x+bx,y+by,z-.35],[x+bx,y+by,z+.35],[x+ax,y+ay,z+.35],t.trim);s.tri([x,y+cy,z],[x+ax,y+ay,z-.12],[x+ax,y+ay,z+.12],0xffe8b0);if(j%2===0){B(ax,ay-1,0,2.7,2.1,2.4,[0xff6f78,0x62d6d1,0xf8cc57,0xae91f8][j/2%4]);E(ax,ay-.8,1.25,1.7,.7,.1);}}L(0,cy-.5,0,[[0,1],[1,1]],0xffdc82,12);break;
+  for(let j=0;j<16;j++){const a=j*Math.PI/8,b=(j+1)*Math.PI/8,ax=rad*Math.cos(a),ay=cy+rad*Math.sin(a),bx=rad*Math.cos(b),by=cy+rad*Math.sin(b);s.quad([x+ax,y+ay,z-.35],[x+bx,y+by,z-.35],[x+bx,y+by,z+.35],[x+ax,y+ay,z+.35],t.trim);s.tri([x,y+cy,z],[x+ax,y+ay,z-.12],[x+ax,y+ay,z+.12],0xffe8b0);if(j%2===0){B(ax,ay-1,0,2.7,2.1,2.4,[0xff6f78,0x62d6d1,0xf8cc57,0xae91f8][j/2%4]);E(ax,ay-.8,1.25,1.7,.7,.1);}}L(0,cy-.5,0,[[0,1],[1,1]],0xffdc82,12);
+  // A connected coaster ribbon and support columns, placed away from the road.
+  const side=Math.sign(x),trackY=i=>6+5*Math.sin(i*Math.PI/8);
+  for(let i=0;i<16;i++){const a=side*(23+i*2.1),b=side*(23+(i+1)*2.1),ya=trackY(i),yb=trackY(i+1);
+   for(const z0 of [-11,-9])s.quad([x+a,y+ya,z+z0-.12],[x+b,y+yb,z+z0-.12],[x+b,y+yb,z+z0+.12],[x+a,y+ya,z+z0+.12],0xea7586);
+   s.quad([x+a,y+ya-.3,z-11],[x+b,y+yb-.3,z-11],[x+b,y+yb-.3,z-9],[x+a,y+ya-.3,z-9],0x8a6eb3);
+   if(i%3===0)B(a,ya/2,-10,.45,ya,.55,t.trim);
+  }break;
  }
  case 'dome':L(0,0,0,[[0,12],[1,12],[5,11],[9,8],[11,4],[12,0]],t.stone,24);for(let i=0;i<16;i++){const a=i*Math.PI/8;E(Math.cos(a)*11.7,1.8,Math.sin(a)*11.7,.9,1,.9);}B(0,1,12,4,2,3,t.trim);break;
  }
