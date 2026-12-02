@@ -52,7 +52,10 @@ export const mountProfiles=Object.freeze([
  {id:'cruiser',name:'巡航重机',family:'bike',posture:'seated',recovery:'righting',wheels:[true,true],mechanical:true},
  {id:'cloud',name:'筋斗云',family:'hover',posture:'seated',recovery:'righting',wheels:[false,false],mechanical:false},
  {id:'hover',name:'悬浮摩托',family:'hover',posture:'seated',recovery:'righting',wheels:[false,false],mechanical:false},
- {id:'trike',name:'趣味三轮车',family:'bike',posture:'seated',recovery:'righting',wheels:[true,false],mechanical:false}
+ {id:'trike',name:'趣味三轮车',family:'bike',posture:'seated',recovery:'righting',wheels:[true,false],mechanical:false},
+ {id:'shuttle',name:'疾风穿梭机',family:'hover',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.54,jetY:.68,jetZ:1.06},
+ {id:'sword',name:'飞升失败号',family:'fantasy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.12,jetY:.29,jetZ:1.35},
+ {id:'owl',name:'咕咕航空',family:'creature',posture:'hanging',recovery:'harness',wheels:[false,false],mechanical:false,custom:true,lift:.40,jetX:.38,jetY:2.99,jetZ:.68}
 ].map(p=>Object.freeze({...p,wheels:Object.freeze(p.wheels)})));
 export function mountProfile(id){return mountProfiles.find(p=>p.id===id)||mountProfiles[0];}
 export function recoveryApproach(distance,dt){
@@ -72,4 +75,11 @@ export function recoveryGait(distance,speed,stage='approach',u=1){
   else {hip.push(Math.sin(p)*.48*a);knee.push(-Math.max(0,Math.cos(p))*.65*a);arm.push(-.99-Math.sin(p)*.30*a);}
  }
  return {hip,knee,arm,lean:stage==='rise'?-.32*(1-k):stage==='brace'?-.25*k:stage==='mount'?-.25*(1-k):-.12*a,bob:stage==='approach'?(1-Math.cos(phase*2))*.027*a:0};
+}
+
+// Visual-only, frame-rate-independent motion. The physics altitude is unchanged.
+export function creativeMountMotion(id,t,speed,boost=false,down=false,reduced=false){
+ const time=Number.isFinite(t)?t:0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/90,0,1):0;
+ if(down||reduced)return {bob:0,wing:.10,engine:1,bank:0};
+ return {bob:Math.sin(time*(id==='owl'?6:3.4))*(id==='owl'?.055:.035),wing:.12+Math.sin(time*(boost?12:8))*(boost?.36:.59),engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08};
 }

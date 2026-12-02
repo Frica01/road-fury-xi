@@ -18,3 +18,57 @@ export function seatArm(rig,i,active){const a=rig.arms[i].arm,shoulder=rig.shoul
  rig.target.set(shoulder[0]+g.x-a.position.x,shoulder[1]+g.y-a.position.y,shoulder[2]+g.z-a.position.z);const length=rig.target.length();rig.axis.copy(g).normalize();rig.target.normalize();a.quaternion.setFromUnitVectors(rig.axis,rig.target);a.scale.setScalar(length/g.length());
 }
 export function vehicleRigAudit(rig){return {pitch:rig.state.pitch,roll:rig.state.roll,brake:rig.state.brake,tail:rig.tail.emissiveIntensity,front:rig.front.emissiveIntensity,detail:rig.state.near,geometryCache:cache.size};}
+
+
+// Independent original meshes: no old motorcycle body is embedded here.
+// Only paint is borrowed. The caller owns/disposes every created geometry and material.
+export function makeCreativeMount(id,paint){
+ const root=new T.Group(),materials=[],wings=[],engines=[];
+ const mat=(color,metalness=0,emissive=0)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness:.46,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
+ const metal=mat(0x455464,.55),dark=mat(0x202d37,.15),glow=mat(0x67e6df,.2,0x36b8d6),gold=mat(0xdab46a,.3),cream=mat(0xf1ddba),brown=mat(0x987047),white=mat(0xfff7df),black=mat(0x29252b);
+ function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
+ const ell=(p,m,x,y,z,a,b,c)=>put(p,new T.SphereGeometry(1,18,12),m,x,y,z,a,b,c);
+ const box=(p,m,x,y,z,a,b,c)=>put(p,new T.BoxGeometry(a,b,c),m,x,y,z);
+ const cylinder=(p,m,x,y,z,a,b,h)=>put(p,new T.CylinderGeometry(a,b,h,16),m,x,y,z);
+ const rod=(p,m,a,b,r)=>{const v=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(v),mid=v.clone().add(end).multiplyScalar(.5);const o=cylinder(p,m,mid.x,mid.y,mid.z,r,r,dir.length());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o;};
+ if(id==='shuttle'){
+  ell(root,paint,0,.64,-.08,.48,.34,1.03);ell(root,dark,0,.99,.36,.29,.20,.43);
+  ell(root,metal,0,.86,-.66,.35,.16,.38);box(root,dark,0,1.14,.49,.43,.13,.50);
+  for(const s of [-1,1]){
+   box(root,metal,s*.40,.61,.14,.42,.15,.78);
+   ell(root,paint,s*.56,.68,.18,.24,.22,.85);
+   const nozzle=cylinder(root,dark,s*.56,.68,.96,.20,.22,.28);nozzle.rotation.x=Math.PI/2;
+   const core=ell(root,glow,s*.56,.68,1.11,.145,.145,.055);engines.push(core);
+   rod(root,gold,[s*.19,1.06,-.46],[s*.42,1.26,-.55],.04);
+   ell(root,glow,s*.28,.76,-.88,.085,.06,.14);
+  }
+ }else if(id==='sword'){
+  // Wide faceted blade with a central luminous spine and compact guard.
+  const shape=new T.Shape();shape.moveTo(0,-1.48);shape.lineTo(.35,-.94);shape.lineTo(.21,.87);shape.lineTo(0,1.10);shape.lineTo(-.21,.87);shape.lineTo(-.35,-.94);shape.closePath();
+  const blade=put(root,new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelSize:.04,bevelThickness:.035,bevelSegments:1,steps:1}),paint,0,.18,0);blade.rotation.x=Math.PI/2;
+  box(root,glow,0,.225,-.12,.065,.035,1.95);box(root,gold,0,.23,.92,.81,.14,.16);
+  ell(root,gold,0,.22,1.31,.13,.10,.26);box(root,dark,0,.28,1.17,.16,.12,.44);
+  for(const s of [-1,1]){ell(root,gold,s*.34,.23,.92,.11,.10,.12);engines.push(ell(root,glow,s*.12,.27,1.20,.055,.045,.18));}
+ }else if(id==='owl'){
+  // Soft rounded bird, independent flapping wing pivots and two visible harness straps.
+  ell(root,brown,0,3.14,.09,.46,.37,.54);ell(root,cream,0,3.12,-.20,.34,.30,.24);
+  ell(root,brown,0,3.48,-.27,.40,.34,.36);
+  for(const s of [-1,1]){
+   ell(root,cream,s*.17,3.49,-.54,.18,.19,.085);
+   ell(root,gold,s*.17,3.49,-.61,.112,.12,.045);
+   ell(root,black,s*.17,3.49,-.65,.064,.073,.025);
+   ell(root,white,s*.15,3.53,-.67,.021,.025,.014);
+   const ear=put(root,new T.ConeGeometry(.11,.24,6),brown,s*.25,3.77,-.23);ear.rotation.z=-s*.24;
+   const wing=new T.Group();wing.position.set(s*.34,3.18,.08);wing.name=s<0?'mountWingL':'mountWingR';root.add(wing);wings.push(wing);
+   ell(wing,brown,s*.35,0,.02,.48,.105,.29);
+   for(let j=0;j<5;j++){const feather=ell(wing,j%2?cream:brown,s*(.47+j*.13),-.025,.20+j*.045,.30,.072,.13);feather.rotation.y=-s*.22;}
+   rod(root,gold,[s*.19,2.88,.12],[s*.25,2.47,.30],.055);
+   // Grip bars at the lifted hands; the safety harness also crosses the upper torso.
+   rod(root,dark,[s*.25,2.47,.30],[s*.39,2.94,.10],.026);
+   ell(root,gold,s*.24,2.89,.11,.09,.07,.12);
+  }
+  const beak=put(root,new T.ConeGeometry(.10,.18,5),gold,0,3.35,-.63);beak.rotation.x=-Math.PI/2;
+  for(let i=0;i<3;i++)ell(root,brown,(i-1)*.12,3.08,.61,.12,.08,.28);
+ }
+ return {root,materials,wings,engines,time:0};
+}

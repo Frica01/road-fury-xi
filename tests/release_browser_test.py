@@ -54,6 +54,28 @@ with sync_playwright() as p:
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
         info=page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));return roadQA.diagnostic().mount;}""",mount)
         assert info=={'id':mount,'posture':'seated','recovery':'righting'},info
+    for mount,posture in (('shuttle','cockpit'),('sword','standing'),('owl','hanging')):
+        page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
+        audit=page.evaluate('roadQA.mountAudit()')
+        assert audit['id']==mount and audit['posture']==posture and audit['custom'] and audit['finite'] and audit['meshes']>=8 and audit['triangles']>0 and not audit['shellVisible'] and not audit['wheelVisible'],audit
+        page.evaluate("""()=>{document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""")
+        audit=page.evaluate('roadQA.mountAudit()')
+        assert audit['riderY']>0 and audit['attached'] and audit['standingLegs']==(posture!='cockpit'),audit
+        if mount=='owl':
+            assert len(audit['wings'])==2 and abs(sum(audit['wings']))<1e-6,audit
+        page.evaluate("roadQA.scenario({crash:true});roadQA.step(3)")
+        for _ in range(100):
+            state=page.evaluate('()=>{roadQA.step(6);return roadQA.state()}')
+            assert state['finite'],state
+            if not state['down']: break
+        assert not state['down'] and page.evaluate('roadQA.mountAudit().attached'),state
+        page.evaluate('roadQA.menu()')
+        print(f'PASS independent mount, movement, crash and return: {mount}',flush=True)
+    page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='shuttle';el.dispatchEvent(new Event('change'));}""")
+    assert not page.evaluate('roadQA.mountAudit().standingLegs')
+    page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='sport';el.dispatchEvent(new Event('change'));}""")
+    audit=page.evaluate('roadQA.mountAudit()')
+    assert audit['shellVisible'] and audit['wheelVisible'] and audit['riderY']==0,audit
     d=page.evaluate('roadQA.diagnostic()')
     assert d['chunkCount']==0 and d['contextLost']==0 and not errors and not bad and not d['errors'], (d,errors,bad)
     print('PASS 12 worlds, 5 modes represented; menu cleanup; no page/resource errors',flush=True)
