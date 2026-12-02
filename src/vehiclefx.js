@@ -42,3 +42,34 @@ export function bodyMechanics(hero=true){const b=batch(),n=hero?24:12;
  const links=hero?24:12;for(let i=0;i<links;i++){const z=.19+i*.73/links;for(const y of [.36,.57]){const d=.73/links*.77;b.quad([-.26,y-.017,z],[-.26,y+.017,z],[-.26,y+.017,z+d],[-.26,y-.017,z+d],i%2?gold:edge);}}
  return b;
 }
+
+
+// MOTION I / MOUNTS I: visual profiles, not a new physics or save schema.
+// IDs remain stable for save imports, records and ghosts. Non-bike silhouettes
+// can provide a different posture/recovery adapter in the next mount iteration.
+export const mountProfiles=Object.freeze([
+ {id:'sport',name:'赛道摩托',family:'bike',posture:'seated',recovery:'righting',wheels:[true,true],mechanical:true},
+ {id:'cruiser',name:'巡航重机',family:'bike',posture:'seated',recovery:'righting',wheels:[true,true],mechanical:true},
+ {id:'cloud',name:'筋斗云',family:'hover',posture:'seated',recovery:'righting',wheels:[false,false],mechanical:false},
+ {id:'hover',name:'悬浮摩托',family:'hover',posture:'seated',recovery:'righting',wheels:[false,false],mechanical:false},
+ {id:'trike',name:'趣味三轮车',family:'bike',posture:'seated',recovery:'righting',wheels:[true,false],mechanical:false}
+].map(p=>Object.freeze({...p,wheels:Object.freeze(p.wheels)})));
+export function mountProfile(id){return mountProfiles.find(p=>p.id===id)||mountProfiles[0];}
+export function recoveryApproach(distance,dt){
+ const d=Number.isFinite(distance)?Math.max(0,distance):0,t=Number.isFinite(dt)?clamp(dt,0,.1):0;
+ // Decelerate near the vehicle; never overshoot. Visual recovery time can vary.
+ const step=Math.min(d,Math.min(4.8,1.1+d*2.6)*t);
+ return {step,speed:t>0?step/t:0};
+}
+export function recoveryGait(distance,speed,stage='approach',u=1){
+ const d=Number.isFinite(distance)?distance:0,v=Number.isFinite(speed)?clamp(speed,0,4.8):0,k=Number.isFinite(u)?clamp(u,0,1):0;
+ const a=v/4.8,phase=d*Math.PI*2/1.72,hip=[],knee=[],arm=[];
+ for(let i=0;i<2;i++){
+  const p=phase+i*Math.PI;
+  if(stage==='rise'){hip.push(.38*(1-k));knee.push(-.70*(1-k));arm.push(-.25-.74*k);}
+  else if(stage==='brace'){hip.push(.11*k);knee.push(-.22*k);arm.push(-.99+.78*k);}
+  else if(stage==='mount'){hip.push((i===0?.46:.13)*Math.sin(Math.PI*k));knee.push((i===0?-.72:-.22)*Math.sin(Math.PI*k));arm.push(-.21*(1-k));}
+  else {hip.push(Math.sin(p)*.48*a);knee.push(-Math.max(0,Math.cos(p))*.65*a);arm.push(-.99-Math.sin(p)*.30*a);}
+ }
+ return {hip,knee,arm,lean:stage==='rise'?-.32*(1-k):stage==='brace'?-.25*k:stage==='mount'?-.25*(1-k):-.12*a,bob:stage==='approach'?(1-Math.cos(phase*2))*.027*a:0};
+}

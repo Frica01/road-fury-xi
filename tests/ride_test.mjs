@@ -1,3 +1,4 @@
+import {mountProfile} from '../src/vehiclefx.js';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
@@ -25,7 +26,7 @@ test('actual pose wires suspension, altitude, reset and flight; combat checks re
 test('actual pose: airborne AI height, suspension response and zero-dt reset',()=>{
  const start=src.indexOf('function pose('),code=src.slice(start,src.indexOf('\n',start));
  const vec=()=>({x:0,y:0,z:0,copy(v){Object.assign(this,v);return this;}}),r={d:700,x:0,v:60,airY:2,airV:3,down:0,side:1,attack:0,root:{position:vec(),rotation:vec()},body:{position:vec(),rotation:vec()},wheels:[{position:vec(),rotation:vec()},{position:vec(),rotation:vec()}],kickLeg:{scale:{},rotation:{}},arms:[]};
- const c=vm.createContext({player:{},jumpY:0,jumpV:0,mode:'road',vehicleSelect:{value:'sport'},pos:(d,x,y)=>({x,y,z:-d}),slope:()=>0,grade:()=>.1,roadSurface:()=>({id:'main'}),curveFeedback:()=>({lean:0}),rain:{visible:false},suspensionState,suspensionStep,suspensionPose,THREE:{MathUtils:{lerp:(a,b,t)=>a+(b-a)*t}},crashPose(){}});vm.runInContext(code,c);
+ const c=vm.createContext({player:{},jumpY:0,jumpV:0,mode:'road',vehicleSelect:{value:'sport'},mountProfile,pos:(d,x,y)=>({x,y,z:-d}),slope:()=>0,grade:()=>.1,roadSurface:()=>({id:'main'}),curveFeedback:()=>({lean:0}),rain:{visible:false},suspensionState,suspensionStep,suspensionPose,THREE:{MathUtils:{lerp:(a,b,t)=>a+(b-a)*t}},crashPose(){}});vm.runInContext(code,c);
  for(let i=0;i<60;i++)c.pose(r,1/60);assert.equal(r.root.position.y,2);assert.ok(r.wheels[0].position.y<.43&&r.body.position.y>0);r.airY=r.airV=0;r.landingPulse=20;c.pose(r,1/60);assert.equal(r.landingPulse,0);for(let i=0;i<6;i++)c.pose(r,1/60);assert.ok(r.body.position.y<0);r.down=1;c.pose(r,1/60);assert.ok(Math.abs(r.body.position.y)<1e-12);assert.equal(r.wheels[0].position.y,.43);r.down=0;c.pose(r,0);assert.ok(Math.abs(r.body.position.y)<1e-12);assert.ok(Math.abs(r.body.rotation.x-Math.atan(.1))<1e-9);
 });
 test('all maps remain bounded at extreme fixed speed 106m/s',()=>{for(const id of maps){const r=simulate(id,106);assert.ok(r.peak<16);}});

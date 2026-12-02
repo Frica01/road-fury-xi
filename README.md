@@ -1,6 +1,6 @@
 # ROAD FURY XI — V13.6-RC1 · POLISH 上线候选版
 
-本工程以 `road-fury-xi-v13.5-a-source.zip` 为直接基线（继承用户上传的 R4），保留四种联机模式、职业生涯及全部单机玩法。联机协议保持 6，PWA v136rc1p19（RELEASE 03 开发候选）。V13.6-RC1 聚焦网络背压、弱网提示/异常退出、输入校验、存档服务启动检查、SQLite 一致性备份、上线 smoke 与回滚流程；不是新增玩法版，也不支持比赛中途断线续赛。前端与联机服务同域部署，Docker 构建时本地化 Three.js 0.160.1。基线 a526781 的 Linux CI 容器与完整回归已通过（Game CI 46815656991）；RELEASE 01 扩展验收门槛，新增测试结果以最新 CI 为准。Windows Docker Desktop、真实 3D、手机、公网和生产验收尚未完成。
+本工程以 `road-fury-xi-v13.5-a-source.zip` 为直接基线（继承用户上传的 R4），保留四种联机模式、职业生涯及全部单机玩法。联机协议保持 6，PWA v136rc1p20（MOTION I / MOUNTS I 开发候选）。V13.6-RC1 聚焦网络背压、弱网提示/异常退出、输入校验、存档服务启动检查、SQLite 一致性备份、上线 smoke 与回滚流程；不是新增玩法版，也不支持比赛中途断线续赛。前端与联机服务同域部署，Docker 构建时本地化 Three.js 0.160.1。基线 a526781 的 Linux CI 容器与完整回归已通过（Game CI 46815656991）；RELEASE 01 扩展验收门槛，新增测试结果以最新 CI 为准。Windows Docker Desktop、真实 3D、手机、公网和生产验收尚未完成。
 
 **已运行腾讯云服务升级优先按 [DEPLOYMENT.md](DEPLOYMENT.md) 使用固定 SHA、备份及回滚脚本，不直接以浮动 main 发布。**
 

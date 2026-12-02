@@ -1,9 +1,10 @@
+import {mountProfiles} from './vehiclefx.js';
 import {cleanCareer,careerPaintAllowed} from './career.js';
 import {validGhost,ghostDistance} from './racecraft.js';
 import {cleanProgress,cosmeticOptions,flameAllowed} from './session.js';
 const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean'];
 const outfits=['classic','tiga','tinky','dipsy','lala','po','moon','wukong','spider','iron','panda','ember','silver','dune','azure','night','frost'];
-const vehicles=['sport','cruiser','cloud','hover','trike'];
+const vehicles=mountProfiles.map(p=>p.id);
 export const settingsKey='rf11settings';
 export const backupKeys=['roadfury8','rf105records','rf11ghosts',settingsKey];
 const choices={raceType:['item','classic','pure','time','free'],difficulty:['0','1','2'],quality:['auto','low','mid','high'],weaponChoice:['1','2'],climateMode:['auto','day','dawn','dusk','night','storm','fog'],controlMode:['auto','desktop','touch'],cameraMode:['chase','near','rider'],scene:maps,raceDistance:['3000','6000'],touchSize:['compact','standard','large'],touchOpacity:['soft','standard','solid'],touchHand:['right','left'],touchSteer:['soft','standard','quick']};

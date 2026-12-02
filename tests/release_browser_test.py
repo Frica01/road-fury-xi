@@ -39,7 +39,21 @@ with sync_playwright() as p:
         print(f'PASS actual engine: {map_id}/{mode}',flush=True)
     for m in maps: run(m,'free')
     for mode in modes[:-1]: run('road',mode)
+    # Actual recovery after a forced crash, sample all phases using bounded frame batches.
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true,crash:true});}""")
+    phases=set()
+    for _ in range(100):
+        state=page.evaluate('()=>{roadQA.step(6);return roadQA.state()}')
+        assert state['finite'], state
+        if state['phase']: phases.add(state['phase'])
+        if not state['down']: break
+    assert not state['down'] and {'approach','brace','mount'}<=phases, (state,phases)
+    print('PASS actual crash recovery', sorted(phases),flush=True)
     page.evaluate('roadQA.menu();roadQA.step(1)')
+    # All existing mounts must switch safely, including resetting wheels when switching back.
+    for mount in ('sport','cruiser','cloud','hover','trike','sport'):
+        info=page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));return roadQA.diagnostic().mount;}""",mount)
+        assert info=={'id':mount,'posture':'seated','recovery':'righting'},info
     d=page.evaluate('roadQA.diagnostic()')
     assert d['chunkCount']==0 and d['contextLost']==0 and not errors and not bad and not d['errors'], (d,errors,bad)
     print('PASS 12 worlds, 5 modes represented; menu cleanup; no page/resource errors',flush=True)
