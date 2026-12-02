@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
-import {modeRules,views,nextView,cameraPreset,paintColors,rimColors,flameColors,cosmeticOptions,cleanProgress,completeProgress} from '../src/session.js';
+import {modeRules,views,nextView,cameraPreset,paintColors,rimColors,flameColors,cosmeticOptions,cleanProgress,completeProgress,flameRewards,flameAllowed} from '../src/session.js';
 let passed=0,failed=0;function test(name,f){try{f();passed++;console.log('PASS',name)}catch(e){failed++;console.error('FAIL',name,e.message)}}
 const s=fs.readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),h=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('legacy modes retain all permissions',()=>{for(const m of ['item','classic'])for(const k of ['rivals','traffic','combat','loot','chaos','finish','randomRifts','reward','ghost'])assert.equal(modeRules(m)[k],true)});
@@ -31,3 +31,5 @@ test('solo mode excludes rex and dormant actors from rescue',()=>{for(const n of
 test('camera restores rider on menu and hides only rider viewpoint',()=>{assert(s.includes("player.rider.visible=preset.id!=='rider'"));assert(s.includes("player.rider.visible=true;cameraMode='chase'"));});
 test('UI option values and achievement dialog',()=>{for(const id of ['cameraMode','paintChoice','rimChoice','flameChoice','achievementDialog','resultAchievements'])assert(h.includes('id="'+id+'"'));for(const m of ['item','classic','pure','time','free'])assert(h.includes('value="'+m+'"'))});
 console.log(`${passed}/${passed+failed} session checks passed`);process.exitCode=failed?1:0;
+
+test('world medals require a completed eligible challenge, are unique and unlock cosmetics',()=>{let p={};const base={...stats,mode:'time',completed:true,worldChallenge:true};for(const [i,map] of ['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean'].entries()){const r=completeProgress(p,{...base,map});p=r.progress;assert.equal(r.medal,map);assert.equal(p.medals.length,i+1);assert.deepEqual(r.flames,flameRewards.filter(x=>x.medals===i+1).map(x=>x.id));assert.equal(completeProgress(p,{...base,map}).medal,null);}assert(flameRewards.every(r=>flameAllowed(p,r.id)));assert(!flameAllowed({},'prism'));assert(flameAllowed({},'blue'));for(const extra of [{completed:false},{mode:'free'},{worldChallenge:false}])assert(!completeProgress({}, {...base,...extra}).progress.medals);assert.deepEqual(cleanProgress({maps:['road'],medals:['road','road','bad','ocean']}).medals,['road']);});

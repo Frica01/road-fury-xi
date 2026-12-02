@@ -26,7 +26,7 @@ function worldObjective(id,mode,stats=null){
 function worldChallengeResult(id,mode,stats){
  const el=document.getElementById('resultWorld'),r=worldObjective(id,mode,stats);
  el.hidden=!r;el.textContent=r?(r.passed?'世界挑战达成 · ':'世界挑战 · 下次再试 · ')+r.goal:'';
- el.classList.toggle('world-challenge-complete',!!r?.passed);
+ el.classList.toggle('world-challenge-complete',!!r?.passed);return r?.passed===true;
 }
 function clearWorldChallenge(){const el=document.getElementById('resultWorld');el.hidden=true;el.textContent='';el.classList.remove('world-challenge-complete');}
 // Presentation helpers only. Game state and selection remain in game.js.

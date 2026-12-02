@@ -60,3 +60,5 @@
 - 02eef31：Game CI 46809410043 container 成功，regression npm test 因 returnToMenu 的固定前缀断言失败，现恢复原前缀且保留清理；前一版3个 VM 夹具缺失修复未在本轮日志再现。WORLDS III 增加确定性/画质预算/几何/生命周期测试及菜单简介检查。本次未本地执行新测试、未测真实 WebGL 或手机；待最新 CI。上一轮轮播 Chromium 尚未得到完整通过证据。
 
 - 7b06056：Game CI 46810182933 container 成功，regression npm test 因 roadshape_test.mjs reset 连续字符串失败。本轮恢复旧清理顺序且保留新环境清理。新增奇观距离、确定性、三维几何、预算与 reduced-motion 测试，新增菜单简介检查；本次未本地运行 Node/Chromium 或实际 WebGL，最新 CI 待核实。未部署生产。
+
+- COLLECTION I：新增世界勋章、限定尾焰解锁、旧存档兼容及备份往返测试；DOM 检查收藏容器存在（未模拟完整真实比赛解锁和装备）。本轮未在本地执行完整 Node/Chromium 或真实设备，最新 CI 需核实。未部署生产。
