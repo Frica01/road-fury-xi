@@ -17,6 +17,7 @@ with sync_playwright() as p:
     page.set_default_timeout(20000)
     errors=[]; bad=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('console',lambda m:errors.append(m.text) if m.type=='error' and ('Shader Error' in m.text or 'VALIDATE_STATUS' in m.text) else None)
     page.on('response',lambda r:bad.append(f'{r.status} {r.url}') if r.status>=400 and r.url.startswith(base+'/') else None)
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
     page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
@@ -34,6 +35,16 @@ with sync_playwright() as p:
     page.evaluate("document.querySelector('#debugToggle').click();roadQA.menu();document.querySelector('#frameLimit').value='auto';document.querySelector('#frameLimit').dispatchEvent(new Event('change'));roadQA.step(1)")
     assert not page.evaluate('roadQA.diagnostic().capture.enabled') and not page.evaluate('roadQA.diagnostic().capture.gpu.pending')
     print('PASS actual render telemetry and nonblocking GPU capability fallback (software WebGL; not a hardware benchmark)',flush=True)
+    # Actual optional post shader compile/render and resolution change, then restore low direct path.
+    page.evaluate("""()=>{for(const [id,value] of Object.entries({resolutionScale:'1.25',renderPolicy:'fixed',postAA:'on',sharpenMode:'on'})){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'));}roadQA.perfLive();}""")
+    page.wait_for_function("roadQA.diagnostic().capture.clarity.post && roadQA.diagnostic().capture.clarity.ratio===1.25")
+    page.wait_for_timeout(800)
+    clarity=page.evaluate('roadQA.diagnostic().capture')
+    assert clarity['clarity']['antialias'] and clarity['clarity']['sharpen']>0 and clarity['drawingBuffer']==[800,450],clarity
+    assert abs(clarity['clarity']['texel'][0]*800-1)<.001 and not errors and not bad,(clarity,errors,bad)
+    page.evaluate("""()=>{for(const id of ['resolutionScale','postAA','sharpenMode','renderPolicy']){const e=document.getElementById(id);e.value=id==='renderPolicy'?'clarity':'auto';e.dispatchEvent(new Event('change'));}roadQA.step(1);}""")
+    assert not page.evaluate('roadQA.diagnostic().capture.clarity.post')
+    print('PASS actual clarity pass and resolution controls',flush=True)
     # Exercise actual geometry/material creation for all legacy save IDs in QA.
     ids=page.locator('#skinPicker [data-outfit]').evaluate_all('(cards)=>cards.map(c=>c.dataset.outfit)')
     assert len(ids)==len(set(ids))==17

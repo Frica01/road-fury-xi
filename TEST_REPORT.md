@@ -129,3 +129,7 @@
 
 - p28基线080bce7：Game CI 46829488967 completed/success（regression与container均通过），Pages完成。真实设备未验收。
 - PERFORMANCE II：扩展performance_n_test.mjs（30/60/90/120/144Hz回调与五档限帧组合、模拟累计距离、切换/隐藏/恢复/异常长帧不补绘、30FPS及显示受限高刷不误降画质、持续压力、自适应预算和实际loop门控顺序）；quality_test.mjs（设置与旧格式备份往返）；playability_ui_test.py（图形分类与帧率独立）；release_browser_test.py（真实软件WebGL 30FPS上限与采样）。同步回放生命周期断言与p29缓存。当前通过GitHub连接器编辑，未执行本地完整Node/Chromium；新提交CI待核实；未测真实GPU、手机帧率、功耗、发热、公网和生产。
+
+
+- p29基线654fa49：Game CI 46830556577 container成功，regression失败；日志确认jump_performance_test旧adaptFrame(drawMs及release_test旧returnToMenu固定字符串未同步。本轮修复对应断言，保持实际运行行为。
+- PERFORMANCE III：扩展performance_n_test.mjs（高清优先阶梯、固定/流畅策略、设备像素与尺寸上限、后处理开关和低画质直出）、quality_test.mjs（四项设置及备份）、playability_ui_test.py（横屏图形配置控件）、release_browser_test.py（实际ShaderPass、125%绘图缓冲及texel、恢复低画质直出、着色器错误监听）。p30缓存同步。通过GitHub连接器编辑，未本地执行完整Node/Chromium，新CI待核实。真实GPU帧率、画质主观对比、手机发热及生产未验收。

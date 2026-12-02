@@ -119,3 +119,25 @@ export function createFramePacer(){
   report(){return {mode,requestedFps:mode==='auto'?null:Number(mode),phase,callbacks,draws,skips,observedFastCallbackMs:fastest,adaptiveBudgetMs:budget};}
  };
 }
+
+
+// PERFORMANCE III: independent logical-pixel resolution, bounded GPU allocations,
+// and staged presentation-only degradation. Never changes chunks or collisions.
+export function clarityBudget(profile,{resolution='auto',policy='clarity',edge='auto',sharpen='auto',level=0,mobile=false,width=1280,height=720,maxDimension=8192}={}){
+ const positive=(v,f)=>Number.isFinite(v)&&v>0?v:f;
+ const w=positive(width,1280),h=positive(height,720),max=positive(maxDimension,8192);
+ const requested=['0.75','1','1.25','1.5','2'].includes(resolution)?Number(resolution):positive(profile.ratio,1);
+ const baseRatio=Math.min(requested,2,max/w,max/h,Math.sqrt((mobile?3700000:8300000)/(w*h)));
+ const l=Math.max(0,Math.min(3,Number.isFinite(level)?Math.floor(level):0));
+ const strategy=['clarity','smooth','fixed'].includes(policy)?policy:'clarity';
+ const factor=strategy==='fixed'?1:strategy==='smooth'?[1,.85,.70,.60][l]:[1,1,1,.80][l];
+ const ratio=Math.min(baseRatio,Math.max(Math.min(.55,baseRatio),baseRatio*factor));
+ const bloom=!!profile.bloom&&l<(strategy==='smooth'?2:1);
+ const shadowInterval=[33,50,83,100][l];
+ const decorativeLevel=strategy==='smooth'?l:Math.min(3,l?l+1:0);
+ // Auto AA/sharpen run only on an already active bloom pipeline; explicit
+ // choices can enable the single extra pass independently.
+ const antialias=edge==='on'||(edge==='auto'&&bloom);
+ const strength=sharpen==='on'?.24:sharpen==='auto'&&bloom?.12:0;
+ return {requestedRatio:requested,baseRatio,ratio,limited:baseRatio<requested-.001,policy:strategy,level:l,bloom,shadowInterval,decorativeLevel,antialias,sharpen:strength,post:bloom||antialias||strength>0};
+}

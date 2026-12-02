@@ -87,6 +87,9 @@ with sync_playwright() as w:
             if id=='advancedSettings':
                 assert d.locator('#quality').is_visible() and d.locator('#frameLimit').is_visible() and not d.locator('#touchSteer').is_visible()
                 assert d.locator('#frameLimit option').count()==5
+                assert d.locator('#resolutionScale option').count()==6
+                assert d.locator('#renderPolicy option').count()==3
+                assert d.locator('#postAA').is_visible() and d.locator('#sharpenMode').is_visible()
                 d.locator('#frameLimit').select_option('30')
                 assert d.locator('#quality').input_value()=='high'
                 d.locator('#frameLimit').select_option('auto')

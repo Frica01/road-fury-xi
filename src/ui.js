@@ -67,10 +67,10 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const settings=$('settings'),advanced=make('dialog','rc2-settings');advanced.id='advancedSettings';advanced.setAttribute('aria-labelledby','advancedTitle');
  const head=make('header','rc2-dialog-head'),title=make('h2','','高级设置'),close=make('button','','完成');title.id='advancedTitle';close.type='button';close.onclick=()=>advanced.close();head.append(title,close);advanced.append(head);
  const fields=make('div','rc2-fields');fields.id='advancedFields';advanced.append(fields);document.body.append(advanced);
- for(const id of ['quality','frameLimit','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle','touchSize','touchOpacity','touchHand','touchSteer','touchVibration'])fields.append($(id).closest('label'));
+ for(const id of ['quality','frameLimit','resolutionScale','renderPolicy','postAA','sharpenMode','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle','touchSize','touchOpacity','touchHand','touchSteer','touchVibration'])fields.append($(id).closest('label'));
  fields.append($('controlModeInfo'));const help=settings.querySelector('.control-hint');if(help)fields.append(help);
  // Keep the original inputs mounted, with one category visible at a time.
- const settingsGroups=[['graphics','图形与性能',['quality','frameLimit','smoothMode']],['driving','驾驶与镜头',['climateMode','cameraMode','autoGas','ghostToggle','randomRifts']],['controls','操作与手柄',['controlMode','gamepadEnabled','touchSize','touchOpacity','touchHand','touchSteer','touchVibration']]];
+ const settingsGroups=[['graphics','图形与性能',['quality','frameLimit','resolutionScale','renderPolicy','postAA','sharpenMode','smoothMode']],['driving','驾驶与镜头',['climateMode','cameraMode','autoGas','ghostToggle','randomRifts']],['controls','操作与手柄',['controlMode','gamepadEnabled','touchSize','touchOpacity','touchHand','touchSteer','touchVibration']]];
  const settingsLayout=make('div','settings-layout'),settingsNav=make('nav','settings-nav'),settingsContent=make('div','settings-content'),settingsHeading=make('h3','settings-heading');
  settingsNav.setAttribute('aria-label','设置分类');advanced.append(settingsLayout);settingsLayout.append(settingsNav,settingsContent);settingsContent.append(settingsHeading,fields);
  let settingsCategory='graphics';

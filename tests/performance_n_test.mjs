@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep} from '../src/performance.js';
+import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep,clarityBudget,renderProfile} from '../src/performance.js';
 const src=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 let n=0;function test(name,fn){fn();n++;console.log('PASS '+name);}
 function simulate(fps){let elapsed=0,d=0,steps=0,dropped=0;for(let i=0;i<fps*10;i++){const p=frameStepPlan(1/fps);elapsed+=p.total;dropped+=p.dropped;for(let j=0;j<p.count;j++){d+=75*p.dt;steps++;assert(p.dt<=.025+1e-10);}}return {elapsed,d,steps,dropped};}
@@ -46,3 +46,23 @@ test('intentional 30fps and display-limited 120fps do not trigger resolution dow
  const p=createFramePacer(),s=adaptiveState();for(let i=0;i<120;i++)p.step(i*1000/60,'60');for(let i=0;i<180;i++){const f=p.step(2000+i*40,'60');if(f.draw&&f.intervalMs!==null)adaptiveStep(s,f.intervalMs,f.budgetMs);}assert(s.level>=1);
 });
 test('game render cap is applied only after simulation and online tick',()=>{const i=src.indexOf("const pacing=manual?null:renderPacer.step");assert(i>src.indexOf('if(onlineRace)onlineFrame(now,plan.total)'));assert(i>src.indexOf('for(let sub=0;sub<stepPlan.count;sub++)'));assert(src.includes('if(pacing?.draw){adaptFrame(pacing.intervalMs'));});
+
+
+test('PERFORMANCE III clarity-first drops bloom and decorations before resolution; fixed retains ratio',()=>{
+ const p=renderProfile('high',false,2),b=l=>clarityBudget(p,{level:l,resolution:'1.5'});
+ assert.equal(b(0).ratio,1.5);assert(b(0).bloom&&b(0).post&&b(0).antialias);
+ assert.equal(b(1).ratio,1.5);assert(!b(1).bloom&&b(1).decorativeLevel>=2&&b(1).shadowInterval>b(0).shadowInterval);
+ assert.equal(b(2).ratio,1.5);assert(b(3).ratio<1.5);
+ assert.equal(clarityBudget(p,{level:3,resolution:'1.5',policy:'fixed'}).ratio,1.5);
+ assert(clarityBudget(p,{level:1,resolution:'1.5',policy:'smooth'}).ratio<1.5);
+});
+test('resolution and optional post obey independent settings, device bounds and direct low-quality path',()=>{
+ const p=renderProfile('low',true,3);
+ assert(!clarityBudget(p).post);
+ const b=clarityBudget(p,{resolution:'2',mobile:true,width:1920,height:1080,maxDimension:2048});
+ assert(b.limited&&b.ratio*1920<=2048+1e-8&&b.ratio*b.ratio*1920*1080<=3700000+1e-8);
+ for(const resolution of ['auto','0.75','1','1.25','1.5','2','bad'])for(const level of [0,1,2,3]){
+  const v=clarityBudget(p,{resolution,level,width:640,height:360,edge:'on',sharpen:'on'});assert(v.ratio>0&&v.ratio<=2&&v.post&&v.antialias&&v.sharpen===.24);
+ }
+ const no=clarityBudget(renderProfile('high',false,2),{edge:'off',sharpen:'off',level:1});assert(!no.post);
+});
