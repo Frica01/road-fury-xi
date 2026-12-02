@@ -233,3 +233,6 @@
 - 接力：src/racecraft.js raceSnapshot/racePhase/resetRacePulse/racePulseStep/racePulseText/racePulseSummary；src/game.js reset/returnToMenu/loop HUD与原finishSession调用之后的结算显示。PWA p43。新增阶段边界、取样/退回、真实排名、末段回放、结果冻结与落败不虚报逆袭的测试；实际3D、手机横屏布局和玩法张力仍待实机验收。
 
 基线 70c9136 的 CI 46850236800 状态：container=in_progress、regression=success。p43完整CI与实机验证待确认。
+
+- 上一轮 p42 主分支 Game CI 46850236800 的 regression/container 均已确认成功。
+- p43 隔离 JS 执行实际提交 racecraft_test.mjs（Node assert/文件读取适配）36/36；game.js 去除模块 import 后语法编译通过；实际主循环结算片段模拟 3/3（有排名单机触发一次末段回放与净升结算，计时保留原结果，联机不采样或生成单机回放）。以上不是完整 Node/浏览器/真实设备运行，p43 完整 CI 待确认。
