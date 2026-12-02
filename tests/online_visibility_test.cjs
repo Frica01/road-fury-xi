@@ -11,14 +11,14 @@ const mapHelperStart = game.indexOf('function drawMapRider(');
 const mapHelpers = mapHelperStart < 0 ? '' : game.slice(mapHelperStart, game.indexOf('function onlineFrame('));
 
 function setup(mobile) {
-  const markers = [];
+  const markers = [], zones=[];
   const poseCalls = [];
   const rider = { d: 400, x: 0, v: 0, airY: 0, root: { visible: true }, body: { rotation: { z: 0 } } };
   const remote = { id: 'guest', state: { d: 400, x: 1.6, v: 30, y: 0, boost: false, down: false } };
   const room = { race: 'race-1', players: [remote] };
   const player = { d: 400, x: 0, v: 30 };
   const painter = {
-    clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    clearRect() {}, fillRect(x,y,w,h){zones.push({x,y,w,h,color:this.fillStyle});}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
     arc(x, y, radius) { markers.push({ x, y, radius, color: this.fillStyle }); },
   };
   const context = createContext({
@@ -27,12 +27,12 @@ function setup(mobile) {
     mobile, player, renderSettings: { q: 'low' }, pose: (target) => poseCalls.push(target.d),
     manual: true, now: 0, lastMap: 0, center: () => 0, branchAt: () => null, nextBranch: () => null,
     landmarkAt: () => null, landmarkAhead: () => null, crossingAhead: () => null, roadSurface: () => ({ id: 'main', label: 'road' }),
-    raceTerrain: { id: 'road' }, mode: 'road', rules: { rivals: false }, rivals: [],
+    raceTerrain: { id: 'road' }, mode: 'road', rules: { rivals: false }, rivals: [], event:null,worldRide:null,
     $: (id) => id === 'map' ? { getContext: () => painter } : {classList:{toggle(){}},textContent:''},
   });
   runInContext(`${mapHelpers}\n${onlineFrame}`, context);
   return {
-    rider, room, remote, markers, poseCalls, player, context,
+    rider, room, remote, markers, zones, painter, poseCalls, player, context,
     step: () => runInContext('onlineFrame(0, 1 / 12)', context),
     drawMap: () => runInContext(mapFrame, context),
   };
@@ -99,3 +99,6 @@ test('a missing snapshot does not discard the last valid position of a connected
 test('server bot snapshot uses existing rider pose, distinct marker and far-distance culling', () => {
   const g=setup(true);g.room.players=[];g.room.bots=[g.remote];g.rider.onlineAI=true;g.remote.state.d=440;g.step();g.drawMap();assert.equal(g.rider.root.visible,true);assert.equal(g.markers[1].color,'#78b5d3');g.remote.state.d=900;g.step();assert.equal(g.rider.root.visible,false);g.remote.state.d=400;g.step();assert.equal(g.rider.root.visible,true);
 });
+
+test('minimap marks gap center and outer bypasses and clips unseen zones',()=>{const g=setup(true);g.context.crossingAhead=()=>({start:440,end:450,half:3.4,distance:40});g.drawMap();assert.equal(g.zones.length,3);assert.equal(g.zones[0].color,'#ff786a');assert(g.zones[1].x<g.zones[0].x&&g.zones[2].x>g.zones[0].x);assert(g.zones.slice(1).every(z=>z.color==='#8de4b7'));assert.equal(g.context.drawMapZone(g.painter,1000,1010,0,3,'red',0),false);assert.equal(g.context.drawMapZone(g.painter,690,730,0,3,'red',0),true);assert.equal(g.zones.at(-1).y,0);});
+test('local event and unused station visible only in solo; online markers unchanged',()=>{const g=setup(false);g.context.event={d:450,x:3.5,half:3,passed:false};g.context.worldRide={stations:[{id:'a',start:470,end:490,x:-3,half:1.5,color:0x39e2ff}],used:new Set()};g.drawMap();assert.equal(g.zones.length,0);g.context.onlineRace=null;g.drawMap();assert.deepEqual(g.zones.map(z=>z.color),['#ff786a','#39e2ff']);g.zones.length=0;g.context.event.passed=true;g.context.worldRide.used.add('a');g.drawMap();assert.equal(g.zones.length,0);});

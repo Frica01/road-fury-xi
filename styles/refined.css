@@ -469,3 +469,6 @@ body.landscape-ui #overlay .menu-header #guideOpen{margin:0;flex:none}
 body.mobile.playing #touch .top #autoGasQuick{font-size:11px;min-height:44px;padding:5px 8px;touch-action:manipulation}
 body.mobile.playing #touch .top #autoGasQuick[aria-pressed=true]{background:#315d50e8;color:#e3fff2;border-color:#9cddd5}
 body.mobile.playing #touch .top #autoGasQuick:active{transform:scale(.96)}
+
+/* PERFECTION I: existing controls retain their size, focus, and visibility. */
+#onlineCopy:not([hidden]){border-color:#9cddd588;color:#e0f4ed}#onlineCopy:focus-visible,#autoGasQuick:focus-visible{outline:2px solid #ffe0a6;outline-offset:2px}#map{border-color:#b2c8d14d}

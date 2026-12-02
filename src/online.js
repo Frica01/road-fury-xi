@@ -82,7 +82,7 @@
  laps.onchange=()=>{if(room)send('laps',{laps:Number(laps.value)});};
  mode.onchange=()=>{if(room)send('mode',{mode:mode.value});else lockEscape();};
  target.onchange=()=>{if(room)send('target',{target:Number(target.value),mode:mode.value});};
- $('onlineCopy').onclick=async()=>{if(!room)return;const url=new URL(location.pathname,location.origin);url.searchParams.set('room',room.code);try{await navigator.clipboard.writeText(url.href);report('邀请链接已复制');}catch{report('邀请链接：'+url.href);}};
+ $('onlineCopy').onclick=async()=>{if(!room||room.phase!=='lobby')return;const url=new URL(location.pathname,location.origin);url.searchParams.set('room',room.code);const data={title:'摩托暴走 · 好友联机',text:'加入我的房间 '+room.code,url:url.href};if(typeof navigator.share==='function'){try{await navigator.share(data);report('邀请分享已完成');return;}catch(e){if(e?.name==='AbortError'){report('已取消分享，可以再次邀请');return;}}}try{await navigator.clipboard.writeText(url.href);report('邀请链接已复制');}catch{report('邀请链接：'+url.href);}};
  window.roadOnline={serverNow,get room(){return room},get self(){return self},send,show,leaveRace(){if(room)send('leave');closeSocket();},backToLobby(){show();report('可以等待房主再来一局，或者退出房间');}};
  const invite=new URLSearchParams(location.search).get('room');if(/^\d{6,12}$/.test(invite||'')){code.value=invite;show();report('好友邀请 · 请输入昵称并加入');}
 })();

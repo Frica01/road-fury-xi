@@ -37,3 +37,10 @@ export function preferredReplayIndex(clips){
  clips.forEach((clip,i)=>{if(!Array.isArray(clip.frames)||clip.frames.length<2)return;const p=score(String(clip.name||''));if(p>=priority){priority=p;best=i;}});
  return best;
 }
+
+// Smooth, bounded presentation mix: no new audio nodes or vehicle physics.
+export function windMix(speed,boost=false,airborne=false,active=true){
+ const v=clamp(Number.isFinite(speed)?Math.abs(speed):0,0,120),u=v/120;
+ const gain=active?Math.min(.115,.102*Math.pow(u,.82)+(boost?.008:0)+(airborne?.005:0))*Math.min(1,v/8):0;
+ return {gain,hz:Math.min(2500,380+v*16+(boost?140:0)+(airborne?90:0))};
+}

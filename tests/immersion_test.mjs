@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {nearbyVoices,engineEvent,sampleActor,replayAt,playbackTime,cockpitReadout,finishCameraOffset,preferredReplayIndex} from '../src/immersion.js';
+import {nearbyVoices,engineEvent,sampleActor,replayAt,playbackTime,cockpitReadout,finishCameraOffset,preferredReplayIndex,windMix} from '../src/immersion.js';
 import {engineMix} from '../src/racecraft.js';
 const src=readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),replay=readFileSync(new URL('../src/replay3d.js',import.meta.url),'utf8');
 let n=0;function test(name,f){f();n++;console.log('PASS '+name)}
@@ -30,4 +30,5 @@ test('cockpit only active in rider mode; audio capped and muted during replay',(
 test('finish camera is bounded, starts and ends neutral, and honors reduced motion',()=>{for(const t of [0,.65,1,-1])assert.deepEqual(finishCameraOffset(t),{yaw:0,lift:0});for(let t=.01;t<.65;t+=.01){const x=finishCameraOffset(t);assert(x.yaw>=0&&x.yaw<=.20&&x.lift>=0&&x.lift<=.24);}assert.deepEqual(finishCameraOffset(.325,true),{yaw:0,lift:0});});
 test('replay selection favors finish and positive highlights without reordering',()=>{const clip=name=>({name,frames:[{},{}]});const list=['碰撞摔车','精彩超车','冲线时刻','坡顶飞跃'].map(clip);assert.equal(preferredReplayIndex(list),2);assert.equal(preferredReplayIndex(list.filter((_,i)=>i!==2)),1);assert.equal(preferredReplayIndex([]),-1);assert.equal(preferredReplayIndex([{name:'冲线时刻',frames:[]},clip('成功避险')]),1);assert.equal(preferredReplayIndex([clip('精彩超车'),clip('精彩超车')]),1);});
 test('finish clip is stored after pending clips and cinematic does not extend result delay',()=>{assert(src.includes("flushClips();markClip('冲线时刻',true)"));assert(src.includes('finished&&!onlineRace&&!player.down?resultDelay:0'));assert(src.includes('resultDelay=.65'));assert(src.includes('preferredReplayIndex(replayClips)'));});
+test('wind mix bounded, continuous, responsive and silent when inactive',()=>{assert.equal(windMix(0,true,true).gain,0);assert.equal(windMix(100,true,true,false).gain,0);assert.equal(windMix(-60).gain,windMix(60).gain);assert(windMix(60,true).gain>windMix(60).gain);assert(windMix(60,false,true).hz>windMix(60).hz);let prev=0;for(let i=0;i<=180;i++){const m=windMix(i);assert(m.gain>=prev&&m.gain<=.115&&m.hz<=2500);prev=m.gain;}assert(Number.isFinite(windMix(NaN).hz));});
 console.log(`${n}/${n} immersion checks passed (numeric functions, extracted recorder and source contracts)`);
