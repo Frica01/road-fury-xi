@@ -162,7 +162,7 @@ export function planRoadEvent({map,d,speed,finish,previous='',exclusions=[],safe
  if(!Number.isFinite(d)||!Number.isFinite(speed)||!Number.isFinite(finish)||speed<=15)return null;
  const choices=roadEventOptions(map),eligible=choices.filter(x=>x.id!==previous);
  const sample=arr=>arr[Math.min(arr.length-1,Math.max(0,Math.floor(random()*arr.length)))];
- const selected=sample(eligible.length?eligible:choices),lead=Math.max(420,Math.max(0,speed)*4);
+ const selected=sample(eligible.length?eligible:choices),lead=Math.max(420,Math.max(0,speed)*5+6);
  for(const extra of [0,50,100,150]){
   const at=Math.ceil((d+lead+extra)/10)*10;
   if(at>finish-220)break;
@@ -185,4 +185,34 @@ export function roadEventWarning(event,playerD){
 export function roadEventDue(event,prevD,playerD){
  // Never reward a reverse traversal, a teleport, or a hazard first seen beyond its entrance.
  return !event.passed&&!event.hit&&event.approached===true&&prevD<=event.d+6&&playerD>event.d+6&&playerD>prevD&&playerD-prevD<=20;
+}
+
+
+// DANGER ALERT: read-only forward time-to-contact estimates, never a collision verdict.
+export function dangerAlert(player,candidates){
+ if(!Number.isFinite(player.v)||player.v<=3||!Number.isFinite(player.d)||!Number.isFinite(player.x))return null;
+ let best=null;
+ for(const h of candidates){
+  if(!Number.isFinite(h.d)||!Number.isFinite(h.x)||!(h.half>0)||h.d<=player.d-(h.depth||0))continue;
+  const gap=Math.max(0,h.d-player.d-(h.depth||0));
+  const closing=player.v-(h.v||0);
+  if(closing<=0||h.traffic&&closing<12)continue;
+  const inPath=Math.abs(player.x-h.x)<=h.half+.55;
+  if(!h.always&&!inPath)continue;
+  const seconds=gap/closing;
+  if(seconds>5)continue;
+  const level=seconds<=2&&inPath||seconds<=2&&h.always&&!h.directional?'urgent':'caution';
+  const action=h.directional&&!inPath?'保持当前安全侧':h.action||'减速 · 观察前方';
+  const score=seconds+(level==='urgent'?0:2)+(h.traffic?.35:0);
+  if(!best||score<best.score)best={id:h.id,name:h.name,level,distance:Math.ceil(gap),seconds,action,score};
+ }
+ return best;
+}
+// A continuous hazard may chime once per level; repeated switches have a global cooldown.
+export function dangerCue(state,alert,time){
+ if(!alert){state.id=null;state.level=null;return false;}
+ const same=state.id===alert.id,upgrade=same&&state.level==='caution'&&alert.level==='urgent';
+ if(same&&!upgrade)return false;
+ if(time-(state.at??-Infinity)<(upgrade?.6:1.5))return false;
+ state.id=alert.id;state.level=alert.level;state.at=time;return true;
 }

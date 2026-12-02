@@ -175,6 +175,7 @@ with sync_playwright() as w:
         assert not p.evaluate('paused') and not p.locator('#raceRestart').is_visible()
         p.locator('#raceResume').click()
         assert p.evaluate('running')
+        p.wait_for_function("!document.querySelector('#racePause').open")
         p.evaluate('onlineRace=null;openRaceMenu()')
         native=[]
         p.on('dialog',lambda d:(native.append(d.type),d.dismiss()))
