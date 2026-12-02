@@ -214,19 +214,21 @@ with sync_playwright() as p:
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
         info=page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));return roadQA.diagnostic().mount;}""",mount)
         assert info=={'id':mount,'posture':'seated','recovery':'righting'},info
-    for mount,posture in (('shuttle','cockpit'),('sword','standing'),('owl','hanging'),('duck','cockpit'),('dragon','cockpit'),('chair','cockpit'),('fish','standing')):
+    for mount,posture in (('shuttle','cockpit'),('sword','standing'),('owl','hanging'),('duck','cockpit'),('dragon','cockpit'),('chair','cockpit'),('fish','standing'),('horse','cockpit'),('broom','cockpit'),('carpet','standing')):
         page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
         audit=page.evaluate('roadQA.mountAudit()')
         assert audit['id']==mount and audit['posture']==posture and audit['custom'] and audit['finite'] and audit['meshes']>=8 and audit['triangles']>0 and not audit['shellVisible'] and not audit['wheelVisible'],audit
         page.evaluate("""()=>{document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""")
         audit=page.evaluate('roadQA.mountAudit()')
         assert audit['riderY']>0 and audit['attached'] and audit['standingLegs']==(posture!='cockpit'),audit
-        if mount in ('shuttle','duck','dragon','chair','owl'):
+        if mount in ('shuttle','duck','dragon','chair','owl','horse','broom'):
             assert all(g is not None and g<.001 for g in audit['grips']),audit
         if mount in ('owl','duck','dragon'):
             assert len(audit['wings'])==2 and abs(sum(audit['wings']))<1e-6,audit
         if mount in ('dragon','fish'):
             assert len(audit['tails'])==1 and abs(audit['tails'][0])<=.341,audit
+        if mount=='horse':
+            assert len(audit['legs'])==4 and any(abs(x)>.01 for x in audit['legs']),audit
         assert audit['triangles']<18000,audit
         assert audit['spirit']=={'id':mount,'count':0,'visible':False,'finite':True},audit
         page.evaluate("roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(8)")
@@ -255,6 +257,24 @@ with sync_playwright() as p:
     page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='sport';el.dispatchEvent(new Event('change'));}""")
     audit=page.evaluate('roadQA.mountAudit()')
     assert audit['shellVisible'] and audit['wheelVisible'] and audit['riderY']==0 and audit['spirit']['id'] is None,audit
+    # Category filtering must never silently change the selected mount.
+    page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
+    assert page.locator('#mountBrowser [data-mount-id]').count()==15
+    assert page.locator('#vehicleChoice optgroup').count()==4
+    for category,count in [('mechanical',5),('pets',4),('magic',4),('comedy',2)]:
+        page.locator(f'[data-mount-category={category}]').click()
+        assert page.locator('#mountBrowser [data-mount-id]').count()==count
+        assert page.locator('#vehicleChoice').input_value()=='sport'
+    page.locator('[data-mount-category=pets]').click()
+    page.locator('[data-mount-id=horse]').click()
+    assert page.locator('#vehicleChoice').input_value()=='horse' and page.evaluate('roadQA.mountAudit().id')=='horse'
+    page.locator('[data-mount-category=magic]').click()
+    page.locator('[data-mount-id=carpet]').click()
+    assert page.locator('#vehicleChoice').input_value()=='carpet'
+    page.locator('[data-mount-category=all]').click()
+    page.locator('[data-mount-id=sport]').click()
+    page.locator('#wardrobeClose').click()
+    print('PASS 15 mounts partitioned into four category tabs, no selection side effect',flush=True)
     # Showroom clones animate without mutating live race head/tail transforms.
     page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
     assert page.evaluate('roadQA.artAudit().preview') and page.locator('#skinPreview canvas').count()==1
@@ -263,7 +283,7 @@ with sync_playwright() as p:
     page.evaluate("document.querySelector('#wardrobeOpen').click()")
     assert page.evaluate("window.firstGarageCanvas===document.querySelector('#skinPreview canvas')")
     page.evaluate("document.querySelector('[data-view=vehicle]').click()")
-    for mount in ('duck','dragon','owl','chair','fish','sword','shuttle'):
+    for mount in ('duck','dragon','owl','chair','fish','sword','shuttle','horse','broom','carpet'):
         page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
         before=page.evaluate('roadQA.garageAudit()')
         page.evaluate('roadQA.garageTick(60)')
