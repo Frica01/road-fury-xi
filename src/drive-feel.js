@@ -43,3 +43,27 @@ export function speedFeedback(previous,dt,{active,boost,speed,reduced=false}){
    strength:reduced?0:Math.min(1,.32*cruise*(1-rush)+rush+.22*pulse),
    fov:reduced?0:6.5*cruise*(1-rush)+14*rush+1.6*pulse};
 }
+
+// WORLDS II: free-drive only; one successful refill per station per drive.
+const worldStationPlans={
+ road:[['speed',1800,1860,0,5,18,0xf4bc60,'极速补能带'],['speed',3500,3560,0,5,18,0xf4bc60,'极速补能带']],
+ heaven:[['flight',1480,1590,0,6,24,0xffd78a,'云海飞跃带'],['flight',3650,3770,0,6,24,0xffd78a,'云海飞跃带']],
+ cyber:[['energy',1800,1860,-3.5,1.7,30,0x39e2ff,'霓虹能量带'],['energy',3500,3560,3.5,1.7,30,0x39e2ff,'霓虹能量带']],
+ candy:[['energy',1800,1860,3.5,1.8,25,0xff80c0,'糖果能量带'],['energy',3500,3560,-3.5,1.8,25,0xff80c0,'糖果能量带']],
+ ocean:[['cruise',1800,1870,0,5,22,0x78f0df,'深海巡航带'],['cruise',3500,3570,0,5,22,0x78f0df,'深海巡航带']]
+};
+export function worldStations(map,mode,online=false){
+ if(online||mode!=='free')return [];
+ return (worldStationPlans[map]||[]).map(([kind,start,end,x,half,reward,color,label],i)=>({id:map+'-'+i,kind,start,end,x,half,reward,color,label}));
+}
+export function stationHint(z){
+ return z.kind==='speed'?'保持 216 km/h 以上':z.kind==='flight'?'在标记带上腾空':z.kind==='cruise'?'保持 90–198 km/h，不使用氮气':z.x<0?'进入左侧发光车道':'进入右侧发光车道';
+}
+export function stationStep(stations,used,{d,previousD,x,speed,air,boost,down,nitro}){
+ if(d<=previousD||down||!Number.isFinite(nitro))return null;
+ const z=stations.find(z=>!used.has(z.id)&&d>=z.start&&d<z.end&&Math.abs(x-z.x)<=z.half&&(
+  z.kind==='speed'?speed>=60&&air<.35:z.kind==='flight'?speed>5&&air>=.35:z.kind==='cruise'?speed>=25&&speed<=55&&air<.35&&!boost:speed>5&&air<.35));
+ if(!z)return null;
+ const gain=Math.min(z.reward,Math.max(0,100-nitro));if(gain<=0)return null;
+ used.add(z.id);return {station:z,gain,nitro:nitro+gain};
+}

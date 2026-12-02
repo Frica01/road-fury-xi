@@ -1,3 +1,4 @@
+import {worldStations,stationHint,stationStep} from '../src/drive-feel.js';
 import assert from 'node:assert/strict';
 import {nearPass,speedIntensity,speedFeedback} from '../src/drive-feel.js';
 let n=0;function check(label,fn){fn();n++;console.log('PASS',label)}
@@ -25,4 +26,8 @@ check('release decays; new press triggers again',()=>{const a=fx(neutral,.1),b=f
 check('reduced motion suppresses speed lines and camera widening',()=>{const a=fx(neutral,.1,{reduced:true});assert.equal(a.strength,0);assert.equal(a.fov,0);assert(a.rush>0);});
 check('pause clears acceleration feedback',()=>{const a=fx(neutral,.1),b=fx(a,.1,{active:false});assert.deepEqual(b,{rush:0,pulse:0,boost:false,strength:0,fov:0});});
 check('cruising speed contributes feedback',()=>{const a=fx(neutral,.1,{boost:false,speed:80});assert.equal(a.strength,.32);assert.equal(a.fov,6.5);assert.equal(a.pulse,0);});
+check('world stations isolated from races and online',()=>{for(const map of ['road','heaven','cyber','candy','ocean']){for(const mode of ['item','classic','pure','time'])assert.equal(worldStations(map,mode).length,0);assert.equal(worldStations(map,'free',true).length,0);const zones=worldStations(map,'free');assert.equal(zones.length,2);for(const z of zones){assert(z.start%10===0&&z.end%10===0&&z.end>z.start);assert(Math.abs(z.x)+z.half<7);assert(stationHint(z));}}assert.equal(worldStations('rift','free').length,0);});
+const probe=(z,used,extra={})=>stationStep([z],used,{d:z.start+1,previousD:z.start,x:z.x,speed:65,air:0,boost:false,down:false,nitro:50,...extra});
+check('station requires correct lane and forward movement; pays once',()=>{const z=worldStations('cyber','free')[0],used=new Set();assert.equal(probe(z,used,{x:0}),null);assert.equal(probe(z,used,{previousD:z.start+2}),null);assert.equal(probe(z,used,{down:true}),null);assert.equal(probe(z,used,{air:1}),null);assert.equal(probe(z,used,{nitro:100}),null);assert.equal(used.size,0);assert.equal(probe(z,used,{nitro:95}).nitro,100);assert.equal(probe(z,used),null);});
+check('station conditions distinguish speed flight and cruise',()=>{const [road]=worldStations('road','free'),[heaven]=worldStations('heaven','free'),[ocean]=worldStations('ocean','free');assert.equal(probe(road,new Set(),{speed:59}),null);assert.equal(probe(road,new Set()).gain,18);assert.equal(probe(heaven,new Set()),null);assert.equal(probe(heaven,new Set(),{air:1}).gain,24);assert.equal(probe(ocean,new Set(),{speed:40,boost:true}),null);assert.equal(probe(ocean,new Set(),{speed:40}).gain,22);});
 console.log(`${n}/${n} drive feel checks passed`);

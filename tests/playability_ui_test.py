@@ -43,6 +43,12 @@ with sync_playwright() as w:
             assert p.locator('.map-counter').inner_text()=='2 / 4'
             assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="india"] .map-name').inner_text()
             assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
+        p.locator('.world-tab[data-category="real"]').click()
+        p.locator('.map-dot').nth(0).click()
+        p.evaluate("document.querySelector('#raceType').value='free';document.querySelector('#raceType').dispatchEvent(new Event('change'))")
+        assert '高速通过金色补能带' in p.locator('#worldGoal').inner_text()
+        p.evaluate("document.querySelector('#raceType').value='item';document.querySelector('#raceType').dispatchEvent(new Event('change'))")
+        assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
         assert p.evaluate("Object.keys(worldProfiles).length")==12
         assert p.evaluate("worldObjective('candy','item',{kills:2}).passed")
         assert p.evaluate("worldObjective('candy','pure',{speed:270,rescues:0}).passed")
