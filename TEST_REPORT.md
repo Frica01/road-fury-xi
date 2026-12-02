@@ -270,3 +270,5 @@
 - PLAYABILITY 八阶段功能冻结。代码收官不等于正式发行：必须保留真实手机实体/逻辑横屏、GPU/温度、多局人类玩法体验、2–8人公网/WSS与断网重连、存档备份/回滚及素材权利等验收门禁。不得以软件WebGL或模拟测试冒充真人游玩。正式发布固定完整CI成功SHA并单独确认，不自动部署。
 
 基线 1a3760d 的 Game CI 46853102979 / 46853104886 均已成功。p46新增专项与浏览器流程待验证；当前容器 git ls-remote 无法解析 GitHub，不能本地完整 checkout 或真实设备游玩。以实际专项、Actions与最终实机记录为准。
+
+- p46 专项：实际提交 racecraft_test.mjs 在隔离JS运行环境（严格断言/文件读取适配）37/37；online_resilience_test.cjs 使用同一环境与DOM/Socket doubles 20/20（真实榜单两个第一名文本）；game/online/ui JS语法通过（game移除模块import），七个PWA引用均为p46，按钮位于榜单前。复制实际 server/online_series.py 至本机并确认 Git blob 87d32ca4540ae9ab85e70a784b928b827702eefa，在Python执行6组断言通过：并列与代驾、幂等、离房保留、重赛、模式隔离、赛中不发榜单。完整Room/WebSocket与软件WebGL新增四模式流程由CI执行，真实设备与真人多局仍未验收。
