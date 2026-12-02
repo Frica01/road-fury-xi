@@ -143,3 +143,7 @@
 
 - p31基线19407b4：Game CI 46832904897 completed/success（regression与container均通过），Pages完成。
 - PERFORMANCE V：扩展performance_n_test.mjs（Bloom独立尺寸、光影预算边界、阴影时间/位移触发、点光优先级及容量）；release_browser_test.py（真实Three.js高画质Bloom首层实际尺寸与主画面尺寸、阴影范围、低画质直接渲染/光源容量）。同步p32缓存与历史断言。通过GitHub连接器编辑，未本地执行完整Node/Chromium；新CI待确认，未测真实GPU帧率、实际泛光与阴影观感、手机热量或生产环境。
+
+
+- p32基线1c619a1：Game CI 46833970572 completed/success，Pages完成。
+- PERFORMANCE VI：源代码纯函数抽查已通过（CPU重负载预算、预热0/1/2顺序与失败回退、粒子复用输出一致、天气雨量收敛）；扩展performance_n_test.mjs、climate_test.mjs、startup_test.mjs、release_test.mjs（同步实际build预算fixture和准备帧断言），release_browser_test.py增加实际软件WebGL预热及诊断验收。p33缓存同步。通过GitHub连接器修改；未执行本地完整Node/Chromium，新CI待核实。真实1%Low/GC/CPU/GPU、长局手机发热、生产未验收。

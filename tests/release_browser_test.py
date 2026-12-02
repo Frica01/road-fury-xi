@@ -70,11 +70,13 @@ with sync_playwright() as p:
     action=page.evaluate("roadQA.rivalRenderProbe(110,'high',true)")
     assert action['tier']==0 and all(action['fine']) and all(action['trim']),action
     # Submit the instanced rival geometry through the live renderer as well.
-    page.evaluate("document.querySelector('#raceType').value='item';syncModeDescription();document.querySelector('#debugToggle').click();roadQA.start('road');roadQA.perfLive()")
+    page.evaluate("document.querySelector('#raceType').value='item';syncModeDescription();document.querySelector('#debugToggle').click();roadQA.start('road',true);roadQA.perfLive()")
     page.wait_for_function("roadQA.diagnostic().capture.frame.count>=2 && roadQA.diagnostic().rivalRendering.tiers[0]>0",timeout=60000)
     assert not errors and not bad,(errors,bad)
+    engine=page.evaluate('roadQA.diagnostic().engine')
+    assert engine['warmup']['status'] in ('complete','fallback') and 1<=engine['warmup']['attempted']<=3 and engine['workBudget']['chunkMax'] in (1,2,4),engine
     page.evaluate("document.querySelector('#debugToggle').click();roadQA.menu();roadQA.step(1)")
-    print('PASS shared rival geometry, instancing and LOD hysteresis',flush=True)
+    print('PASS shared rival geometry, instancing, LOD hysteresis and pre-countdown shader warmup',flush=True)
     # Exercise actual geometry/material creation for all legacy save IDs in QA.
     ids=page.locator('#skinPicker [data-outfit]').evaluate_all('(cards)=>cards.map(c=>c.dataset.outfit)')
     assert len(ids)==len(set(ids))==17

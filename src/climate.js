@@ -16,12 +16,14 @@ export function climateTarget(map,phase){
  const kind=phase==='storm'?event:ambient;
  return {phase,label:phase==='storm'?NAMES[event]:PHASE_LABEL[phase]||'晴昼',kind,tint,mix:special?mix*.45:mix,hemi,sun,fog:Math.max(1,fog),night:special&&map!=='ocean'?Math.max(.45,night):night,precip,cloud:map==='ocean'?0:cloud,celestial:map==='ocean'?0:1,sunHeight:phase==='day'?.78:phase==='dusk'||phase==='dawn'?.15:.35,rain:event==='rain'?precip:0,particles:kind==='none'||kind==='rain'?0:phase==='storm'?1:.35};
 }
+const targetCache=new Map();
+function cachedTarget(map,phase){const key=(Object.hasOwn(MAPS,map)?map:'road')+':'+phase;if(!targetCache.has(key))targetCache.set(key,Object.freeze(climateTarget(map,phase)));return targetCache.get(key);}
 export function advanceClimate(state,map,d,dt,active,setting='auto',snap=false){
  if(active){state.progress=Math.max(state.progress,Number.isFinite(d)?d:0);state.clock+=clamp(dt,0,.1);}
  const phase=state.override||(setting==='auto'?phaseAt(state.progress):PHASES.includes(setting)?setting:'day');
- const target=climateTarget(map,phase),a=snap||!state.visual?1:1-Math.exp(-clamp(dt,0,.1)*1.35);
+ const target=PHASES.includes(phase)?cachedTarget(map,phase):climateTarget(map,phase),a=snap||!state.visual?1:1-Math.exp(-clamp(dt,0,.1)*1.35);
  if(a===1){state.visual={...target};state.rgb=[16,8,0].map(b=>(target.tint>>b)&255);}else {const v=state.visual;for(const k of ['mix','hemi','sun','fog','night','precip','cloud','rain','particles','sunHeight','celestial'])v[k]+=(target[k]-v[k])*a; // color blend component-wise, without integer interpolation artifacts
- state.rgb=state.rgb.map((c,i)=>c+(((target.tint>>[16,8,0][i])&255)-c)*a);const rgb=state.rgb.map(Math.round);v.tint=(rgb[0]<<16)|(rgb[1]<<8)|rgb[2];v.kind=target.kind;v.label=target.label;v.phase=phase;}
+ for(let i=0;i<3;i++)state.rgb[i]+=(((target.tint>>(16-i*8))&255)-state.rgb[i])*a;v.tint=(Math.round(state.rgb[0])<<16)|(Math.round(state.rgb[1])<<8)|Math.round(state.rgb[2]);v.kind=target.kind;v.label=target.label;v.phase=phase;}
  state.phase=phase;return state.visual;
 }
 export function weatherBudget(q){return q==='low'?{rain:360,ambient:40}:q==='mid'?{rain:720,ambient:80}:{rain:1200,ambient:144};}
@@ -29,13 +31,13 @@ const wrap=(x,n)=>((x%n)+n)%n;
 const rand=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x);};
 const seeds=Array.from({length:1200},(_,i)=>[rand(i,1),rand(i,2),rand(i,3)]);
 // World anchored repeating cell: camera motion does not regenerate random rain positions each frame.
-export function particlePosition(i,t,cam,kind){
+export function particlePosition(i,t,cam,kind,out=null,offset=0){
  const seed=seeds[i]||[rand(i,1),rand(i,2),rand(i,3)];
  const rain=kind==='rain',up=kind==='bubbles'||kind==='embers',drift=rain?4:kind==='dust'?8:1.8,fall=rain?24:up?-1.9:kind==='snow'?1.4:2.8;
  const x=cam.x+wrap(seed[0]*100+t*drift-cam.x,100)-50;
  const y=cam.y+wrap(seed[1]*35-t*fall-cam.y,35)-8;
  const z=cam.z+wrap(seed[2]*110+t*(rain?1:2)-cam.z,110)-90;
- return [x,y,z];
+ if(out){out[offset]=x;out[offset+1]=y;out[offset+2]=z;return out;}return [x,y,z];
 }
 export function cameraMotion(state,dt,speed,air,landing,lean,active,reduced=false){
  if(reduced){state.lift=state.roll=state.bump=0;return state;}

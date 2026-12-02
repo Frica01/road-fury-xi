@@ -187,3 +187,29 @@ export function pointLightSelection({boost=false,gateDistance=Infinity,sirenDist
  if(siren&&Number.isFinite(sirenDistance)&&sirenDistance<25)a.push('siren');
  return a.slice(0,Math.max(0,Math.min(2,slots)));
 }
+
+
+// PERFORMANCE VI: independent CPU presentation/stream budgets, not physics clocks.
+export function cpuWorkBudget(cpuMs=0,callbackBudget=16.67){
+ const budget=Number.isFinite(callbackBudget)?Math.max(8,Math.min(33.34,callbackBudget)):16.67;
+ const load=Number.isFinite(cpuMs)?Math.max(0,cpuMs)/budget:0;
+ const tier=load>=.85?2:load>=.55?1:0;
+ return {tier,load,chunkMs:[3,2,1][tier],chunkMax:[4,2,1][tier],hudMs:[50,66,100][tier],labelMs:[33,50,66][tier],sceneryMs:[0,33,50][tier]};
+}
+export function presentationDue(now,last,interval,force=false){return force||!Number.isFinite(last)||now<last||now-last>=interval;}
+// At most one compile variant per preparation render. A failure is a nonfatal
+// fallback: the renderer can still compile lazily. Never run during live play.
+export function createWarmupQueue(){
+ let next=0,count=0,status='idle',attempted=0,ms=0;
+ return {
+  reset(slots=0,enabled=true){next=attempted=ms=0;count=enabled?Math.max(1,Math.min(3,Math.floor(slots)+1)):0;status=count?'pending':'skipped';},
+  step(compile,clock){if(status!=='pending')return true;const start=clock();attempted++;try{compile(next++);if(next>=count)status='complete';}catch{status='fallback';}finally{ms+=Math.max(0,clock()-start);}return status!=='pending';},
+  report(){return {status,attempted,variants:count,ms};}
+ };
+}
+export function performanceHint(cpuMs,gpuMs,budgetMs){
+ if(!Number.isFinite(budgetMs)||budgetMs<=0)return 'unknown';
+ const cpu=Number.isFinite(cpuMs)&&cpuMs>=budgetMs*.75,gpu=Number.isFinite(gpuMs)&&gpuMs>=budgetMs*.75;
+ if(cpu&&gpu)return 'mixed';if(cpu)return 'cpu-pressure';if(gpu)return 'gpu-pressure';
+ return Number.isFinite(gpuMs)?'within-budget':'gpu-unknown';
+}
