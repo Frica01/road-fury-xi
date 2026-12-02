@@ -138,3 +138,39 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  new MutationObserver(refreshGlory).observe(result,{attributes:true,attributeFilter:['hidden']});
  refreshGlory();
 })();
+
+
+// COLLECTION II: reorganize existing controls, never duplicate their state.
+(()=>{
+ const $=id=>document.getElementById(id),make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
+ const shell=document.querySelector('.menu-shell'),header=shell.querySelector('.menu-header'),setup=shell.querySelector('.setup-panel');
+ const action=make('div','drive-action'),copy=make('div','drive-action-copy'),label=make('strong','','准备出发'),summary=make('span','drive-summary');summary.id='driveSummary';copy.append(label,summary);action.append(copy,$('quickStart'));header.after(action);
+ $('quickStart').textContent='开始比赛 →';
+ const nav=make('nav','play-nav');nav.setAttribute('aria-label','游戏玩法');action.after(nav);nav.append($('onlineOpen'),$('careerOpen'),$('wardrobeOpen'),$('achievementOpen'));
+ $('wardrobeLabel').textContent=$('wardrobeLabel').textContent.replace('换装 · ','车库 · ');
+ const riderHeading=setup.querySelector('.rider-heading');if(riderHeading)riderHeading.hidden=true;
+ const management=setup.querySelector('.rc2-management');if(management){management.append($('pwaOpen'),$('guestSaveOpen'));management.querySelector('summary').textContent='游戏管理 · 存档 / 安装';}
+ $('settings').after($('start'));
+ function refreshAction(){
+  const mode=$('raceType'),distance=$('raceDistance'),diff=$('difficulty');
+  summary.textContent=$('sceneName').textContent+' · '+mode.options[mode.selectedIndex].textContent+(mode.value==='free'?'':' · '+Number(distance.value)/1000+' km')+(!diff.disabled?' · '+diff.options[diff.selectedIndex].textContent:'');
+ }
+ const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);refreshAction();};
+ const oldMode=syncModeDescription;syncModeDescription=function(){oldMode();refreshAction();};
+ for(const id of ['raceType','raceDistance','difficulty'])$(id).addEventListener('change',refreshAction);
+ refreshAction();
+ const wardrobe=$('wardrobe'),layout=wardrobe.querySelector('.wardrobe-layout'),portrait=layout.querySelector('.portrait-showcase'),side=layout.querySelector('.wardrobe-side'),garage=wardrobe.querySelector('.rc2-garage');
+ const stage=make('section','garage-stage'),previewHeading=side.querySelector('.preview-heading');
+ layout.prepend(stage);stage.append(previewHeading,$('skinPreview'),portrait);
+ const tabs=make('div','garage-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','车库分类');wardrobe.querySelector('.wardrobe-header').after(tabs);
+ const tip=make('p','garage-preview-tip','拖动模型查看不同角度');stage.append(tip);
+ const choices=[['vehicle','车辆装备'],['rider','骑手衣橱']];
+ function choose(id){
+  wardrobe.dataset.garageView=id;side.hidden=id!=='rider';portrait.hidden=id!=='rider';garage.hidden=id!=='vehicle';
+  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.view===id));
+  previewHeading.firstElementChild.textContent=id==='vehicle'?'整车实战预览':'骑手实战预览';
+  wardrobe.dispatchEvent(new Event('garageviewchange'));
+ }
+ for(const [id,name] of choices){const b=make('button','garage-tab',name);b.type='button';b.dataset.view=id;b.onclick=()=>choose(id);tabs.append(b);}
+ layout.append(garage);choose('vehicle');
+})();

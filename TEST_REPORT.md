@@ -62,3 +62,6 @@
 - 7b06056：Game CI 46810182933 container 成功，regression npm test 因 roadshape_test.mjs reset 连续字符串失败。本轮恢复旧清理顺序且保留新环境清理。新增奇观距离、确定性、三维几何、预算与 reduced-motion 测试，新增菜单简介检查；本次未本地运行 Node/Chromium 或实际 WebGL，最新 CI 待核实。未部署生产。
 
 - COLLECTION I：新增世界勋章、限定尾焰解锁、旧存档兼容及备份往返测试；DOM 检查收藏容器存在（未模拟完整真实比赛解锁和装备）。本轮未在本地执行完整 Node/Chromium 或真实设备，最新 CI 需核实。未部署生产。
+
+- b0b2e3a Game CI 46811161049 完整成功。
+- COLLECTION II：新增主菜单导航、车库标签与原始控件唯一性 DOM 检查；未实际运行本轮本地 Node/Chromium 或真实 WebGL，整车预览、触摸旋转及手机开赛栏需要验收。最新 CI 待确认，未生产部署。

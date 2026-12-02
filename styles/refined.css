@@ -357,3 +357,33 @@ body.mobile #overlay #sceneHero{height:clamp(158px,43vw,220px);touch-action:pan-
 
 /* COLLECTION I: reuse the achievement cabinet and existing map art. */
 #achievementDialog{width:min(780px,92vw);max-width:92vw;max-height:86dvh;overflow:auto}.collection-heading{display:flex;justify-content:space-between;align-items:center;font-size:15px;margin:14px 0 5px;color:#ffe0a6}.collection-heading span{font-size:12px;color:#c0d5de}.collection-note{font-size:11px;color:#c0d5de;margin:0 0 8px;line-height:1.4}.collection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}.collection-grid article{display:grid;gap:5px;padding:8px;border-radius:8px;border:1px solid #8196a64d;background:#10212d;text-align:left;min-width:0}.collection-grid article.earned{border-color:#ebbd77;background:#3b3329}.collection-grid img{width:100%;aspect-ratio:2.3;object-fit:cover;border-radius:5px;opacity:.45}.collection-grid .earned img{opacity:1}.collection-grid strong{font-size:12px;color:#e5eef2}.collection-grid small{font-size:10px;line-height:1.35;color:#b7c8d0;overflow-wrap:anywhere}.collection-grid .earned small{color:#ffe0a6}.flame-swatch{display:block;height:24px;border-radius:6px;background:linear-gradient(115deg,#11212d,var(--flame-a),var(--flame-b),#fff5d1);opacity:.5}.earned .flame-swatch{opacity:1}
+
+/* COLLECTION II: sticky race action and compact four-way navigation. */
+#overlay .drive-action{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid #ebbd7755;border-radius:10px;background:#192c38f5;box-shadow:0 5px 16px #0003;min-width:0}
+.drive-action-copy{display:grid;gap:3px;min-width:0}.drive-action-copy strong{color:#f0dfbe;font-size:14px}.drive-summary{font-size:11px;color:#c6d8e3;overflow-wrap:anywhere}
+#overlay .drive-action #quickStart{min-height:44px;flex:none;font-size:14px;padding:8px 16px}
+#overlay .play-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#overlay .play-nav :is(#onlineOpen,#careerOpen,#wardrobeOpen,#achievementOpen){min-height:48px;min-width:0;width:100%;margin:0;padding:8px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #b5c8d52b;border-radius:8px;background:#203440;color:#e5eef2;font-size:13px;text-align:center;white-space:normal}
+#overlay .play-nav .online-entry-copy{min-width:0;display:grid;gap:3px}#overlay .play-nav .online-entry-copy strong{font-size:13px}#overlay .play-nav .online-entry-copy>span{font-size:10px;line-height:1.2}#overlay .play-nav .online-entry-arrow{display:none}
+#overlay .play-nav #wardrobeOpen img{width:32px;height:32px;object-fit:contain;flex:none}#overlay .play-nav #wardrobeOpen>span:last-child{display:none}
+#overlay .setup-panel #start{min-height:48px;margin:8px 0}
+#overlay .rider-heading[hidden]{display:none!important}
+#overlay .rc2-management #pwaOpen{width:100%;margin-top:7px}
+#overlay .rc2-management #guestSaveOpen{width:100%}
+@media(max-width:640px){#overlay .play-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#overlay .drive-action{padding:6px 8px}#overlay .drive-action #quickStart{padding:7px 12px;font-size:13px}#overlay .play-nav :is(#onlineOpen,#careerOpen,#wardrobeOpen,#achievementOpen){min-height:44px}}
+/* Full vehicle or rider preview in the same existing WebGL scene. */
+#wardrobe .garage-tabs{display:flex;gap:8px;margin-top:10px}#wardrobe .garage-tab{flex:1;min-height:44px;margin:0;background:#182c39;border:1px solid #b5c8d533;color:#c5d8e3;font-size:14px;padding:8px}
+#wardrobe .garage-tab[aria-pressed=true]{background:#ebbd77;color:#15232d;border-color:#ebbd77}
+#wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:12px}
+#wardrobe .garage-stage{min-width:0;background:radial-gradient(ellipse at 50% 65%,#425869,#152635 68%);border:1px solid #a3b8c63a;border-radius:12px;padding:10px}
+#wardrobe .garage-stage #skinPreview{height:clamp(185px,34vh,320px);touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 82%,#91a2ad30,transparent 55%)}
+#wardrobe .garage-stage #skinPreview:active{cursor:grabbing}
+#wardrobe .garage-stage .portrait-showcase{display:flex;align-items:center;gap:6px;margin-top:8px}
+#wardrobe .garage-stage .portrait-showcase>img{width:64px;height:75px;object-fit:contain;flex:none}
+#wardrobe .garage-stage .portrait-showcase>div{padding:6px;min-width:0}
+#wardrobe .garage-stage .portrait-showcase h3{font-size:15px}
+#wardrobe .garage-stage .portrait-showcase[hidden],#wardrobe .wardrobe-side[hidden],#wardrobe .rc2-garage[hidden]{display:none!important}
+#wardrobe .garage-preview-tip{font-size:11px;color:#bbd0dc;text-align:center;margin:5px 0 0}
+#wardrobe .rc2-garage{margin:0;min-width:0}#wardrobe .rc2-garage select{min-height:44px}
+@media(max-width:640px){#wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1fr)}#wardrobe .garage-stage #skinPreview{height:185px}}
+@media(orientation:landscape) and (max-height:520px){body.mobile #wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}body.mobile #wardrobe .garage-stage #skinPreview{height:155px}}

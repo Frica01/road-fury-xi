@@ -20,7 +20,17 @@ with sync_playwright() as w:
         p.set_content(s)
         p.add_script_tag(content=(root/'src/viewport.js').read_text())
         p.add_script_tag(content=ui)
+        assert p.locator('.drive-action #quickStart').is_visible()
+        assert p.locator('.play-nav button').count()==4
+        assert p.locator('#settings #raceType').count()==1
+        p.locator('#wardrobeOpen').click()
+        assert p.locator('#wardrobe').is_visible()
+        assert p.locator('#garageFields').is_visible() and not p.locator('#skinPicker').is_visible()
+        p.locator('.garage-tab[data-view="rider"]').click()
+        assert p.locator('#skinPicker').is_visible() and not p.locator('#garageFields').is_visible()
+        p.locator('#wardrobeClose').click()
         p.locator('.world-tab[data-category="real"]').click()
+        assert '现代公路' in p.locator('#driveSummary').inner_text()
         assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="road"] .map-name').inner_text()
         p.locator('.map-carousel-nav button').nth(1).click()
         assert p.locator('.map-counter').inner_text()=='2 / 4'
