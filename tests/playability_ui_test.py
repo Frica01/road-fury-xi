@@ -11,7 +11,7 @@ css='\n'.join((root/f'styles/{name}.css').read_text() for name in ('base','refin
 s=s.replace('</head>','<style>'+css+'</style></head>')
 ui=(root/'src/ui.js').read_text()
 game=(root/'src/game.js').read_text()
-menu=game[game.index('function closeRaceMenu()'):game.index('function returnToMenu()')]
+menu=game[game.index('function raceMenuConfirm('):game.index('function returnToMenu()')]
 with sync_playwright() as w:
     b=w.chromium.launch(headless=True,executable_path=shutil.which('chromium') or w.chromium.executable_path,args=['--no-sandbox'])
     for width,height in [(390,844),(844,390),(1440,900)]:
@@ -176,12 +176,28 @@ with sync_playwright() as w:
         p.locator('#raceResume').click()
         assert p.evaluate('running')
         p.evaluate('onlineRace=null;openRaceMenu()')
-        p.once('dialog',lambda d:d.dismiss())
+        native=[]
+        p.on('dialog',lambda d:(native.append(d.type),d.dismiss()))
         p.locator('#raceExit').click()
-        assert p.locator('#racePause').is_visible() and p.evaluate('running')
-        p.once('dialog',lambda d:d.accept())
+        assert p.locator('#raceConfirm').is_visible() and not p.locator('#racePauseActions').is_visible()
+        assert p.evaluate('paused && running && exits===0')
+        if width<1000:
+            layout=p.locator('#racePause').evaluate("d=>({w:d.offsetWidth,h:d.offsetHeight,rect:d.getBoundingClientRect().toJSON()})")
+            assert layout['w']>layout['h']*1.6 and layout['rect']['x']>=-2 and layout['rect']['y']>=-2,layout
+            assert layout['rect']['right']<=width+2 and layout['rect']['bottom']<=height+2,layout
+        p.locator('#raceConfirmCancel').click()
+        assert p.locator('#racePauseActions').is_visible() and p.evaluate('paused && running')
+        p.locator('#raceRestart').click()
+        assert '重新开始' in p.locator('#racePauseTitle').inner_text()
+        p.keyboard.press('Escape')
+        assert p.locator('#racePauseActions').is_visible() and p.evaluate('paused && resets===0')
+        p.locator('#raceRestart').click()
+        p.locator('#raceConfirmAccept').click()
+        assert p.evaluate('resets===1') and not p.locator('#racePause').is_visible()
+        p.evaluate('openRaceMenu()')
         p.locator('#raceExit').click()
-        assert p.evaluate('exits')==1 and not p.locator('#racePause').is_visible()
+        p.locator('#raceConfirmAccept').click()
+        assert p.evaluate('exits')==1 and not p.locator('#racePause').is_visible() and not native
 
         # HUD quiet-state styling must not hide a danger or network warning.
         p.evaluate("""()=>{document.body.classList.add('playing');document.querySelector('#overlay').style.display='none';document.querySelector('#onlineNetHUD').hidden=false;document.querySelector('#onlineNetHUD').textContent='网络不稳';document.querySelector('#strikeWarning').hidden=false;document.querySelector('#strikeWarning').textContent='来袭';}""")

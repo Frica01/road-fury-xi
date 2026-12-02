@@ -25,11 +25,13 @@
   try{Promise.resolve(fn.call(root)).then(()=>done(true),()=>done(false));}
   catch(_){done(false);}
  }
- // First trusted menu interaction, not the race lifecycle. Do not hijack scrolling,
+ // First trusted page click on handheld, menu on desktop; never request on page load.
+ // Do not hijack scrolling,
  // text entry, native select menus, or repeatedly request after a voluntary exit.
  function firstMenuGesture(e){
   if(autoAttempted||qa||active||e.isTrusted!==true||standalone()||!request())return;
-  if(!e.target.closest?.('#overlay')||e.target.closest('input,select,textarea,label,[contenteditable],#menuFull'))return;
+  if(!handheld&&!e.target.closest?.('#overlay'))return;
+  if(!e.target.closest||e.target.closest('input,select,textarea,label,[contenteditable],#menuFull,#guideFull,#pwaInstall,#onlineCopy,#cloudCopy,#onlineFull,[data-no-auto-fullscreen]'))return;
   if(e.type==='keydown'&&(e.repeat||!['Enter',' '].includes(e.key)))return;
   if(navigator.userActivation?.isActive===false)return;
   autoAttempted=true;fullscreen();

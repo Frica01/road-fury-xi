@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=(ROOT/'src/viewport.js').read_text()
-HTML="""<select id=controlMode><option value=auto>auto</option><option value=keyboard>keyboard</option></select><span id=controlModeInfo></span><div id=touch><div class=actionPad></div></div><button id=rescueBtn>Rescue</button><div id=overlay><button id=menuFull hidden>全屏</button><button id=map>选图</button><button id=garage>车库</button><input id=entry></div>"""
+HTML="""<select id=controlMode><option value=auto>auto</option><option value=keyboard>keyboard</option></select><span id=controlModeInfo></span><div id=touch><div class=actionPad></div></div><button id=rescueBtn>Rescue</button><div id=overlay><button id=menuFull hidden>全屏</button><button id=map>选图</button><button id=garage>车库</button><input id=entry></div><button id=outside>游戏内其他入口</button>"""
 STUB="""()=>{let full=null;window.calls=0;window.fail=false;Object.defineProperty(document,'fullscreenEnabled',{value:true,configurable:true});Object.defineProperty(document,'fullscreenElement',{get:()=>full,configurable:true});document.documentElement.requestFullscreen=()=>{window.calls++;if(window.fail)return Promise.reject(Error('denied'));full=document.documentElement;document.dispatchEvent(new Event('fullscreenchange'));return Promise.resolve();};document.exitFullscreen=()=>{full=null;document.dispatchEvent(new Event('fullscreenchange'));return Promise.resolve();};}"""
 with sync_playwright() as p:
     b=p.chromium.launch(headless=True,args=['--no-sandbox'])
@@ -17,7 +17,12 @@ with sync_playwright() as p:
         assert page.evaluate('calls')==0
         page.evaluate("document.querySelector('#map').click()")
         assert page.evaluate('calls')==0
-        page.locator('#map').click()
+        if mobile:
+            page.locator('#outside').tap()
+        else:
+            page.locator('#outside').click()
+            assert page.evaluate('calls')==0
+            page.locator('#map').click()
         page.wait_for_function("calls===1 && document.querySelector('#menuFull').getAttribute('aria-pressed')==='true'")
         page.evaluate("roadViewport.enter();roadViewport.leave();document.querySelector('#controlMode').value='keyboard';document.querySelector('#controlMode').dispatchEvent(new Event('change'))")
         assert page.evaluate('!!document.fullscreenElement && calls===1')

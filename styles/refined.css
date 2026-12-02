@@ -584,3 +584,6 @@ body.mobile.playing #right #racePulseHUD{grid-column:1/-1;order:0;font-size:9px;
 
 /* PLAYABILITY FINAL: keep next-race controls before optional history on small screens. */
 #onlineLobby>.online-actions{margin:6px 0 10px}#resultButtons button:disabled{opacity:.46;cursor:not-allowed}#resultAchievements,#resultNote{overflow-wrap:anywhere;min-width:0}
+
+/* MOBILE FINAL: confirmation stays inside the existing landscape pause dialog. */
+#racePause .race-pause-actions[hidden]{display:none!important}#raceConfirmAccept{background:#a14538;color:#fff;border-color:#db8577}#raceConfirmCancel{background:#324859;color:#f0f6fa}#racePause[data-confirm]:not([data-confirm='']) .race-pause-copy{border-left-color:#db8577}
