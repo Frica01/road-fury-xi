@@ -680,3 +680,8 @@ body.landscape-ui #wardrobe .rc2-garage h3{margin:2px 0 5px}
  #wardrobe .wardrobe-header{padding-bottom:5px}
  #wardrobe .rc2-garage h3{margin:2px 0 5px}
 }
+
+#overlay .world-tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#overlay .world-tab{min-width:0;overflow-wrap:anywhere;line-height:1.2;font-size:11px;padding:6px 2px;min-height:38px}
+body.landscape-ui #overlay .world-tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+body.landscape-ui #overlay .world-tab{font-size:10px;min-height:34px;padding:4px 1px}

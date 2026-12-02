@@ -13,9 +13,10 @@ const worldProfiles={
  rift:{tag:'时空穿越',hint:'1250 米裂隙切换景观；地形布局保持连续。',goal:'自然腾空 ≥ 1 次且最高时速 ≥ 280 km/h',check:s=>s.flights>=1&&s.speed>=280},
  cyber:{tag:'科技高速',hint:'霓虹高架与硬质分支；高速时注意弯道。',goal:'最高时速 ≥ 300 km/h 且接触 ≤ 1 次',check:s=>s.speed>=300&&s.contacts<=1},
  alien:{tag:'异星奇观',hint:'晶体峡谷与异星丘陵；后段断桥需避让。',goal:'自然腾空 ≥ 2 次且无紧急复位',check:s=>s.flights>=2&&s.rescues===0},
- ocean:{tag:'深海巡航',hint:'珊瑚通道与深海栈桥；平顺驾驶保持节奏。',goal:'零接触且无紧急复位',check:s=>s.contacts===0&&s.rescues===0}
+ ocean:{tag:'深海巡航',hint:'珊瑚通道与深海栈桥；平顺驾驶保持节奏。',goal:'零接触且无紧急复位',check:s=>s.contacts===0&&s.rescues===0},
+sakura:{tag:"樱花物语",hint:"樱花、朱红鸟居与山间弯道；留意局部赛道地板。",goal:"最高时速 ≥ 280 km/h",check:s=>s.speed>=280},egypt:{tag:"法老遗迹",hint:"金字塔、方尖碑与砂岩神殿；留意局部赛道地板。",goal:"接触 ≤ 2 次且无紧急复位",check:s=>s.contacts<=2&&s.rescues===0},moon:{tag:"星际漫游",hint:"月面基地、陨石坑与远方行星；留意局部赛道地板。",goal:"自然腾空 ≥ 1 次",check:s=>s.flights>=1},giant:{tag:"巨物森林",hint:"巨型蘑菇、发光孢子与幽深森林；留意局部赛道地板。",goal:"接触 ≤ 2 次且无紧急复位",check:s=>s.contacts<=2&&s.rescues===0},tropical:{tag:"热带狂欢",hint:"椰林、碧海、沙滩与海上栈道；留意局部赛道地板。",goal:"最高时速 ≥ 280 km/h",check:s=>s.speed>=280},carnival:{tag:"疯狂游乐园",hint:"摩天轮、彩色过山车与游园街；留意局部赛道地板。",goal:"自然腾空 ≥ 1 次",check:s=>s.flights>=1}
 };
-const worldLifeBrief={road:'海岸飞鸟',rift:'漂浮裂隙晶片与星涡传送门',jungle:'雨林飞鸟',india:'彩色飘旗',tibet:'雪域飘旗',desert:'流动风沙',cyber:'悬浮无人机',heaven:'云海飞鸟与金色神龙',lava:'熔岩火星与远景火山喷发',alien:'浮空晶体与飞碟行星',candy:'彩色糖纸',ocean:'鱼群、鳐鱼与巡游巨鲸'};
+const worldLifeBrief={road:'海岸飞鸟',rift:'漂浮裂隙晶片与星涡传送门',jungle:'雨林飞鸟',india:'彩色飘旗',tibet:'雪域飘旗',desert:'流动风沙',cyber:'悬浮无人机',heaven:'云海飞鸟与金色神龙',lava:'熔岩火星与远景火山喷发',alien:'浮空晶体与飞碟行星',candy:'彩色糖纸',ocean:'鱼群、鳐鱼与巡游巨鲸',sakura:"樱花飘落",egypt:"金色风沙",moon:"漂浮星尘",giant:"发光孢子",tropical:"海风飞鸟",carnival:"彩色纸屑"};
 const worldRideBrief={road:'自由驾驶：高速通过金色补能带',heaven:'自由驾驶：在金色云海带内腾空补能',cyber:'自由驾驶：驶入蓝色左右能量车道',candy:'自由驾驶：寻找粉色糖果能量车道',ocean:'自由驾驶：平稳巡航通过青色补能带'};
 function worldObjective(id,mode,stats=null){
  const p=worldProfiles[id];if(!p||!['item','classic','pure','time'].includes(mode))return null;
@@ -34,7 +35,7 @@ function syncSceneCard(id){const card=document.querySelector('[data-scene="'+id+
 function syncPortrait(f){const url='assets/portraits/'+f.id+'.svg';for(const id of ['selectedPortrait','wardrobePortrait']){const image=document.getElementById(id);image.src=url;image.alt=f.name;}document.getElementById('wardrobeName').textContent=f.name;}
 
 // Static menu remains browsable during engine loading. Start stays disabled.
-const menuDescriptions={road:'滨海高速 · 山体隧道 · 海湾长桥',jungle:'层叠雨林、湿润土路与霸王龙追逐',rift:'1250 米处穿越时空裂隙',india:'河畔集市、三轮车与积水',tibet:'雪山、经幡、高原盘山公路',desert:'沙丘、岩柱、沙尘与绿洲',cyber:'霓虹高楼、悬浮无人机',heaven:'云海、金顶宫殿、浮空山',lava:'岩浆河、火山、黑曜石',alien:'异星晶体、巨型行星、飞碟',candy:'棒棒糖、糖果城堡、巧克力河',ocean:'透明隧道、珊瑚、游鱼'};
+const menuDescriptions={road:'滨海高速 · 山体隧道 · 海湾长桥',jungle:'层叠雨林、湿润土路与霸王龙追逐',rift:'1250 米处穿越时空裂隙',india:'河畔集市、三轮车与积水',tibet:'雪山、经幡、高原盘山公路',desert:'沙丘、岩柱、沙尘与绿洲',cyber:'霓虹高楼、悬浮无人机',heaven:'云海、金顶宫殿、浮空山',lava:'岩浆河、火山、黑曜石',alien:'异星晶体、巨型行星、飞碟',candy:'棒棒糖、糖果城堡、巧克力河',ocean:'透明隧道、珊瑚、游鱼',sakura:"樱花、朱红鸟居与山间弯道",egypt:"金字塔、方尖碑与砂岩神殿",moon:"月面基地、陨石坑与远方行星",giant:"巨型蘑菇、发光孢子与幽深森林",tropical:"椰林、碧海、沙滩与海上栈道",carnival:"摩天轮、彩色过山车与游园街"};
 let pendingScene=null,pendingOutfit=null;
 for(const card of document.querySelectorAll('[data-scene]'))card.addEventListener('click',()=>{if(window.roadEngineReady)return;pendingScene=card.dataset.scene;syncSceneCard(pendingScene);document.getElementById('sceneDesc').textContent=menuDescriptions[pendingScene];for(const b of document.querySelectorAll('[data-scene]'))b.setAttribute('aria-pressed',String(b===card));});
 for(const card of document.querySelectorAll('[data-outfit]'))card.addEventListener('click',()=>{if(window.roadEngineReady)return;pendingOutfit=card.dataset.outfit;const name=card.querySelector('.avatarName').textContent;syncPortrait({id:pendingOutfit,name});document.getElementById('wardrobeLabel').textContent='换装 · '+name;document.getElementById('skinDesc').textContent=name+' · 专属氮气与战斗光效 · 不影响性能';for(const b of document.querySelectorAll('[data-outfit]'))b.setAttribute('aria-pressed',String(b===card));});
@@ -49,7 +50,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
 // RC2: organise the existing controls; never clone or replace their values/listeners.
 (()=>{
  const $=id=>document.getElementById(id),make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
- const groups=[['real','现实世界',['road','india','tibet','desert']],['fantasy','奇幻世界',['jungle','heaven','lava','candy']],['future','异次元世界',['rift','cyber','alien','ocean']]];
+ const groups=[['real','现实世界',['road','india','tibet','desert']],['fantasy','奇幻世界',['jungle','heaven','lava','candy']],['future','异次元世界',['rift','cyber','alien','ocean']],['journey','远方旅程',['sakura','egypt','tropical']],['dream','梦幻乐园',['moon','giant','carnival']]];
  const cards=[...$('scenePicker').querySelectorAll('[data-scene]')],tabs=make('div','world-tabs');tabs.setAttribute('aria-label','世界分类');$('scenePicker').before(tabs);
  // Browsing a category must never change the selected race map.
  let category='',selectedMap='rift';
@@ -57,13 +58,13 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  picker.setAttribute('aria-label','手动选择地图');picker.after(hero);
  const hint=make('p','world-selection-hint','点击地图选择 · 切换分类不会改变已选赛道');picker.after(hint);
  function brief(id){const p=worldProfiles[id],o=worldObjective(id,$('raceType').value);$('worldIdentity').textContent=p?p.tag+' · '+p.hint+' · '+worldLifeBrief[id]:'';$('worldGoal').textContent=o?'世界挑战：'+o.goal:worldRideBrief[id]||'自由驾驶 · 无完赛挑战';}
- function showGroup(id){const group=groups.find(g=>g[0]===id);if(!group)return;category=id;for(const card of cards)card.hidden=!group[2].includes(card.dataset.scene);for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===id));hint.textContent=group[2].includes(selectedMap)?'点击地图选择 · 4 张地图':'当前分类尚未选图 · 比赛仍使用 '+$('sceneName').textContent;}
+ function showGroup(id){const group=groups.find(g=>g[0]===id);if(!group)return;category=id;for(const card of cards)card.hidden=!group[2].includes(card.dataset.scene);for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===id));hint.textContent=group[2].includes(selectedMap)?'点击地图选择 · '+group[2].length+' 张地图':'当前分类尚未选图 · 比赛仍使用 '+$('sceneName').textContent;}
  for(const [id,name] of groups){const tab=make('button','world-tab',name);tab.type='button';tab.dataset.category=id;tab.onclick=()=>showGroup(id);tabs.append(tab);}
  const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);const g=groups.find(g=>g[2].includes(id));if(g){selectedMap=id;showGroup(g[0]);brief(id);}};
  $('raceType').addEventListener('change',()=>brief(selectedMap));
  const previousModeDescription=syncModeDescription;syncModeDescription=function(){previousModeDescription();brief(selectedMap);};
  const selected=cards.find(c=>c.getAttribute('aria-pressed')==='true');syncSceneCard(selected?.dataset.scene||'rift');
- const heading=$('scenePicker').parentElement.querySelector('.section-heading>span');if(heading)heading.textContent='3 个世界 · 12 张地图';
+ const heading=$('scenePicker').parentElement.querySelector('.section-heading>span');if(heading)heading.textContent='5 类世界 · 18 张地图';
  const settings=$('settings'),advanced=make('dialog','rc2-settings');advanced.id='advancedSettings';advanced.setAttribute('aria-labelledby','advancedTitle');
  const head=make('header','rc2-dialog-head'),title=make('h2','','高级设置'),close=make('button','','完成');title.id='advancedTitle';close.type='button';close.onclick=()=>advanced.close();head.append(title,close);advanced.append(head);
  const fields=make('div','rc2-fields');fields.id='advancedFields';advanced.append(fields);document.body.append(advanced);

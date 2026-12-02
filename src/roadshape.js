@@ -2,7 +2,7 @@
 import {branchAt} from './routes.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Distinct horizontal alignments. Default road keeps legacy geometry.
-const alignments={road:[35,150,18,73],rift:[34,145,20,70],jungle:[32,138,17,58],india:[19,170,9,85],tibet:[48,155,22,76],desert:[44,195,12,85],cyber:[22,160,12,65],heaven:[38,150,17,68],lava:[37,142,21,72],alien:[31,135,19,65],candy:[26,145,15,70],ocean:[24,180,10,90]};
+const alignments={road:[35,150,18,73],rift:[34,145,20,70],jungle:[32,138,17,58],india:[19,170,9,85],tibet:[48,155,22,76],desert:[44,195,12,85],cyber:[22,160,12,65],heaven:[38,150,17,68],lava:[37,142,21,72],alien:[31,135,19,65],candy:[26,145,15,70],ocean:[24,180,10,90],sakura:[36,126,13,74],egypt:[27,188,13,100],moon:[32,172,21,85],giant:[41,132,16,67],tropical:[42,205,10,115],carnival:[28,126,22,78]};
 export const roadCenter=(d,id='road')=>{const [a,w,b,v]=alignments[id]||alignments.road;return a*Math.sin(d/w)+b*Math.sin(d/v);};
 export const roadTurn=(d,id='road')=>{
  const [a,w,b,v]=alignments[id]||alignments.road;
@@ -10,7 +10,7 @@ export const roadTurn=(d,id='road')=>{
  return (-a/w**2*Math.sin(d/w)-b/v**2*Math.sin(d/v))/(1+dx*dx)**1.5;
 };
 export const bank=(d,id='road')=>clamp(-roadTurn(d,id)*19,-.09,.09);
-const amplitudes={road:2.1,rift:2.5,jungle:3.1,india:1.1,tibet:3.5,desert:3.2,cyber:1.4,heaven:2.8,lava:3,alien:2.7,candy:1.8,ocean:1};
+const amplitudes={road:2.1,rift:2.5,jungle:3.1,india:1.1,tibet:3.5,desert:3.2,cyber:1.4,heaven:2.8,lava:3,alien:2.7,candy:1.8,ocean:1,sakura:2.3,egypt:2.8,moon:3.1,giant:3.2,tropical:1.7,carnival:2.6};
 const bump=(d,c,w)=>{const u=(d-c)/w;return Math.abs(u)<1?(1-u*u)**3:0;};
 export function branchLift(id,d,b=branchAt(id,d)){if(!b)return 0;
  const mid=(b.start+b.end)/2,amp=amplitudes[id]??2;

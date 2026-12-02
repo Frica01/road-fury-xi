@@ -2,7 +2,7 @@ import {mountProfiles} from './vehiclefx.js';
 import {cleanCareer,careerPaintAllowed} from './career.js';
 import {validGhost,ghostDistance} from './racecraft.js';
 import {cleanProgress,cosmeticOptions,flameAllowed} from './session.js';
-const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean'];
+const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean','sakura','egypt','moon','giant','tropical','carnival'];
 const outfits=['classic','tiga','tinky','dipsy','lala','po','moon','wukong','spider','iron','panda','ember','silver','dune','azure','night','frost'];
 const vehicles=mountProfiles.map(p=>p.id);
 export const settingsKey='rf11settings';
@@ -13,7 +13,7 @@ export function cleanSettings(raw){const out={};for(const [k,vs] of Object.entri
 const bounded=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0?Math.min(v,max):0;
 export function cleanSave(s){const career=cleanCareer(s?.career),cosmetics=cosmeticOptions(s?.cosmetics);if(!careerPaintAllowed(career,cosmetics.paint))cosmetics.paint='original';if(!flameAllowed(s?.progress,cosmetics.flame))cosmetics.flame='theme';return {cash:bounded(s?.cash),level:bounded(s?.level,5),stage:bounded(s?.stage),outfit:outfits.includes(s?.outfit)?s.outfit:'classic',vehicle:vehicles.includes(s?.vehicle)?s.vehicle:'sport',cosmetics,progress:cleanProgress(s?.progress),...(Object.keys(career.stars).length?{career}:{})};}
 export function cleanHistory(raw){return Array.isArray(raw)?raw.filter(r=>maps.includes(r?.map)&&Number.isInteger(r.rank)&&r.rank>=1&&r.rank<=21&&Number.isFinite(r.time)&&r.time>=0&&Number.isFinite(r.speed)&&r.speed>=0&&Number.isSafeInteger(r.kills)&&r.kills>=0).slice(0,30).map(({map,rank,time,speed,kills,distance})=>({map,rank,time,speed,kills,...(distance===3000?{distance}: {})})):[];}
-function ghostKeyOK(k){const [map,mode,diff,level,vehicle,weather,rifts,...rest]=k.split('|');return (rest.length===0||(rest.length===1&&rest[0]==='3000'))&&maps.includes(map)&&['item','classic','pure','time'].includes(mode)&&['0','1','2'].includes(diff)&&['0','1','2','3','4','5'].includes(level)&&vehicles.includes(vehicle)&&choices.climateMode.includes(weather)&&['fixed','rift'].includes(rifts);}
+function ghostKeyOK(k){const [map,mode,diff,level,vehicle,weather,rifts,...rest]=k.split('|');return (rest.length===0||(rest.length===1&&rest[0]==='3000'))&&maps.includes(map)&&['item','classic','pure','time','item-pads','classic-pads','survival-pads'].includes(mode)&&['0','1','2'].includes(diff)&&['0','1','2','3','4','5'].includes(level)&&vehicles.includes(vehicle)&&choices.climateMode.includes(weather)&&['fixed','rift'].includes(rifts);}
 export function cleanGhosts(raw){return Object.fromEntries(Object.entries(raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{}).filter(([k,v])=>ghostKeyOK(k)&&validGhost(v,ghostDistance(k))).slice(-12).map(([k,v])=>[k,{time:v.time,frames:v.frames}]));}
 function read(storage,k,fallback){try{return JSON.parse(storage.getItem(k)||'null')??fallback;}catch{return fallback;}}
 export function readSettings(storage){return cleanSettings(read(storage,settingsKey,{}));}

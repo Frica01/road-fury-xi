@@ -1,7 +1,7 @@
 // Continuous road elevation, in metres; identical across portals to avoid height discontinuities.
 export const HILLS=Object.freeze([[780,72,9],[1510,85,11],[2670,68,9],[3700,85,12],[4550,70,9],[5350,90,12]].map(Object.freeze));
 // Each starting world has its own smooth elevation profile. Lock it for the race, including portals.
-const styles={road:[1,1,0,1],rift:[1.05,1.04,16,1],jungle:[1.15,1.12,-25,1.25],india:[.48,1.15,30,.55],tibet:[1.65,1.40,-15,1.35],desert:[1.12,.98,35,.78],cyber:[.78,1.05,-35,.42],heaven:[1.32,1.23,20,.7],lava:[1.30,1.20,-40,1.3],alien:[1.04,.98,55,.8],candy:[.82,1.10,-55,.8],ocean:[.60,1.20,45,.48]};
+const styles={road:[1,1,0,1],rift:[1.05,1.04,16,1],jungle:[1.15,1.12,-25,1.25],india:[.48,1.15,30,.55],tibet:[1.65,1.40,-15,1.35],desert:[1.12,.98,35,.78],cyber:[.78,1.05,-35,.42],heaven:[1.32,1.23,20,.7],lava:[1.30,1.20,-40,1.3],alien:[1.04,.98,55,.8],candy:[.82,1.10,-55,.8],ocean:[.60,1.20,45,.48],sakura:[0.93,1.18,-65,0.85],egypt:[0.67,1.45,70,0.62],moon:[1.48,1.17,75,1.1],giant:[1.17,1.15,-85,1.4],tropical:[0.7,1.3,-95,0.55],carnival:[1.1,0.94,95,0.76]};
 const profiles=Object.fromEntries(Object.entries(styles).map(([id,[a,w,shift,base]])=>[id,Object.freeze({id,base,hills:Object.freeze(HILLS.map(([c,width,h],i)=>Object.freeze([c+shift*(i%2?-.7:1),width*w,h*a])))})]));
 export function terrainProfile(id='road'){return profiles[id]||profiles.road;}
 export const GRAVITY=19;
