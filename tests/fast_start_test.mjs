@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const art=fs.readFileSync('src/art.js','utf8'),game=fs.readFileSync('src/game.js','utf8');
+const loaded=[];
+const ctx=vm.createContext({loadSurface(name,r,opts){loaded.push(name);return {name,opts};},T:{TextureLoader:class{load(){loaded.push('studio-reflection');return {}; }},EquirectangularReflectionMapping:1,SRGBColorSpace:2},asset:(a,b)=>b});
+const code=art.slice(art.indexOf('export function surfacePack('),art.indexOf('export function surface(')).replace('export ','');
+vm.runInContext(code,ctx);
+const pack=ctx.surfacePack({},{});assert.equal(loaded.length,9);
+for(const key of ['coastalAsphalt','coastalHeight','cyberAsphalt','cyberHeight','jungleSoil','jungleHeight'])assert.equal(typeof Object.getOwnPropertyDescriptor(pack,key).get,'function');
+assert.equal(loaded.length,9);assert.equal(pack.cyberAsphalt,pack.cyberAsphalt);assert.equal(loaded.length,10);
+assert.equal(pack.cyberHeight.opts.data,true);assert.equal(loaded.length,11);
+assert.equal(pack.jungleHeight.opts.data,true);assert.equal(pack.jungleSoil.name,'jungle-soil');
+assert.equal(pack.coastalAsphalt.name,'coastal-asphalt');assert.equal(pack.coastalHeight.opts.data,true);assert.equal(loaded.length,15);
+assert(game.includes("prepareWorldSurfaces(mode==='rift'?'jungle':mode)"));assert(game.includes("prepareWorldSurfaces(riftDest)"));assert(game.includes("prepareWorldSurfaces(m);"));
+const media=['coastal-asphalt','coastal-asphalt-height','cyber-asphalt','cyber-asphalt-height','jungle-soil','jungle-soil-height'];
+const bytes=media.reduce((n,k)=>n+fs.statSync('assets/textures/'+k+'.png').size,0);
+console.log('PASS map textures: 15 -> 9 initial requests, '+bytes+' raw asset bytes deferred; each texture loaded at most once');

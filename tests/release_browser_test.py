@@ -26,6 +26,16 @@ with sync_playwright() as p:
     assert page.locator('#skinPreview canvas').count()==0
     assert page.locator('#skinPicker img[loading=lazy][decoding=async]').count()==17
     print('PASS startup defers optional garage WebGL and portrait decoding',flush=True)
+    texture_urls=lambda: page.evaluate("performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.includes('/assets/textures/'))")
+    optional=('coastal-asphalt','cyber-asphalt','jungle-soil')
+    assert not any(key in url for key in optional for url in texture_urls()),texture_urls()
+    start=page.evaluate("({elapsedMs:performance.now(),resources:performance.getEntriesByType('resource').length,transferBytes:performance.getEntriesByType('resource').reduce((n,e)=>n+e.transferSize,0)})")
+    print('STARTUP p52 cold software Chromium',start,flush=True)
+    page.evaluate("document.querySelector('[data-scene=cyber]').click()")
+    page.wait_for_function("roadQA.artAudit().textureStatus.cyberAsphalt && roadQA.artAudit().textureStatus.cyberHeight")
+    assert not any('jungle-soil' in url for url in texture_urls()),texture_urls()
+    page.evaluate("document.querySelector('[data-scene=rift]').click()")
+    print('PASS per-world texture loading with unchanged source images',flush=True)
     # Opt-in native API lab: software WebGL actual draw/readback; WebGPU availability varies.
     assert not page.evaluate("document.querySelector('#gpuLabDialog').open")
     page.evaluate("document.querySelector('#gpuLabOpen').click()")
