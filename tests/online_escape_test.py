@@ -1,5 +1,5 @@
 """Deterministic cooperative rules + real two-client WebSocket integration."""
-import asyncio, json, socket, subprocess, sys, time, urllib.request
+import asyncio, json, os, socket, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
 from unittest.mock import patch
 import websockets
@@ -86,7 +86,8 @@ async def wire(port):
 if __name__=='__main__':
     rules()
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
-    proc=subprocess.Popen([sys.executable,'-m','uvicorn','server.app:app','--host','127.0.0.1','--port',str(port)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    data=tempfile.TemporaryDirectory()
+    proc=subprocess.Popen([sys.executable,'-m','uvicorn','server.app:app','--host','127.0.0.1','--port',str(port),'--ws','websockets','--ws-max-size','4096'],cwd=ROOT,env={**os.environ,'ROAD_FURY_DATA':data.name},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     try:
         for _ in range(60):
             try:
@@ -94,4 +95,4 @@ if __name__=='__main__':
             except Exception:time.sleep(.1)
         else:raise RuntimeError('local HTTP unavailable')
         asyncio.run(wire(port));print(f'{count}/{count} escape checks passed')
-    finally:proc.terminate();proc.wait(timeout=10)
+    finally:proc.terminate();proc.wait(timeout=10);data.cleanup()

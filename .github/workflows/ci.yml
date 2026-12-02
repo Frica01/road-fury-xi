@@ -26,6 +26,14 @@ jobs:
       - run: |
           python tests/launch_test.py
           python tests/guest_save_test.py
+      - name: Release gate — all server race modes
+        run: |
+          set -e
+          for test in tests/online_race_rules_test.py tests/online_ai_test.py tests/online_combat_test.py tests/online_world_test.py tests/online_escape_test.py; do
+            python "$test"
+          done
+      - name: Release gate — static resource consistency
+        run: python tools/release_check.py
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/playability_ui_test.py
@@ -40,6 +48,10 @@ jobs:
       - run: python -m pip install websockets==16.0
       - run: docker compose -f compose.yaml up -d --build --wait
       - run: python tools/smoke.py http://127.0.0.1:18080 --rooms
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Release gate — actual WebGL engine in software Chromium
+        run: python tests/release_browser_test.py http://127.0.0.1:18080
       - name: Exercise deployment and rollback on isolated runner
         env:
           RF_COMPOSE_MODE: standard
