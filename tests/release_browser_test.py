@@ -159,6 +159,7 @@ with sync_playwright() as p:
     for outfit in ids:
         audit=page.evaluate("""id=>{document.querySelector('[data-outfit="'+id+'"]').click();return roadQA.artAudit();}""",outfit)
         assert audit['finite'] and audit['meshes']>=3 and audit['triangles']>0, audit
+        assert audit['showHead']['scale']==[1.14,1.12,1.14] and len(audit['showHead']['rotation'])==3,audit
         assert not errors and not bad, (errors,bad)
         print(f'PASS actual rider geometry: {outfit}',flush=True)
     page.evaluate("document.querySelector('[data-outfit=classic]').click()")
@@ -221,6 +222,12 @@ with sync_playwright() as p:
         page.evaluate("""()=>{document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""")
         audit=page.evaluate('roadQA.mountAudit()')
         assert audit['riderY']>0 and audit['attached'] and audit['standingLegs']==(posture!='cockpit' or mount=='banana'),audit
+        head=page.evaluate('roadQA.artAudit().showHead.rotation')
+        assert all(abs(x)<=.31 for x in head),head
+        page.emulate_media(reduced_motion='reduce')
+        page.evaluate('roadQA.step(2)')
+        assert page.evaluate('roadQA.artAudit().showHead.rotation')==[0,0,0]
+        page.emulate_media(reduced_motion='no-preference')
         if mount in ('shuttle','duck','dragon','chair','owl','horse','broom','toilet','banana','eagle','cart','bath'):
             assert all(g is not None and g<.001 for g in audit['grips']),audit
         if mount in ('owl','duck','dragon','eagle'):
@@ -288,8 +295,11 @@ with sync_playwright() as p:
     for mount in ('duck','dragon','owl','chair','fish','sword','shuttle','horse','broom','carpet','toilet','banana','eagle','cart','bath'):
         page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
         before=page.evaluate('roadQA.garageAudit()')
+        head_before=page.evaluate('roadQA.artAudit()')
         page.evaluate('roadQA.garageTick(60)')
         after=page.evaluate('roadQA.garageAudit()')
+        head_after=page.evaluate('roadQA.artAudit()')
+        assert head_before['showHead']==head_after['showHead'] and head_after['previewHead']!=head_before['previewHead'],(head_before,head_after)
         assert after['id']==mount and after['finite'] and after['nodes']>=2 and after['time']>before['time'] and after['pixelRatio']<=1,after
         assert before['liveHead']==after['liveHead'] and before['liveTail']==after['liveTail'],(before,after)
         assert after['pose']!=before['pose'],(before,after)
@@ -297,6 +307,7 @@ with sync_playwright() as p:
         page.evaluate('roadQA.garageTick(2)')
         quiet=page.evaluate('roadQA.garageAudit()')
         assert quiet['pose']=={'bob':0,'roll':0,'yaw':0,'headX':0,'headY':0,'headZ':0,'blink':1,'wing':0,'tail':0,'glow':1},quiet
+        assert page.evaluate('roadQA.artAudit().previewHead')==[0,0,0]
         page.emulate_media(reduced_motion='no-preference')
         # A real pointer tap, not a direct reaction QA hook. Dragging never greets.
         page.evaluate('roadQA.garageTick(2)')
