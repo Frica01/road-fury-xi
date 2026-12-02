@@ -55,6 +55,7 @@
   b.style.width=w+'px';b.style.height=h+'px';b.style.left=left+'px';b.style.top=top+'px';
   b.style.transform=rotate?`translateX(${pw}px) rotate(90deg)`:'none';
   b.style.setProperty('--game-w',w+'px');b.style.setProperty('--game-h',h+'px');
+  b.style.setProperty('--game-center-x',(x+pw/2)+'px');b.style.setProperty('--game-center-y',(y+ph/2)+'px');
   window.dispatchEvent(new Event('gameviewportchange'));
  }
  function enter(){active=true;layout();if(fullElement())lock();}

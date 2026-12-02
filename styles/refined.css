@@ -488,3 +488,51 @@ body.mobile.playing #touch button.active{border-color:#ffe0a6;box-shadow:inset 0
 /* MOUNTS VI: use the existing preview and caption, with a visible keyboard focus. */
 #wardrobe #skinPreview[role=button]:focus-visible{outline:2px solid #8de7e7;outline-offset:2px}
 #wardrobe .garage-preview-tip{min-height:2.8em;line-height:1.4}
+
+
+/* UI REFINEMENT: fixed map grid; no carousel, snapping or swipe selection. */
+#overlay #scenePicker,body.mobile #overlay #scenePicker,body.landscape-ui #overlay #scenePicker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:none;gap:6px!important;overflow:visible;scroll-snap-type:none;touch-action:pan-y;padding:0;margin:0}
+#overlay #scenePicker::before,#overlay #scenePicker::after,body.landscape-ui #overlay #scenePicker::before,body.landscape-ui #overlay #scenePicker::after{content:none;display:none}
+#overlay #scenePicker button,body.mobile #overlay #scenePicker button,body.landscape-ui #overlay #scenePicker button{min-width:0;max-width:none;width:100%;min-height:44px;scroll-snap-align:none;touch-action:manipulation;padding:0 0 5px}
+#overlay #scenePicker button img,body.mobile #overlay #scenePicker button img,body.landscape-ui #overlay #scenePicker button img{aspect-ratio:2.5;object-fit:cover}
+#overlay #scenePicker button .map-name{white-space:normal;overflow-wrap:anywhere;font-size:12px;padding:4px 5px 0}
+#overlay #scenePicker button .map-code{font-size:8px;padding:0 5px}
+#overlay .world-selection-hint{font-size:11px;color:#a9c2ce;margin:5px 0 7px;line-height:1.3}
+#overlay #sceneHero,body.landscape-ui #overlay #sceneHero{touch-action:pan-y;margin-top:6px}
+body.landscape-ui #overlay #scenePicker{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important}
+body.landscape-ui #overlay #scenePicker button{display:grid;grid-template-columns:38% minmax(0,1fr);grid-template-rows:1fr 1fr;align-items:center;padding:0;min-height:44px}
+body.landscape-ui #overlay #scenePicker button img{grid-row:1/3;width:100%;height:100%;aspect-ratio:unset;border:0;object-fit:cover}
+body.landscape-ui #overlay #scenePicker button .map-name{font-size:11px;padding:2px 3px;align-self:end}
+body.landscape-ui #overlay #scenePicker button .map-code{font-size:7px;padding:0 3px 2px;align-self:start}
+body.landscape-ui #overlay #scenePicker button[aria-pressed=true]:after{top:2px;left:2px;right:auto;width:14px;height:14px;line-height:14px;font-size:9px}
+body.landscape-ui #overlay .world-tabs{margin:0 0 4px}
+body.landscape-ui #overlay #sceneHero{height:clamp(86px,calc(var(--game-h)*.26),140px)}
+body.landscape-ui #overlay .world-selection-hint{font-size:10px;margin:3px 0}
+
+/* Every native top-layer dialog shares logical landscape sizing and safe-area bounds. */
+body.landscape-ui dialog[open]{position:fixed!important;inset:auto!important;left:var(--game-center-x,50%)!important;top:var(--game-center-y,50%)!important;margin:0!important;box-sizing:border-box;width:min(860px,calc(var(--game-w) - 2*max(12px,var(--safe-l),var(--safe-r))))!important;max-width:none!important;max-height:calc(var(--game-h) - 2*max(8px,var(--safe-t),var(--safe-b)))!important;overflow:auto;overscroll-behavior:contain;transform:translate(-50%,-50%)}
+body.game-rotated dialog[open]{transform:translate(-50%,-50%) rotate(90deg)!important}
+body.landscape-ui #racePause[open]{width:min(720px,calc(var(--game-w)*.86))!important}
+body.landscape-ui #racePause .race-pause-body{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+body.landscape-ui #wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#advancedSettings[open]{width:min(820px,94vw);padding:12px}
+#advancedSettings .settings-layout{display:grid;grid-template-columns:minmax(108px,24%) minmax(0,1fr);gap:12px;min-height:0}
+#advancedSettings .settings-nav{display:flex;flex-direction:column;gap:6px;min-width:0;border-right:1px solid var(--line);padding-right:8px}
+#advancedSettings .settings-tab{margin:0;padding:7px 5px;min-height:44px;font-size:12px;white-space:normal;background:#263b46;color:#dce9ed;border:1px solid #ffffff25;border-radius:7px;text-align:left}
+#advancedSettings .settings-tab[aria-pressed=true]{background:var(--accent);color:#132133;border-color:var(--accent);font-weight:800}
+#advancedSettings .settings-content{min-width:0;overflow:auto;max-height:calc(var(--game-h, 100vh)*.65)}
+#advancedSettings .settings-heading{margin:0 0 10px;color:var(--accent);font-size:15px}
+#advancedSettings #advancedFields,#advancedSettings.in-race #advancedFields,body.landscape-ui #advancedSettings #advancedFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#advancedSettings #advancedFields [hidden]{display:none!important}
+#advancedSettings #advancedFields label{min-height:44px;overflow-wrap:anywhere}
+#advancedSettings #advancedFields select{min-height:36px}
+#advancedSettings .rc2-dialog-head{position:sticky;top:0;z-index:2;background:#20323b}
+#advancedSettings .rc2-dialog-head button{min-height:44px}
+body.landscape-ui #saveDialog .cloud-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+body.landscape-ui #onlineDialog .online-map{display:inline-grid;vertical-align:top;width:calc(50% - 8px);margin:4px}
+body.landscape-ui #careerDialog #careerList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body.landscape-ui #careerDialog .career-event{grid-template-columns:minmax(60px,30%) minmax(0,1fr)}
+body.landscape-ui #achievementList{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.landscape-ui #recordsDialog{font-size:13px}
+
+@media(orientation:landscape){body:not(.landscape-ui) dialog[open]:not(#racePause){box-sizing:border-box;width:min(860px,94vw)!important;max-width:none!important;max-height:min(650px,86dvh)!important;overflow:auto}}

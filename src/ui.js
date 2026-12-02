@@ -51,42 +51,17 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const $=id=>document.getElementById(id),make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
  const groups=[['real','现实世界',['road','india','tibet','desert']],['fantasy','奇幻世界',['jungle','heaven','lava','candy']],['future','异次元世界',['rift','cyber','alien','ocean']]];
  const cards=[...$('scenePicker').querySelectorAll('[data-scene]')],tabs=make('div','world-tabs');tabs.setAttribute('aria-label','世界分类');$('scenePicker').before(tabs);
- const last={};let category='';
- const picker=$('scenePicker'),hero=$('sceneHero'),nav=make('div','map-carousel-nav'),prev=make('button','map-arrow','‹'),next=make('button','map-arrow','›'),counter=make('span','map-counter'),dots=make('div','map-dots'),hint=make('span','map-swipe-hint','左右滑动切换地图');
- prev.type=next.type='button';prev.setAttribute('aria-label','上一张地图');next.setAttribute('aria-label','下一张地图');counter.setAttribute('aria-live','polite');nav.append(prev,counter,next);hero.append(nav);picker.after(dots,hint);picker.setAttribute('aria-label','地图轮播');
- let userScroll=false,settle=0,previousGroup='';
- function activeGroup(){return groups.find(g=>g[0]===category);}
- function selectMap(id){cards.find(c=>c.dataset.scene===id)?.click();}
- function stepMap(delta){const group=activeGroup();if(!group)return;const maps=group[2],i=Math.max(0,maps.indexOf(last[category]));selectMap(maps[(i+delta+maps.length)%maps.length]);}
+ // Browsing a category must never change the selected race map.
+ let category='',selectedMap='rift';
+ const picker=$('scenePicker'),hero=$('sceneHero');
+ picker.setAttribute('aria-label','手动选择地图');picker.after(hero);
+ const hint=make('p','world-selection-hint','点击地图选择 · 切换分类不会改变已选赛道');picker.after(hint);
  function brief(id){const p=worldProfiles[id],o=worldObjective(id,$('raceType').value);$('worldIdentity').textContent=p?p.tag+' · '+p.hint+' · '+worldLifeBrief[id]:'';$('worldGoal').textContent=o?'世界挑战：'+o.goal:worldRideBrief[id]||'自由驾驶 · 无完赛挑战';}
- function logicalCenter(el){const r=el.getBoundingClientRect();return roadViewport.point(r.left+r.width/2,r.top+r.height/2).x;}
- function centerCard(card,smooth){if(!card||!picker.clientWidth)return;picker.scrollTo({left:picker.scrollLeft+logicalCenter(card)-logicalCenter(picker),behavior:smooth&&!roadViewport.rotated&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});}
- function updateCarousel(id){const group=groups.find(g=>g[2].includes(id));if(!group)return;clearTimeout(settle);userScroll=false;const index=group[2].indexOf(id);counter.textContent=(index+1)+' / '+group[2].length;
-  for(let i=0;i<dots.children.length;i++){const d=dots.children[i];d.setAttribute('aria-pressed',String(i===index));d.setAttribute('aria-label','选择 '+cards.find(c=>c.dataset.scene===group[2][i]).querySelector('.map-name').textContent);}
-  const changed=previousGroup!==group[0];previousGroup=group[0];centerCard(cards.find(c=>c.dataset.scene===id),!changed);brief(id);
- }
- for(let i=0;i<4;i++){const dot=make('button','map-dot');dot.type='button';dot.onclick=()=>{const g=activeGroup();if(g)selectMap(g[2][i]);};dots.append(dot);}
- prev.onclick=()=>stepMap(-1);next.onclick=()=>stepMap(1);
- for(const el of [nav,dots,picker])el.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();stepMap(e.key==='ArrowLeft'?-1:1);}});
- let swipe=null;hero.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;swipe={...roadViewport.point(e.clientX,e.clientY),id:e.pointerId};hero.setPointerCapture(e.pointerId);});hero.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const p=roadViewport.point(e.clientX,e.clientY),dx=p.x-swipe.x,dy=p.y-swipe.y;swipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)stepMap(dx<0?1:-1);});hero.addEventListener('pointercancel',()=>swipe=null);
- // Native touch scrolling + CSS snap. Commit the nearest card only after
- // user scrolling settles; programmatic centering must not change selection.
- for(const event of ['touchstart','pointerdown','wheel'])picker.addEventListener(event,()=>{userScroll=true;},{passive:true});
- picker.addEventListener('scroll',()=>{if(!userScroll)return;clearTimeout(settle);settle=setTimeout(()=>{if(!userScroll||drag?.moved)return;userScroll=false;const middle=logicalCenter(picker);let nearest=null,best=Infinity;for(const card of cards){if(card.hidden)continue;const d=Math.abs(logicalCenter(card)-middle);if(d<best){best=d;nearest=card;}}if(nearest&&nearest.dataset.scene!==last[category])nearest.click();},180);},{passive:true});
- // Rotated fallback: physical vertical motion is logical horizontal motion.
- let drag=null,suppressClick=false;
- picker.addEventListener('pointerdown',e=>{if(!roadViewport.rotated||e.button!==0)return;const p=roadViewport.point(e.clientX,e.clientY);drag={id:e.pointerId,x:p.x,y:p.y,left:picker.scrollLeft,moved:false};});
- picker.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const p=roadViewport.point(e.clientX,e.clientY),dx=p.x-drag.x;if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(p.y-drag.y)){drag.moved=true;picker.setPointerCapture(e.pointerId);picker.classList.add('manual-scroll');}if(drag.moved){e.preventDefault();picker.scrollLeft=drag.left-dx;}});
- function endDrag(e){if(drag?.id!==e.pointerId)return;const moved=drag.moved;drag=null;picker.classList.remove('manual-scroll');if(moved){suppressClick=true;setTimeout(()=>suppressClick=false,350);const middle=logicalCenter(picker),nearest=cards.filter(c=>!c.hidden).sort((a,b)=>Math.abs(logicalCenter(a)-middle)-Math.abs(logicalCenter(b)-middle))[0];userScroll=false;clearTimeout(settle);if(nearest)selectMap(nearest.dataset.scene);}}
- for(const name of ['pointerup','pointercancel','lostpointercapture'])picker.addEventListener(name,endDrag);
- picker.addEventListener('click',e=>{if(suppressClick&&e.isTrusted){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
- window.addEventListener('gameviewportchange',()=>{const id=last[category];if(id){userScroll=false;clearTimeout(settle);centerCard(cards.find(c=>c.dataset.scene===id),false);}});
- $('raceType').addEventListener('change',()=>brief(last[category]));
- const previousModeDescription=syncModeDescription;syncModeDescription=function(){previousModeDescription();brief(last[category]);};
-
- function showGroup(id){category=id;const group=groups.find(g=>g[0]===id);if(!group)return;for(const card of cards)card.hidden=!group[2].includes(card.dataset.scene);for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===id));}
- for(const [id,name,maps] of groups){const tab=make('button','world-tab',name);tab.type='button';tab.dataset.category=id;tab.onclick=()=>{if(category===id)return;showGroup(id);const selected=cards.find(c=>c.dataset.scene===(last[id]||maps[0]));selected?.click();};tabs.append(tab);}
- const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);const g=groups.find(g=>g[2].includes(id));if(g){last[g[0]]=id;showGroup(g[0]);updateCarousel(id);}};
+ function showGroup(id){const group=groups.find(g=>g[0]===id);if(!group)return;category=id;for(const card of cards)card.hidden=!group[2].includes(card.dataset.scene);for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===id));hint.textContent=group[2].includes(selectedMap)?'点击地图选择 · 4 张地图':'当前分类尚未选图 · 比赛仍使用 '+$('sceneName').textContent;}
+ for(const [id,name] of groups){const tab=make('button','world-tab',name);tab.type='button';tab.dataset.category=id;tab.onclick=()=>showGroup(id);tabs.append(tab);}
+ const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);const g=groups.find(g=>g[2].includes(id));if(g){selectedMap=id;showGroup(g[0]);brief(id);}};
+ $('raceType').addEventListener('change',()=>brief(selectedMap));
+ const previousModeDescription=syncModeDescription;syncModeDescription=function(){previousModeDescription();brief(selectedMap);};
  const selected=cards.find(c=>c.getAttribute('aria-pressed')==='true');syncSceneCard(selected?.dataset.scene||'rift');
  const heading=$('scenePicker').parentElement.querySelector('.section-heading>span');if(heading)heading.textContent='3 个世界 · 12 张地图';
  const settings=$('settings'),advanced=make('dialog','rc2-settings');advanced.id='advancedSettings';advanced.setAttribute('aria-labelledby','advancedTitle');
@@ -94,6 +69,14 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const fields=make('div','rc2-fields');fields.id='advancedFields';advanced.append(fields);document.body.append(advanced);
  for(const id of ['quality','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle','touchSize','touchOpacity','touchHand','touchSteer','touchVibration'])fields.append($(id).closest('label'));
  fields.append($('controlModeInfo'));const help=settings.querySelector('.control-hint');if(help)fields.append(help);
+ // Keep the original inputs mounted, with one category visible at a time.
+ const settingsGroups=[['graphics','图形与性能',['quality','smoothMode']],['driving','驾驶与镜头',['climateMode','cameraMode','autoGas','ghostToggle','randomRifts']],['controls','操作与手柄',['controlMode','gamepadEnabled','touchSize','touchOpacity','touchHand','touchSteer','touchVibration']]];
+ const settingsLayout=make('div','settings-layout'),settingsNav=make('nav','settings-nav'),settingsContent=make('div','settings-content'),settingsHeading=make('h3','settings-heading');
+ settingsNav.setAttribute('aria-label','设置分类');advanced.append(settingsLayout);settingsLayout.append(settingsNav,settingsContent);settingsContent.append(settingsHeading,fields);
+ let settingsCategory='graphics';
+ function chooseSettings(id){const group=settingsGroups.find(g=>g[0]===id);if(!group)return;settingsCategory=id;settingsHeading.textContent=group[1];for(const label of fields.querySelectorAll(':scope > label')){const input=label.querySelector('input,select');label.hidden=!group[2].includes(input?.id);}for(const tab of settingsNav.children)tab.setAttribute('aria-pressed',String(tab.dataset.settingsCategory===id));$('controlModeInfo').hidden=id!=='controls';if(help)help.hidden=id!=='controls';settingsContent.scrollTop=0;}
+ for(const [id,name] of settingsGroups){const tab=make('button','settings-tab',name);tab.type='button';tab.dataset.settingsCategory=id;tab.onclick=()=>chooseSettings(id);settingsNav.append(tab);}
+ new MutationObserver(()=>chooseSettings(settingsCategory)).observe(fields,{childList:true});chooseSettings('graphics');
  advanced.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
  const advancedOpen=make('button','rc2-open','⚙ 高级设置 · 画质 / 天气 / 操作 ›');advancedOpen.type='button';advancedOpen.id='advancedOpen';advancedOpen.onclick=()=>{if(!advanced.open)advanced.showModal();};settings.after(advancedOpen);
  const garage=make('section','rc2-garage'),garageTitle=make('h3','','车辆与装备'),garageFields=make('div','rc2-fields');garageFields.id='garageFields';garage.append(garageTitle,garageFields,$('upgrade'));

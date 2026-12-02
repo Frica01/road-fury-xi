@@ -59,32 +59,39 @@ with sync_playwright() as w:
         assert p.locator('.rider-tabs').count()==0
         assert '筑基不及格' in p.locator('#skinPicker').inner_text() and '牛马机甲' in p.locator('#skinPicker').inner_text()
         p.locator('#wardrobeClose').click()
+        # Category browsing never commits a new map; explicit card click does.
+        selected=p.locator('#sceneName').inner_text()
         p.locator('.world-tab[data-category="real"]').click()
+        assert p.locator('#sceneName').inner_text()==selected
+        assert p.locator('#scenePicker [data-scene]:visible').count()==4
+        assert p.locator('#scenePicker').evaluate("d=>getComputedStyle(d).display==='grid'&&d.scrollWidth<=d.clientWidth+2")
+        assert p.locator('.map-carousel-nav,.map-dot,.map-swipe-hint').count()==0
+        p.locator('[data-scene="india"]').click()
+        assert p.locator('[data-scene="india"]').get_attribute('aria-pressed')=='true'
+        assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="india"] .map-name').inner_text()
+        assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
+        for category in ('fantasy','future','real'):
+            p.locator('.world-tab[data-category="'+category+'"]').click()
+            assert p.locator('#scenePicker [data-scene]:visible').count()==4
+            assert p.locator('[data-scene="india"]').get_attribute('aria-pressed')=='true'
+        p.locator('[data-scene="road"]').click()
         assert '现代公路' in p.locator('#driveSummary').inner_text()
         assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="road"] .map-name').inner_text()
-        p.locator('.map-carousel-nav button').nth(1).click()
-        assert p.locator('.map-counter').inner_text()=='2 / 4'
-        assert p.locator('[data-scene="india"]').get_attribute('aria-pressed')=='true'
-        p.locator('.map-carousel-nav button').nth(0).click()
-        assert p.locator('.map-counter').inner_text()=='1 / 4'
-        p.locator('.map-carousel-nav button').nth(0).click()
-        assert p.locator('.map-counter').inner_text()=='4 / 4'
-        if width<1000:
-            picker=p.locator('#scenePicker')
-            assert picker.evaluate("d=>getComputedStyle(d).display==='flex'&&d.scrollWidth>d.clientWidth")
-            assert picker.locator('[data-scene="road"]').evaluate("d=>d.offsetWidth/d.parentElement.clientWidth>.65")
-            assert p.locator('.map-swipe-hint').is_visible()
-            p.locator('.map-dot').nth(0).click()
-            assert p.locator('.map-counter').inner_text()=='1 / 4'
-            p.wait_for_function("Math.abs(document.querySelector('#scenePicker').scrollLeft)<3")
-            # Exercise scroll-to-selection in real Chromium, including wide mobile.
-            p.evaluate("""()=>{const d=document.querySelector('#scenePicker'),c=d.querySelector('[data-scene="india"]');d.dispatchEvent(new Event('touchstart'));const a=c.getBoundingClientRect(),b=d.getBoundingClientRect();const ax=roadViewport.point(a.left+a.width/2,a.top+a.height/2).x,bx=roadViewport.point(b.left+b.width/2,b.top+b.height/2).x;d.scrollTo({left:d.scrollLeft+ax-bx,behavior:'instant'});}""")
-            p.wait_for_function("document.querySelector('[data-scene=india]').getAttribute('aria-pressed')==='true'")
-            assert p.locator('.map-counter').inner_text()=='2 / 4'
-            assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="india"] .map-name').inner_text()
-            assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
-        p.locator('.world-tab[data-category="real"]').click()
-        p.locator('.map-dot').nth(0).click()
+        # All static top-layer dialogs fit the logical viewport; settings retain one input per ID.
+        for id in ('saveDialog','wardrobe','careerDialog','achievementDialog','accessGuide','pwaDialog','onlineDialog','advancedSettings'):
+            p.evaluate("id=>document.getElementById(id).showModal()",id)
+            d=p.locator('#'+id)
+            bounds=d.bounding_box()
+            assert bounds['x']>=-2 and bounds['y']>=-2 and bounds['x']+bounds['width']<=width+2 and bounds['y']+bounds['height']<=height+2,(id,bounds)
+            assert d.evaluate('d=>d.offsetWidth>d.offsetHeight'),id
+            if id=='advancedSettings':
+                assert d.locator('#quality').is_visible() and not d.locator('#touchSteer').is_visible()
+                d.locator('[data-settings-category="controls"]').click()
+                assert d.locator('#touchSteer').is_visible() and not d.locator('#quality').is_visible()
+                d.locator('[data-settings-category="driving"]').click()
+                assert d.locator('#cameraMode').is_visible()
+                d.locator('[data-settings-category="graphics"]').click()
+            p.evaluate("id=>document.getElementById(id).close()",id)
         p.evaluate("document.querySelector('#raceType').value='free';document.querySelector('#raceType').dispatchEvent(new Event('change'))")
         assert '高速通过金色补能带' in p.locator('#worldGoal').inner_text()
         p.evaluate("document.querySelector('#raceType').value='item';document.querySelector('#raceType').dispatchEvent(new Event('change'))")
@@ -122,7 +129,7 @@ with sync_playwright() as w:
             assert p.evaluate('roadViewport.rotated')
             p.locator('#raceSettings').click()
             assert p.locator('#advancedSettings').is_visible()
-            assert p.locator('#advancedSettings .rc2-fields').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==4
+            assert p.locator('#advancedSettings .rc2-fields').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==2
             settings_box=p.locator('#advancedSettings').bounding_box()
             assert settings_box['x']>=-2 and settings_box['y']>=-2
             assert settings_box['x']+settings_box['width']<=width+2 and settings_box['y']+settings_box['height']<=height+2
@@ -130,7 +137,7 @@ with sync_playwright() as w:
             assert p.locator('#racePause').is_visible() and p.evaluate('paused')
         if width>height:
             p.locator('#raceSettings').click()
-            assert p.locator('#advancedSettings .rc2-fields').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==4
+            assert p.locator('#advancedSettings .rc2-fields').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==2
             assert p.locator('#advancedSettings').evaluate('d=>d.offsetWidth>d.offsetHeight&&d.scrollWidth<=d.clientWidth+2')
             p.locator('#advancedSettings .rc2-dialog-head button').click()
             assert p.evaluate('paused')
