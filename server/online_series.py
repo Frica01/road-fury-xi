@@ -64,8 +64,14 @@ def snapshot(room):
     active = {p.id: p for p in room.peers}
     rows = sorted(board.get('entries', {}).values(),
                   key=lambda p: (-p['points'], -p['wins'], -p['finishes'], p['id']))
+    standings = []
+    prior, rank = None, 0
+    for i, p in enumerate(rows, 1):
+        score = (p['points'], p['wins'], p['finishes'])
+        if score != prior:
+            rank, prior = i, score
+        standings.append({**p, 'rank': rank, 'present': p['id'] in active,
+                          'connected': p['id'] in active and active[p['id']].reserved_until is None})
     return {'rounds': board.get('rounds', 0),
-            'standings': [{**p, 'present': p['id'] in active,
-                           'connected': p['id'] in active and active[p['id']].reserved_until is None}
-                          for p in rows],
+            'standings': standings,
             'last': board.get('last', []) if room.phase == 'results' and board.get('race') == room.race else []}

@@ -61,7 +61,11 @@ export function planRival(r,objects,desired,target,style=tactics[1],bounds={min:
   }
   if(!best||cost<best.cost)best={x,cap,blocked,cost,clearance};
  }
- return best||{x:lane,cap:target,blocked:false,cost:0,clearance:Infinity};
+ const plan=best||{x:lane,cap:target,blocked:false,cost:0,clearance:Infinity};
+ // A lane preference alone is not an overtaking opportunity. Look for a slower moving
+ // vehicle in the current lane, and only accelerate into a genuinely open route.
+ plan.passing=!locked&&!plan.blocked&&Math.abs(plan.x-r.x)>.6&&objects.some(o=>o!==r&&Number.isFinite(o.d)&&Number.isFinite(o.x)&&Number.isFinite(o.v)&&o.v>0&&r.v-o.v>=8&&o.d>r.d&&o.d-r.d<=look&&Math.abs(o.x-r.x)<(o.half||.9)+style.margin&&Math.abs((o.airY||0)-(r.airY||0))<=2);
+ return plan;
 }
 // Keep the historic signature for callers; gap, combat and final no longer grant speed.
 export function rivalTarget(base,gap,difficulty,style,combat,final,boost,slow){return Math.max(3,Math.min(91,Math.min(84,base)+(boost?15:0))-(slow?20:0));}

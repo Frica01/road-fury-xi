@@ -107,6 +107,34 @@ with sync_playwright() as p:
         print(f'PASS actual engine: {map_id}/{mode}',flush=True)
     for m in maps: run(m,'free')
     for mode in modes[:-1]: run('road',mode)
+    # PLAYABILITY FINAL: exercise real game loop, result UI, retry and mode isolation.
+    # Controlled QA positions shorten the race; this is not a human difficulty test.
+    for race_mode in ('pure','classic','item','time'):
+        page.evaluate("""mode=>{roadQA.menu();document.querySelector('#raceType').value=mode;document.querySelector('#raceDistance').value='3000';syncModeDescription();roadQA.start('road');roadQA.scenario({d:2050,x:0,v:40,clearTraffic:true});roadQA.step(4);}""",race_mode)
+        ranked=race_mode!='time'
+        assert page.locator('#racePulseHUD').is_visible()==ranked, race_mode
+        if ranked: assert '最后1公里' in page.locator('#racePulseHUD').inner_text(),race_mode
+        page.evaluate('roadQA.pause();roadQA.step(2)')
+        assert not page.locator('#racePulseHUD').is_visible(),race_mode
+        page.evaluate('roadQA.resume();roadQA.scenario({d:2999.8,x:0,v:40,clearTraffic:true});roadQA.step(2);roadQA.step(48)')
+        state=page.evaluate('roadQA.state()')
+        assert state['finite'] and state['finished'] and state['result'],(race_mode,state)
+        assert not page.locator('#racePulseHUD').is_visible()
+        if ranked:
+            assert '末段' in page.locator('#resultReason').inner_text()
+            assert '高速超车' in page.locator('#resultNote').inner_text()
+        else: assert '不计排名' in page.locator('#resultReason').inner_text()
+        saved=(state['cash'],state['stage'])
+        page.evaluate('roadQA.step(8)')
+        state=page.evaluate('roadQA.state()')
+        assert (state['cash'],state['stage'])==saved,(race_mode,state)
+        page.locator('#resultRetry').click()
+        state=page.evaluate('roadQA.state()')
+        assert state['running'] and not state['finished'] and state['d']==0 and not state['result'],state
+        assert page.locator('#resultReplay').is_disabled()
+        page.evaluate('roadQA.menu();roadQA.step(1)')
+        assert not page.locator('#racePulseHUD').is_visible() and not errors and not bad,(race_mode,errors,bad)
+        print(f'PASS player loop: {race_mode} finish, no duplicate reward, retry, menu',flush=True)
     # Actual recovery after a forced crash, sample all phases using bounded frame batches.
     page.evaluate("""()=>{roadQA.menu();document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true,crash:true});}""")
     phases=set()

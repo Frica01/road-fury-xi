@@ -7,7 +7,8 @@ test('five distinct AI personalities',()=>{assert.equal(tactics.length,5);for(co
 test('AI selects clear lane ahead of truck',()=>{const p=planRival(r,[truck],0,70);assert(Math.abs(p.x)>=2.6);assert.equal(p.blocked,false);});
 test('locked branch cannot steer outside',()=>{const p=planRival(r,[truck],0,70,tactics[1],{min:0,max:0},true);assert.equal(p.x,0);assert(p.cap<70&&p.blocked);});
 test('all occupied lanes trigger speed reduction',()=>{const p=planRival(r,[-5.2,-2.6,0,2.6,5.2].map(x=>({...truck,x})),0,70);assert(p.cap<70);});
-test('no traffic keeps desired lane',()=>assert.equal(planRival(r,[],2.6,70).x,2.6));
+test('no traffic keeps desired lane',()=>{const p=planRival(r,[],2.6,70);assert.equal(p.x,2.6);assert.equal(p.passing,false);});
+test('passing opportunity requires slower moving vehicle in current lane and open alternative',()=>{const r={d:0,x:0,v:60};const truck={d:25,x:0,v:20,half:1.45};assert(planRival(r,[truck],0,70,tactics[1]).passing);for(const o of [{...truck,v:0},{...truck,v:59},{...truck,x:5.2},{...truck,d:-10},{...truck,airY:4}])assert.equal(planRival(r,[o],2.6,70,tactics[1]).passing,false);assert.equal(planRival(r,[truck],0,70,tactics[1],{min:0,max:0},true).passing,false);});
 test('separated vertical trajectories ignored',()=>assert.equal(planRival({...r,airY:4},[truck],0,70).cap,70));
 test('behind vehicle ignored',()=>assert.equal(planRival(r,[{...truck,d:-20}],0,70).x,0));
 test('self ignored',()=>assert.equal(planRival(r,[r],0,70).cap,70));
@@ -40,5 +41,5 @@ const s=fs.readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),h=fs.r
 test('countdown freezes simulation and world hazards',()=>{assert(s.includes('if(activeFrame&&!finished&&dt>0&&!onlineRace?.done){player.landingShake'));assert(s.includes('let active=running&&!paused&&!finished&&countdown<=0&&dt>0;if(active&&mode'));assert(s.includes('countdown>0||player.down||player.attack>0'));});
 test('ghost excluded from traffic and rival collision arrays',()=>{assert(s.includes('ghostModel=new THREE.Group()'));assert(!s.includes('rivals.push(ghost'));assert(!s.includes('traffic.push(ghost'));assert(s.includes('&&ghostPrevious?ghostAt'));});
 test('UI IDs and replay result access wired',()=>{for(const id of ['racePulseHUD','countdownHUD','ghostHUD','ghostToggle','resultBest','resultReplay','climateMode'])assert(h.includes('id="'+id+'"'));assert(s.includes("$('resultReplay').onclick=()=>replayButton.click()"));assert(s.includes('after:20'));});
-test('race rhythm is solo-only and uses existing finish path',()=>{assert(s.includes('racePulse=!onlineRace&&rules.rivals?resetRacePulse'));assert(s.includes('if(pulse?.comeback)markClip(\'末段超越\')'));assert(s.includes('finishSession();if(!wasFinished&&finished&&racePulse?.ended&&!onlineRace)'));assert(s.includes('countdown<=0&&!onlineRace?racePulseText'));});
+test('race rhythm is solo-only and uses existing finish path',()=>{assert(s.includes('racePulse=!onlineRace&&rules.rivals?resetRacePulse'));assert(s.includes('if(pulse?.comeback)markClip(\'末段超越\')'));assert(s.includes('finishSession();if(!wasFinished&&finished&&racePulse?.ended&&!onlineRace)'));assert(s.includes('countdown<=0&&!onlineRace?racePulseText'));assert(s.includes('const passing=r.plan.passing===true;'));});
 console.log(`${passed}/${passed+failed} racecraft checks passed`);process.exitCode=failed?1:0;

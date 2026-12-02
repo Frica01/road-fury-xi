@@ -10,6 +10,7 @@ import secrets
 import time
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field, fields
+from copy import deepcopy
 from pathlib import Path
 from server.request_guard import same_site_origin
 
@@ -128,9 +129,10 @@ class Room:
         if self.phase not in ('countdown','race'): return
         self.advance_bots(t); self.phase='results'; self.updated=t
         series.settle(self)
-        if self.reconnect_race:
-            self.result_players=self.snapshot()['players']
-            self.ensure_results_host()
+        if self.mode in series.MODES:
+            # Freeze every competitive mode, including legacy clients without reconnect.
+            self.result_players=deepcopy(self.snapshot()['players'])
+        self.ensure_results_host()
         self.broadcast()
     def broadcast(self, periodic=False):
         # Reliable phase changes/events still use the queue. Periodic snapshots are

@@ -277,8 +277,16 @@ def series_rules():
         r.settle(306)
         board=r.snapshot()['series']
         assert [p['points'] for p in board['standings']]==[10,10]
+        assert [p['rank'] for p in board['standings']]==[1,1]
         assert next(p for p in board['last'] if p['id']==a.id)['awards']==['最快骑手','公路斗士']
         assert next(p for p in board['last'] if p['id']==b.id)['awards']==['最快骑手','道具达人']
+        archived=json.loads(json.dumps(r.snapshot()['resultPlayers']))
+        a.state['d']=123  # archive must not alias mutable rider state
+        assert r.snapshot()['resultPlayers']==archived
+        send(a,'leave')
+        assert r.snapshot()['resultPlayers']==archived and len(r.peers)==1
+        assert r.host==b.id
+        send(b,'rematch');assert 'resultPlayers' not in r.snapshot()
         clock.return_value=400
         a,b,r,_,_=setup(mode='combat')
         r.cancel('cancelled');r.settle(406)
