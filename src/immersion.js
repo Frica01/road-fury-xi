@@ -39,8 +39,9 @@ export function preferredReplayIndex(clips){
 }
 
 // Smooth, bounded presentation mix: no new audio nodes or vehicle physics.
-export function windMix(speed,boost=false,airborne=false,active=true){
+export function windMix(speed,boost=false,airborne=false,active=true,surge=0){
  const v=clamp(Number.isFinite(speed)?Math.abs(speed):0,0,120),u=v/120;
- const gain=active?Math.min(.115,.102*Math.pow(u,.82)+(boost?.008:0)+(airborne?.005:0))*Math.min(1,v/8):0;
- return {gain,hz:Math.min(2500,380+v*16+(boost?140:0)+(airborne?90:0))};
+ const accent=clamp(Number.isFinite(surge)?surge:0,0,1);
+ const gain=active?Math.min(.115,.102*Math.pow(u,.82)+(boost?.008:0)+(airborne?.005:0)+.012*accent)*Math.min(1,v/8):0;
+ return {gain,hz:Math.min(2500,380+v*16+(boost?140:0)+(airborne?90:0)+180*accent)};
 }

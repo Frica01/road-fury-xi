@@ -182,3 +182,11 @@
 本次提交前未执行本地全量测试：开发容器无法解析 GitHub 域名，源码通过 GitHub 连接器修改。新增脚本随现有 CI 门禁运行；新增结果未验证前不得标记通过。公网、真实手机及多设备 3D 体验仍未验收。
 
 - CI 46843872541：container 成功，regression 在 npm test 中因三份历史美术测试仍硬编码 p37 而失败；本次修正三处版本断言到 p38，未跳过测试。后续 CI 待确认，联机专项未由该次失败的 regression 执行。
+
+
+### PLAYABILITY I · 速度狂热（开发候选）
+- 单机高速超车采用移动双方的相对位移、速度、横向净空及实际碰撞/高度校验，每名对手单局最多记一次；车流擦身沿用原连续接触区判定，纯竞速新增仅表现反馈。4.5秒连续超车/擦身合并计数，碰撞、摔车、复位清连击，暂停冻结比赛时钟；本局结算展示超车/擦身/最高连击，不写存档、不新增奖励。原道具/经典赛擦身氮气最多+12、2秒冷却保留，显示实际增量。
+- 复用原速度HUD NITRO位置、原2D速度线、原FOV/音频节点，连击显示2.2秒，短脉冲0.65秒，声音提示至少间隔0.28秒；增强单机巡航边缘速度感、发动机滤波、氮气声浪，仍限制65/40/24条速度线、强度1、附加FOV15.6度；减少动态效果关闭速度线/FOV，静音及后台保持原规则。无新3D模型/灯光/纹理，联机不启用新增表现，物理/氮气消耗恢复/奖励/协议6不变。
+- 接力：src/drive-feel.js cleanOvertake/speedRun/syncSpeedRun/recordSpeedRun/speedMoment/speedFeedback；src/game.js speedEvent、rival/traffic substep、drawRush、finishSession、audioFrame；src/immersion.js windMix。PWA p39。新增专项覆盖正反向、净空/碰撞/低速/腾空拒绝、连击超时/中断、视觉上限与静音。
+
+基线 ff3d203 的 Game CI 46845247237 已通过。当前工作环境 GitHub DNS 不可解析，未本地 clone/npm test；通过 GitHub 提交触发实际仓库 CI，结果以 Actions 为准。真实设备视觉、音频、帧时间及发热未验证。
