@@ -18,7 +18,7 @@ const themes=Object.freeze({
 });
 export const soundtrackThemes=Object.freeze(Object.keys(themes));
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:lo));
-export const audioDefaults=Object.freeze({musicVolume:40,engineVolume:85,effectsVolume:80});
+export const audioDefaults=Object.freeze({musicVolume:65,engineVolume:65,effectsVolume:80});
 export function soundtrackState(s){
  if(s.hidden||s.muted||s.paused||s.replay||s.blocked||!s.volume)return {key:null,volume:0,intensity:0,once:false};
  const key=s.finished?(s.winner?'victory':'finish'):!s.running?'menu':s.map==='rift'?(s.realm?'jungle':'road'):Object.hasOwn(themes,s.map)?s.map:'road';
