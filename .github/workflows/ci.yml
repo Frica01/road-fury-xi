@@ -22,7 +22,9 @@ jobs:
           for test in tests/online_*_test.cjs tests/pwa_test.cjs; do
             node "$test" || exit 1
           done
-      - run: python -m pip install -r requirements.txt httpx
+      - run: python -m pip install -r requirements.txt httpx Pillow
+      - name: Maintenance — pixel-exact texture compression assessment
+        run: python tools/assess_textures.py
       - run: |
           python tests/launch_test.py
           python tests/guest_save_test.py
