@@ -83,6 +83,13 @@ with sync_playwright() as w:
         assert p.evaluate("!document.querySelector('#autoGas').checked && document.querySelector('#autoGasQuick').getAttribute('aria-pressed')==='false'")
         assert p.locator('.play-nav button').count()==4
         assert p.locator('#settings #raceType').count()==1
+        mode_group=p.locator('[role=group][aria-label="比赛模式"]')
+        for code,expected in [('item','随机道具'),('classic','仅拾取氮气和金币'),('pure','无攻击'),('time','个人最佳成绩'),('free','无排名和奖励'),('survival','连续末位15秒')]:
+            mode_group.locator('[data-value="'+code+'"]').click()
+            assert p.locator('#raceType').input_value()==code and expected in p.locator('#modeDescription').inner_text()
+            assert p.locator('#modeDescription').evaluate("e=>e.previousElementSibling.getAttribute('aria-label')==='比赛模式' && e.scrollWidth<=e.clientWidth+2")
+        mode_group.locator('[data-value="item"]').click()
+        p.locator('#start').scroll_into_view_if_needed()
         p.locator('#wardrobeOpen').click()
         assert p.locator('#wardrobe').is_visible()
         assert p.locator('#garageFields').is_visible() and not p.locator('#skinPicker').is_visible()
@@ -155,7 +162,15 @@ with sync_playwright() as w:
                 for key,default in [('musicVolume','65'),('engineVolume','65'),('effectsVolume','80')]:
                     assert d.locator('#'+key).is_visible() and d.locator('#'+key).input_value()==default
                 assert not control('cameraMode').is_visible()
+                assert not d.locator('#secretPanel').is_visible()
+                d.locator('[data-settings-category="cheats"]').click()
+                assert d.locator('#secretPanel').is_visible() and not d.locator('#advancedFields').is_visible()
+                assert d.locator('#secretHint').inner_text()=='输入 frica 获得无限氮气（只在单人模式生效）'
+                assert d.locator('#secretInput').is_visible() and d.locator('#secretApply').is_visible()
+                assert d.locator('#secretHintButton').count()==0
+                assert d.locator('#secretPanel').evaluate('e=>e.scrollWidth<=e.clientWidth+2')
                 d.locator('[data-settings-category="graphics"]').click()
+                assert not d.locator('#secretPanel').is_visible()
             p.evaluate("id=>document.getElementById(id).close()",id)
         p.evaluate("document.querySelector('#raceType').value='free';document.querySelector('#raceType').dispatchEvent(new Event('change'))")
         assert '高速通过金色补能带' in p.locator('#worldGoal').inner_text()
