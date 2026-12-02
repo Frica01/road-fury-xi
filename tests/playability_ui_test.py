@@ -50,6 +50,8 @@ with sync_playwright() as w:
         p.evaluate("document.querySelector('#raceType').value='item';document.querySelector('#raceType').dispatchEvent(new Event('change'))")
         assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
         assert p.evaluate("Object.keys(worldProfiles).length")==12
+        assert p.evaluate("Object.keys(worldLifeBrief).length")==12
+        assert '海岸飞鸟' in p.locator('#worldIdentity').inner_text()
         assert p.evaluate("worldObjective('candy','item',{kills:2}).passed")
         assert p.evaluate("worldObjective('candy','pure',{speed:270,rescues:0}).passed")
         assert p.evaluate("worldObjective('road','free')===null")

@@ -45,3 +45,67 @@ export function cameraMotion(state,dt,speed,air,landing,lean,active){
 }
 
 export function windBend(t,seed,storm=0){return Math.sin(t*1.6+seed)*(.012+.024*clamp(storm,0,1))+Math.sin(t*3.1+seed*.7)*.006;}
+
+// WORLDS III: ambient silhouettes in fixed roadside cells, with no collision effects.
+const lifeProfiles={
+ road:['gull',0xf1e7d5,0x8ca9b6,2.4,11,6],
+ rift:['shard',0x60e4e9,0xb49aff,2.8,9,8],
+ jungle:['bird',0x67d99c,0xffc06a,2.1,9,5],
+ india:['pennant',0xf5b84c,0xd65b77,2.1,5,2],
+ tibet:['pennant',0xe6f6ff,0x5caceb,2.2,8,2],
+ desert:['gust',0xe9bf83,0xb67f4c,4.3,2,3],
+ cyber:['drone',0x3ad8ff,0xd48dff,2.5,8,3],
+ heaven:['gull',0xffe5a1,0xe3f3ff,3.6,12,5],
+ lava:['ember',0xff7435,0xffc664,2.6,4,5],
+ alien:['shard',0xae8bff,0x69e6d6,3.1,7,6],
+ candy:['confetti',0xff83c5,0x8af0dc,1.7,5,5],
+ ocean:['fish',0x6ce2de,0xf5bf72,3.4,8,5]
+};
+export const worldLifeBudget=q=>q==='low'?8:q==='mid'?16:24;
+export function worldLifeActors(map,d,t,q,reduced=false){
+ const profile=lifeProfiles[map];if(!profile||!Number.isFinite(d)||!Number.isFinite(t))return [];
+ const [kind,color,accent,size,height,motion]=profile,base=Math.floor(d/180),count=worldLifeBudget(q),out=[];
+ for(let i=0;i<count;i++){
+  const cell=base+Math.floor(i/8),j=i%8,k=cell*8+j,phase=rand(k,7)*Math.PI*2,clock=reduced?0:t,side=j%2?1:-1;
+  const distance=cell*180+75+(j%4)*16+Math.sin(clock*.34+phase)*motion;
+  const x=side*(38+Math.floor(j/2)*7+Math.sin(clock*.6+phase)*motion);
+  const y=height+rand(k,8)*7+Math.sin(clock*.9+phase)*Math.min(3,motion*.55);
+  const giant=map==='ocean'&&j===0,scale=size*(giant?2.3:0.8+rand(k,9)*.4);
+  out.push({kind:giant?'ray':kind,d:distance,x,y,size:scale,color,accent,phase:clock*2.1+phase,side});
+ }
+ return out;
+}
+// Low-poly silhouettes use at most four triangles per actor.
+export function worldLifeTriangles(a){
+ const f=Math.sin(a.phase),s=a.side<0?1:-1,tri=[];
+ const add=(x,y,z,u,v,w,p,q,r,accent=false)=>tri.push({p:[x*s,y,z,u*s,v,w,p*s,q,r],color:accent?a.accent:a.color});
+ switch(a.kind){
+ case 'fish':
+  add(-1,0,0,0,.42,0,.8,0,0);add(-1,0,0,.8,0,0,0,-.42,0,true);
+  add(.65,0,0,1.35,.55,f*.2,1.35,-.55,f*.2);add(-.18,.28,0,.27,.72,0,.45,.15,0,true);break;
+ case 'ray':
+  add(-1.8,0,f*.3,0,.3,0,1.8,0,-f*.3);add(-1.8,0,f*.3,0,-.45,0,1.8,0,-f*.3,true);
+  add(-.13,-.25,0,.13,-.25,0,0,-1.6,.3);break;
+ case 'bird':case 'gull':
+  add(-1.5,.35+f*.45,.2,0,0,0,-.35,.18,-.25);
+  add(1.5,.35+f*.45,.2,0,0,0,.35,.18,-.25);
+  add(-.25,-.15,0,.25,-.15,0,0,.45,-.2,true);break;
+ case 'drone':
+  add(-.9,.18,0,.9,.18,0,0,-.35,0);add(-.9,.18,0,0,.48,0,.9,.18,0,true);
+  add(-1.25,.25+f*.08,0,-.4,.25,0,-.85,.43,0,true);add(.4,.25,0,1.25,.25+f*.08,0,.85,.43,0,true);break;
+ case 'pennant':
+  add(-.85,.42,0,.7,.35,f*.28,-.85,-.52,0);
+  add(-.85,-.52,0,.7,.35,f*.28,.7,-.13,-f*.25,true);break;
+ case 'gust':
+  add(-1.7,-.1,0,1.7,.12,0,-.4,.35+f*.1,0);
+  add(-1.2,-.35,0,1.3,-.15,0,.2,.1,0,true);break;
+ case 'ember':
+  add(-.5,-.7,0,.6,-.5,0,.1+f*.22,1.3,0);
+  add(-.2,-.45,.03,.3,-.25,.03,.05+f*.15,.64,.03,true);break;
+ case 'confetti':
+  add(-.6,.3,f*.2,.45,.7,0,.6,-.3,-f*.2);add(-.6,.3,f*.2,.6,-.3,-f*.2,-.45,-.7,0,true);break;
+ default:
+  add(0,1,0,-.55,0,0,0,-1,0);add(0,1,0,.55,0,f*.22,0,-1,0,true);
+ }
+ return tri;
+}
