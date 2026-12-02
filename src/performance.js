@@ -32,3 +32,57 @@ export function drainChunks(queue,make,clock,budget=3,max=4){
  while(queue.length&&n<max&&(n===0||clock()-start<budget)){make(queue.shift());n++;}
  return n;
 }
+
+
+// PERFORMANCE I: bounded diagnostic samples; never used to alter simulation/quality.
+export function performanceWindow(limit=600){
+ const cap=Math.max(1,Math.min(1200,Number.isFinite(limit)?Math.floor(limit):600)),data=[];
+ let cursor=0;
+ return {push(v){if(!Number.isFinite(v)||v<0)return;if(data.length<cap)data.push(v);else{data[cursor]=v;cursor=(cursor+1)%cap;}},clear(){data.length=0;cursor=0;},values:()=>data.slice(),get count(){return data.length;}};
+}
+export function summarizeTiming(values){
+ const a=values.filter(v=>Number.isFinite(v)&&v>=0).sort((x,y)=>x-y),n=a.length;
+ if(!n)return {count:0,mean:null,p50:null,p95:null,p99:null,max:null};
+ const pct=p=>a[Math.max(0,Math.ceil(n*p)-1)];
+ return {count:n,mean:a.reduce((s,v)=>s+v,0)/n,p50:pct(.5),p95:pct(.95),p99:pct(.99),max:a[n-1]};
+}
+export function summarizeFrames(values){
+ const valid=values.filter(v=>Number.isFinite(v)&&v>0),s=summarizeTiming(valid),n=valid.length;
+ if(!n)return {...s,fps:null,low1:null,over16_7:0,over33_3:0,over50:0};
+ const worst=valid.sort((a,b)=>b-a).slice(0,Math.max(1,Math.ceil(n*.01)));
+ return {...s,fps:1000/s.mean,low1:1000/(worst.reduce((a,b)=>a+b,0)/worst.length),
+  over16_7:valid.filter(v=>v>1000/60+.25).length,over33_3:valid.filter(v=>v>1000/30+.25).length,over50:valid.filter(v=>v>50).length};
+}
+// WebGL2 timer query, at most one in flight. No wait, flush, finish or readback.
+export function createGpuTimer(gl,interval=250){
+ let ext=null,query=null,active=false,last=-Infinity,latest=null,disjoints=0,status='unsupported';
+ const samples=performanceWindow(120);
+ try{if(gl&&typeof gl.createQuery==='function'&&!gl.isContextLost())ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');if(ext)status='ready';}catch{}
+ function discard(){
+  if(query){try{if(!gl.isContextLost()){if(active)gl.endQuery(ext.TIME_ELAPSED_EXT);gl.deleteQuery(query);}}catch{}}
+  query=null;active=false;
+ }
+ function disable(){discard();status='unavailable';latest=null;samples.clear();}
+ function poll(){
+  if(!ext||!query||active||status==='unavailable')return;
+  try{
+   if(gl.isContextLost()){disable();return;}
+   if(gl.getParameter(ext.GPU_DISJOINT_EXT)){disjoints++;discard();latest=null;samples.clear();status='disjoint';return;}
+   if(!gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE))return;
+   const ns=gl.getQueryParameter(query,gl.QUERY_RESULT);
+   discard();
+   if(Number.isFinite(ns)&&ns>=0){latest=ns/1e6;samples.push(latest);status='measured';}
+  }catch{disable();}
+ }
+ return {
+  begin(now){if(!ext||status==='unavailable'||!Number.isFinite(now))return false;poll();if(query||now-last<interval)return false;
+   try{if(gl.isContextLost()){disable();return false;}if(gl.getParameter(ext.GPU_DISJOINT_EXT)){status='disjoint';latest=null;samples.clear();last=now;return false;}
+    query=gl.createQuery();if(!query){disable();return false;}gl.beginQuery(ext.TIME_ELAPSED_EXT,query);active=true;last=now;return true;
+   }catch{disable();return false;}},
+  end(){if(!active)return;try{gl.endQuery(ext.TIME_ELAPSED_EXT);active=false;}catch{disable();}},
+  cancel(){discard();last=-Infinity;},
+  reset(){discard();last=-Infinity;latest=null;disjoints=0;samples.clear();if(ext&&status!=='unavailable')status='ready';},
+  lose(){disable();},
+  report(){return {supported:!!ext,status,pending:!!query,latestMs:latest,disjoints,timing:summarizeTiming(samples.values()),sampleIntervalMs:interval};}
+ };
+}

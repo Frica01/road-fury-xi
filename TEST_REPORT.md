@@ -117,3 +117,7 @@
 
 - p25 基线 dbfdc98：Game CI 46825821098 completed/success，容器任务（软件WebGL）已确认成功，以运行日志为准。
 - MOUNTS FINAL：新增纯函数抓握目标、12款镜头范围、车库包络/像素倍率、原手臂适配器与指定目标误差测试；扩展 release_browser_test.py 五款实际Three.js手部坐标误差和低画质车库DPR检查，保留12款、摔车、专属粒子、待机、点击、键盘、减动效等门禁。p26与历史断言同步。本轮通过GitHub连接器编辑源码，未执行本地完整Node/Chromium，最新CI待核实。实际GPU帧率、主观美术、服装穿插、音效、公网及生产仍待验收。
+
+
+- p26 基线 4a8c08d：Game CI 46826711751 completed/success，Pages完成；真实设备结果未提供。
+- PERFORMANCE I：扩展 performance_n_test.mjs（固定环形窗口、百分位/1% Low、无样本空值、GPU查询双桩验证未ready不读取、单在途、ns→ms、disjoint丢弃、取消、无扩展及上下文丢失），release_browser_test.py 增加实际rAF的采样/关闭检查和GPU支持状态验证，不设软件WebGL FPS性能门槛。p27同步缓存断言。当前仅通过GitHub连接器修改，未执行本地完整Node/Chromium；新CI待核实。没有真实硬件GPU耗时/性能增益实测，未部署生产。
