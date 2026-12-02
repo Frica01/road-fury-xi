@@ -21,6 +21,19 @@ with sync_playwright() as w:
         p.add_script_tag(content=(root/'src/viewport.js').read_text())
         p.add_script_tag(content=ui)
         assert p.locator('.drive-action #quickStart').is_visible()
+        assert p.evaluate('roadViewport.rotated') == (width<height)
+        if width<1000:
+            assert p.evaluate('roadViewport.width>roadViewport.height')
+            assert p.locator('.menu-layout').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==2
+            assert p.locator('#overlay').evaluate('d=>d.scrollHeight<=d.clientHeight+2')
+            bar=p.locator('.drive-action').bounding_box()
+            assert bar['x']>=-2 and bar['y']>=-2 and bar['x']+bar['width']<=width+2 and bar['y']+bar['height']<=height+2
+        p.locator('#guideOpen').click()
+        assert p.locator('#accessGuide').is_visible() and p.locator('#guidePractice').is_disabled()
+        p.locator('#guideClose').click()
+        p.evaluate("document.querySelector('#touchHand').value='left';document.querySelector('#touchHand').dispatchEvent(new Event('change'))")
+        assert p.evaluate("document.body.dataset.touchHand==='left'")
+        p.evaluate("document.querySelector('#touchHand').value='right';document.querySelector('#touchHand').dispatchEvent(new Event('change'))")
         assert p.locator('.play-nav button').count()==4
         assert p.locator('#settings #raceType').count()==1
         p.locator('#wardrobeOpen').click()
@@ -48,7 +61,7 @@ with sync_playwright() as w:
             assert p.locator('.map-counter').inner_text()=='1 / 4'
             p.wait_for_function("Math.abs(document.querySelector('#scenePicker').scrollLeft)<3")
             # Exercise scroll-to-selection in real Chromium, including wide mobile.
-            p.evaluate("""()=>{const d=document.querySelector('#scenePicker'),c=d.querySelector('[data-scene="india"]');d.dispatchEvent(new Event('touchstart'));const a=c.getBoundingClientRect(),b=d.getBoundingClientRect();d.scrollTo({left:d.scrollLeft+a.left-b.left-(b.width-a.width)/2,behavior:'instant'});}""")
+            p.evaluate("""()=>{const d=document.querySelector('#scenePicker'),c=d.querySelector('[data-scene="india"]');d.dispatchEvent(new Event('touchstart'));const a=c.getBoundingClientRect(),b=d.getBoundingClientRect();const ax=roadViewport.point(a.left+a.width/2,a.top+a.height/2).x,bx=roadViewport.point(b.left+b.width/2,b.top+b.height/2).x;d.scrollTo({left:d.scrollLeft+ax-bx,behavior:'instant'});}""")
             p.wait_for_function("document.querySelector('[data-scene=india]').getAttribute('aria-pressed')==='true'")
             assert p.locator('.map-counter').inner_text()=='2 / 4'
             assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="india"] .map-name').inner_text()
@@ -87,10 +100,9 @@ with sync_playwright() as w:
                 assert layout['columns']==2 and layout['logicalWidth']>layout['logicalHeight']*1.6,layout
             else:
                 assert layout['columns']==1,layout
-        check_layout()
+        check_layout(width<height)
         if width<height:
-            p.evaluate("document.body.classList.add('game-rotated');document.body.style.setProperty('--game-w', innerHeight+'px');document.body.style.setProperty('--game-h', innerWidth+'px');document.body.style.width=innerHeight+'px';document.body.style.height=innerWidth+'px';document.body.style.transform='translateX('+innerWidth+'px) rotate(90deg)'")
-            check_layout(True)
+            assert p.evaluate('roadViewport.rotated')
             p.locator('#raceSettings').click()
             assert p.locator('#advancedSettings').is_visible()
             assert p.locator('#advancedSettings .rc2-fields').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==4
@@ -99,7 +111,6 @@ with sync_playwright() as w:
             assert settings_box['x']+settings_box['width']<=width+2 and settings_box['y']+settings_box['height']<=height+2
             p.locator('#advancedSettings .rc2-dialog-head button').click()
             assert p.locator('#racePause').is_visible() and p.evaluate('paused')
-            p.evaluate("document.body.classList.remove('game-rotated');document.body.style.transform='none';document.body.style.width=innerWidth+'px';document.body.style.height=innerHeight+'px';document.body.style.setProperty('--game-w', innerWidth+'px');document.body.style.setProperty('--game-h', innerHeight+'px')")
         if width>height:
             p.locator('#raceSettings').click()
             assert p.locator('#advancedSettings .rc2-fields').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length")==4
@@ -136,7 +147,7 @@ with sync_playwright() as w:
         assert p.locator('#resultPanel').evaluate('d=>d.scrollWidth<=d.clientWidth+2')
         for key in ['resultRetry','resultReplay','resultMenu']:
             assert p.locator('#'+key).is_visible(), key
-        if width>height:
+        if width>height or p.evaluate('roadViewport.rotated'):
             assert p.locator('#resultPanel').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length") == 2
         p.evaluate("document.querySelector('#raceResult').hidden=true")
         p.wait_for_function("document.querySelector('#resultGlory').hidden")

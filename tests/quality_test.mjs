@@ -34,3 +34,5 @@ test('actual menu chunk cleanup disposes owned geometry and clears queue',()=>{l
 console.log(`${n}/${n} quality checks passed`);
 
 test('collection survives backup and rejects locked flame selection',()=>{const unlocked={...rawSave,progress:{unlocked:['finish'],maps:['road'],medals:['road']},cosmetics:{...rawSave.cosmetics,flame:'sunrise'}};const storage=sample();storage.setItem('roadfury8',JSON.stringify(unlocked));const restored=parseBackup(JSON.stringify(exportBackup(storage))).roadfury8;assert.deepEqual(restored,unlocked);assert.equal(cleanSave({...unlocked,cosmetics:{...unlocked.cosmetics,flame:'prism'}}).cosmetics.flame,'theme');});
+
+test('touch accessibility settings are allowlisted and retained in backup',()=>{const storage=sample();const prefs=writeSettings(storage,{touchSize:'large',touchOpacity:'soft',touchHand:'left'});assert.equal(prefs.touchSize,'large');assert.equal(prefs.touchHand,'left');assert.equal(parseBackup(JSON.stringify(exportBackup(storage)))[settingsKey].touchOpacity,'soft');assert.deepEqual(cleanSettings({touchSize:'1000px',touchHand:'wrong'}),{});});

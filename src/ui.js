@@ -59,7 +59,8 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  function selectMap(id){cards.find(c=>c.dataset.scene===id)?.click();}
  function stepMap(delta){const group=activeGroup();if(!group)return;const maps=group[2],i=Math.max(0,maps.indexOf(last[category]));selectMap(maps[(i+delta+maps.length)%maps.length]);}
  function brief(id){const p=worldProfiles[id],o=worldObjective(id,$('raceType').value);$('worldIdentity').textContent=p?p.tag+' · '+p.hint+' · '+worldLifeBrief[id]:'';$('worldGoal').textContent=o?'世界挑战：'+o.goal:worldRideBrief[id]||'自由驾驶 · 无完赛挑战';}
- function centerCard(card,smooth){if(!card||!picker.clientWidth)return;const r=card.getBoundingClientRect(),pr=picker.getBoundingClientRect();picker.scrollTo({left:picker.scrollLeft+r.left-pr.left-(picker.clientWidth-r.width)/2,behavior:smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});}
+ function logicalCenter(el){const r=el.getBoundingClientRect();return roadViewport.point(r.left+r.width/2,r.top+r.height/2).x;}
+ function centerCard(card,smooth){if(!card||!picker.clientWidth)return;picker.scrollTo({left:picker.scrollLeft+logicalCenter(card)-logicalCenter(picker),behavior:smooth&&!roadViewport.rotated&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});}
  function updateCarousel(id){const group=groups.find(g=>g[2].includes(id));if(!group)return;clearTimeout(settle);userScroll=false;const index=group[2].indexOf(id);counter.textContent=(index+1)+' / '+group[2].length;
   for(let i=0;i<dots.children.length;i++){const d=dots.children[i];d.setAttribute('aria-pressed',String(i===index));d.setAttribute('aria-label','选择 '+cards.find(c=>c.dataset.scene===group[2][i]).querySelector('.map-name').textContent);}
   const changed=previousGroup!==group[0];previousGroup=group[0];centerCard(cards.find(c=>c.dataset.scene===id),!changed);brief(id);
@@ -67,11 +68,18 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  for(let i=0;i<4;i++){const dot=make('button','map-dot');dot.type='button';dot.onclick=()=>{const g=activeGroup();if(g)selectMap(g[2][i]);};dots.append(dot);}
  prev.onclick=()=>stepMap(-1);next.onclick=()=>stepMap(1);
  for(const el of [nav,dots,picker])el.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();stepMap(e.key==='ArrowLeft'?-1:1);}});
- let swipe=null;hero.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;swipe={x:e.clientX,y:e.clientY,id:e.pointerId};hero.setPointerCapture(e.pointerId);});hero.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)stepMap(dx<0?1:-1);});hero.addEventListener('pointercancel',()=>swipe=null);
+ let swipe=null;hero.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;swipe={...roadViewport.point(e.clientX,e.clientY),id:e.pointerId};hero.setPointerCapture(e.pointerId);});hero.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const p=roadViewport.point(e.clientX,e.clientY),dx=p.x-swipe.x,dy=p.y-swipe.y;swipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)stepMap(dx<0?1:-1);});hero.addEventListener('pointercancel',()=>swipe=null);
  // Native touch scrolling + CSS snap. Commit the nearest card only after
  // user scrolling settles; programmatic centering must not change selection.
  for(const event of ['touchstart','pointerdown','wheel'])picker.addEventListener(event,()=>{userScroll=true;},{passive:true});
- picker.addEventListener('scroll',()=>{if(!userScroll)return;clearTimeout(settle);settle=setTimeout(()=>{if(!userScroll)return;userScroll=false;const r=picker.getBoundingClientRect(),middle=r.left+r.width/2;let nearest=null,best=Infinity;for(const card of cards){if(card.hidden)continue;const c=card.getBoundingClientRect(),d=Math.abs(c.left+c.width/2-middle);if(d<best){best=d;nearest=card;}}if(nearest&&nearest.dataset.scene!==last[category])nearest.click();},180);},{passive:true});
+ picker.addEventListener('scroll',()=>{if(!userScroll)return;clearTimeout(settle);settle=setTimeout(()=>{if(!userScroll||drag?.moved)return;userScroll=false;const middle=logicalCenter(picker);let nearest=null,best=Infinity;for(const card of cards){if(card.hidden)continue;const d=Math.abs(logicalCenter(card)-middle);if(d<best){best=d;nearest=card;}}if(nearest&&nearest.dataset.scene!==last[category])nearest.click();},180);},{passive:true});
+ // Rotated fallback: physical vertical motion is logical horizontal motion.
+ let drag=null,suppressClick=false;
+ picker.addEventListener('pointerdown',e=>{if(!roadViewport.rotated||e.button!==0)return;const p=roadViewport.point(e.clientX,e.clientY);drag={id:e.pointerId,x:p.x,y:p.y,left:picker.scrollLeft,moved:false};});
+ picker.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const p=roadViewport.point(e.clientX,e.clientY),dx=p.x-drag.x;if(!drag.moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(p.y-drag.y)){drag.moved=true;picker.setPointerCapture(e.pointerId);picker.classList.add('manual-scroll');}if(drag.moved){e.preventDefault();picker.scrollLeft=drag.left-dx;}});
+ function endDrag(e){if(drag?.id!==e.pointerId)return;const moved=drag.moved;drag=null;picker.classList.remove('manual-scroll');if(moved){suppressClick=true;setTimeout(()=>suppressClick=false,350);const middle=logicalCenter(picker),nearest=cards.filter(c=>!c.hidden).sort((a,b)=>Math.abs(logicalCenter(a)-middle)-Math.abs(logicalCenter(b)-middle))[0];userScroll=false;clearTimeout(settle);if(nearest)selectMap(nearest.dataset.scene);}}
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])picker.addEventListener(name,endDrag);
+ picker.addEventListener('click',e=>{if(suppressClick&&e.isTrusted){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
  window.addEventListener('gameviewportchange',()=>{const id=last[category];if(id){userScroll=false;clearTimeout(settle);centerCard(cards.find(c=>c.dataset.scene===id),false);}});
  $('raceType').addEventListener('change',()=>brief(last[category]));
 
@@ -83,7 +91,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const settings=$('settings'),advanced=make('dialog','rc2-settings');advanced.id='advancedSettings';advanced.setAttribute('aria-labelledby','advancedTitle');
  const head=make('header','rc2-dialog-head'),title=make('h2','','高级设置'),close=make('button','','完成');title.id='advancedTitle';close.type='button';close.onclick=()=>advanced.close();head.append(title,close);advanced.append(head);
  const fields=make('div','rc2-fields');fields.id='advancedFields';advanced.append(fields);document.body.append(advanced);
- for(const id of ['quality','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle'])fields.append($(id).closest('label'));
+ for(const id of ['quality','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle','touchSize','touchOpacity','touchHand'])fields.append($(id).closest('label'));
  fields.append($('controlModeInfo'));const help=settings.querySelector('.control-hint');if(help)fields.append(help);
  advanced.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
  const advancedOpen=make('button','rc2-open','⚙ 高级设置 · 画质 / 天气 / 操作 ›');advancedOpen.type='button';advancedOpen.id='advancedOpen';advancedOpen.onclick=()=>{if(!advanced.open)advanced.showModal();};settings.after(advancedOpen);
@@ -174,3 +182,15 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  for(const [id,name] of choices){const b=make('button','garage-tab',name);b.type='button';b.dataset.view=id;b.onclick=()=>choose(id);tabs.append(b);}
  layout.append(garage);choose('vehicle');
 })();
+
+// ACCESSIBILITY I: optional quick guide, no mandatory tutorial or extra game state.
+(()=>{const $=id=>document.getElementById(id),dialog=$('accessGuide');$('guideOpen').onclick=()=>{ $('guideControls').textContent=roadViewport.mobile?'方向摇杆：向上加速、左右转向、向下刹车/倒车。动作按钮：氮气、飞跃、攻击。':'W / ↑ 加速，A/D 或左右方向键转向，S / ↓ 刹车，Shift 氮气，空格飞跃，J 攻击。';dialog.showModal();};$('guideClose').onclick=()=>dialog.close();$('guidePractice').onclick=()=>{if($('start').disabled)return;dialog.close();window.roadPracticeRequested=true;$('raceType').value='free';$('raceType').dispatchEvent(new Event('change',{bubbles:true}));$('start').click();};$('guideFull').onclick=()=>roadViewport.fullscreen();new MutationObserver(()=>{$('guidePractice').disabled=$('start').disabled;}).observe($('start'),{attributes:true,attributeFilter:['disabled']});$('guidePractice').disabled=$('start').disabled;})();
+
+function applyTouchPreferences(){
+ const $=id=>document.getElementById(id),body=document.body;
+ body.dataset.touchSize=$('touchSize').value;
+ body.dataset.touchOpacity=$('touchOpacity').value;
+ body.dataset.touchHand=$('touchHand').value;
+}
+for(const id of ['touchSize','touchOpacity','touchHand'])document.getElementById(id).addEventListener('change',applyTouchPreferences);
+applyTouchPreferences();

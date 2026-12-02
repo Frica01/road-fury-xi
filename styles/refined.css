@@ -387,3 +387,77 @@ body.mobile #overlay #sceneHero{height:clamp(158px,43vw,220px);touch-action:pan-
 #wardrobe .rc2-garage{margin:0;min-width:0}#wardrobe .rc2-garage select{min-height:44px}
 @media(max-width:640px){#wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1fr)}#wardrobe .garage-stage #skinPreview{height:185px}}
 @media(orientation:landscape) and (max-height:520px){body.mobile #wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}body.mobile #wardrobe .garage-stage #skinPreview{height:155px}}
+
+/* LANDSCAPE: handheld menu uses logical game width/height even in a portrait browser. */
+body.landscape-ui{--safe-t:env(safe-area-inset-top,0px);--safe-r:env(safe-area-inset-right,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px)}
+body.landscape-ui.game-rotated{--safe-t:env(safe-area-inset-right,0px);--safe-r:env(safe-area-inset-bottom,0px);--safe-b:env(safe-area-inset-left,0px);--safe-l:env(safe-area-inset-top,0px)}
+body.landscape-ui #overlay{display:grid;place-content:stretch;align-content:stretch;justify-items:stretch;padding:max(6px,var(--safe-t)) max(8px,var(--safe-r)) max(6px,var(--safe-b)) max(8px,var(--safe-l));overflow:hidden}
+body.landscape-ui #overlay .menu-shell{width:100%;height:100%;min-height:0;margin:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:5px}
+body.landscape-ui .menu-header{grid-row:1;padding:0 0 4px;gap:6px;flex-wrap:nowrap;min-width:0}
+body.landscape-ui .brand-mark{width:32px;height:32px;font-size:16px}
+body.landscape-ui #overlay .menu-header h1{font-size:clamp(19px,calc(var(--game-w)*.034),30px);letter-spacing:-1px}
+body.landscape-ui .brand .eyebrow,body.landscape-ui .version span{display:none}
+body.landscape-ui .version{font-size:10px}
+body.landscape-ui #guideOpen{margin:0;min-height:44px;padding:4px 10px;font-size:12px;background:#263b46;color:#edf3f4;border-radius:7px}
+body.landscape-ui #overlay .play-nav{grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+body.landscape-ui #overlay .play-nav :is(#onlineOpen,#careerOpen,#wardrobeOpen,#achievementOpen){min-height:44px;padding:4px;font-size:12px;line-height:1.15}
+body.landscape-ui #overlay .play-nav .online-entry-copy strong{font-size:12px}
+body.landscape-ui #overlay .play-nav .online-entry-copy>span{display:none}
+body.landscape-ui #overlay .play-nav #wardrobeOpen img{width:26px;height:26px}
+body.landscape-ui .menu-layout{grid-row:3;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:8px;min-height:0;align-items:stretch;overflow:hidden}
+body.landscape-ui .menu-layout>:is(.world-panel,.setup-panel){min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 6px}
+body.landscape-ui #overlay #sceneHero{height:clamp(100px,calc(var(--game-h)*.39),200px);touch-action:pan-y}
+body.landscape-ui #overlay .hero-copy{bottom:7px;left:9px}
+body.landscape-ui #overlay .hero-copy h2{font-size:22px;line-height:1.1;margin:2px 0}
+body.landscape-ui #overlay .hero-copy p{font-size:10px;margin:2px 0}
+body.landscape-ui .hero-meta{display:none}
+body.landscape-ui #overlay .section-heading{margin:5px 0;font-size:10px}
+body.landscape-ui #overlay .section-heading h2{font-size:14px}
+body.landscape-ui #overlay .world-brief{font-size:10px;margin:4px 0}
+body.landscape-ui #overlay .world-tab,body.landscape-ui #overlay .rc2-chip{min-height:44px;padding:5px 2px;font-size:11px}
+body.landscape-ui #overlay #scenePicker{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:6px!important;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;padding:2px 0}
+body.landscape-ui #overlay #scenePicker button{flex:0 0 76%;max-width:none;scroll-snap-align:center;scroll-snap-stop:always;touch-action:pan-x;min-height:44px}
+body.landscape-ui #overlay #scenePicker::before,body.landscape-ui #overlay #scenePicker::after{content:"";flex:0 0 calc(12% - 6px)}
+body.landscape-ui #overlay #scenePicker button img{aspect-ratio:4.5;pointer-events:none}
+body.landscape-ui #overlay .map-dots{margin:0}
+body.landscape-ui #overlay .map-dot{height:28px;width:32px}
+body.landscape-ui #overlay .map-swipe-hint{display:block;margin:0}
+body.game-rotated #overlay #scenePicker,body.game-rotated #overlay #scenePicker button,body.game-rotated #overlay #sceneHero{touch-action:none}
+body.landscape-ui #overlay #scenePicker.manual-scroll{scroll-snap-type:none}
+body.landscape-ui #overlay #settings{gap:4px}
+body.landscape-ui #overlay #settings select{min-height:44px}
+body.landscape-ui #overlay #advancedOpen{min-height:44px;margin:5px 0 0}
+body.landscape-ui #overlay #start{margin:5px 0;min-height:44px}
+body.landscape-ui #overlay .drive-action{grid-row:4;position:relative;top:auto;padding:5px 8px;min-height:48px}
+body.landscape-ui #overlay .drive-action #quickStart{min-height:44px}
+body.landscape-ui .menu-footer{display:none}
+body.landscape-ui #overlay #loading{font-size:10px}
+body.landscape-ui #overlay .rc2-management summary{min-height:36px}
+body.landscape-ui dialog{box-sizing:border-box;max-width:calc(var(--game-w) - 20px)!important;max-height:calc(var(--game-h) - 20px)!important;overflow:auto;overscroll-behavior:contain}
+body.game-rotated dialog:not(#racePause){position:fixed;inset:auto;left:50%;top:50%;margin:0;width:min(760px,calc(var(--game-w) - 20px))!important;max-width:none!important;max-height:calc(var(--game-h) - 20px)!important;transform:translate(-50%,-50%) rotate(90deg)}
+body.landscape-ui #wardrobe .wardrobe-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+body.landscape-ui #wardrobe .garage-stage #skinPreview{height:clamp(112px,calc(var(--game-h)*.42),240px)}
+body.landscape-ui #wardrobe .wardrobe-header{padding-bottom:5px}
+body.landscape-ui #wardrobe .garage-tabs{margin-top:5px}
+body.landscape-ui #advancedSettings .rc2-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+#accessGuide{width:min(680px,90vw);color:#e4edf2}
+#accessGuide p{font-size:14px;line-height:1.45}
+#accessGuide small{font-size:11px;letter-spacing:0;color:#a9c0ca}
+.guide-actions{display:flex;gap:8px;flex-wrap:wrap}
+.guide-actions button{min-height:44px;padding:8px 16px;font-size:14px;margin:4px 0}
+
+/* ACCESSIBILITY I: safe bounded touch presets, no input/physics changes. */
+body.mobile[data-touch-size=compact] #joystick{width:clamp(88px,calc(var(--game-h)*.27),150px)}
+body.mobile[data-touch-size=large] #joystick{width:clamp(105px,calc(var(--game-h)*.37),180px)}
+body.mobile[data-touch-size=compact] .actionPad{--pad-size:clamp(44px,calc(var(--game-h)*.145),70px);grid-template-columns:repeat(2,var(--pad-size))}
+body.mobile[data-touch-size=large] .actionPad{--pad-size:clamp(52px,calc(var(--game-h)*.19),88px);grid-template-columns:repeat(2,var(--pad-size))}
+body.mobile[data-touch-hand=left].playing #joystick{left:auto;right:max(18px,var(--safe-r))}
+body.mobile[data-touch-hand=left].playing .actionPad{right:auto;left:max(18px,var(--safe-l))}
+body.mobile[data-touch-opacity=soft] :is(#joystick,.actionPad button:not(.active)){opacity:.65}
+body.mobile[data-touch-opacity=solid] :is(#joystick,.actionPad button:not(.active)){background:#203746ee;border-color:#cfe8f3}
+#practiceHUD[hidden]{display:none!important}
+#practiceHUD{position:absolute;z-index:5;bottom:max(14px,var(--safe-b,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:48%;display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #ebbd7788;border-radius:8px;background:#172a35ee;color:#ffe0a6;font-size:12px;line-height:1.3;pointer-events:none}
+#practiceDismiss{pointer-events:auto;touch-action:manipulation;flex:none;width:44px;height:44px;padding:0;margin:0;background:#344856;color:#fff;border-radius:6px;font-size:20px}
+
+#overlay #guideOpen{background:#263b46;color:#edf3f4;border-radius:7px;font-size:12px;padding:7px 10px;min-height:44px}
+body.landscape-ui #overlay .menu-header #guideOpen{margin:0;flex:none}
