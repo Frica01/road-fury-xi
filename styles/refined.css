@@ -238,3 +238,45 @@ body.game-rotated #racePause{width:min(calc(var(--game-w) * .86),720px);max-heig
  #racePause{padding:12px}
  #racePause .race-pause-actions button{min-height:44px}
 }
+
+/* IMMERSION: compact race telemetry. Critical warning nodes and touch controls
+   retain their original visibility rules and positions. */
+body.playing #hud .hud-quiet,body.playing #hud #outfitHUD,body.playing #hud>div:first-child>small{display:none!important}
+body.playing #hud #effectHUD:empty,body.playing #hud #pursuit:empty,body.playing #hud #ghostHUD:empty{display:none}
+body.playing #hud #weapon{font-size:13px;color:#c6d8e3}
+body.playing #hud #weapon.hud-action{color:#ffce74}
+body.playing #hud #boostLabel{font-size:11px;letter-spacing:1.5px}
+body.playing #hud #lootHUD{font-size:11px;line-height:1.25}
+body.playing #hud #routeHUD,body.playing #hud #gradeHUD,body.playing #hud #weatherHUD{line-height:1.25}
+body.mobile.playing #hud meter{width:100px;max-width:100%}
+body.mobile.playing #hud #lootHUD{font-size:10px;max-width:125px;white-space:normal}
+body.mobile.playing #hud #weapon{font-size:10px}
+body.desktop.playing #hint{font-size:11px;background:#07132360}
+body.desktop.playing #hint:not(:empty){max-width:96%;left:2%;padding:5px 8px;line-height:1.25}
+/* Result screen is a normal overlay inside the rotated game body. */
+#resultPanel{overflow:auto}
+@media(orientation:landscape){
+ #resultPanel{width:min(780px,100%);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:6px 18px;align-items:start;text-align:left}
+ #resultKicker,#resultTitle,#resultReason,#resultAchievements,#resultCareer,#resultBest{grid-column:1;margin:0;min-width:0;overflow-wrap:anywhere}
+ #resultStats{grid-column:2;grid-row:1/7;margin:0;align-self:center}
+ #resultButtons,#resultNote{grid-column:1/-1;margin:4px 0 0}
+ #resultButtons{flex-wrap:wrap}
+ #resultButtons button{min-width:90px;min-height:44px;padding:8px;font-size:13px}
+ #resultPanel p:empty{display:none}
+}
+body.game-rotated #resultPanel{width:min(780px,100%);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:6px 14px;text-align:left;align-items:start}
+body.game-rotated #resultPanel :is(#resultKicker,#resultTitle,#resultReason,#resultAchievements,#resultCareer,#resultBest){grid-column:1;margin:0;min-width:0;overflow-wrap:anywhere}
+body.game-rotated #resultStats{grid-column:2;grid-row:1/7;margin:0;align-self:center}
+body.game-rotated #resultPanel :is(#resultButtons,#resultNote){grid-column:1/-1;margin:4px 0 0}
+body.game-rotated #resultButtons{flex-wrap:wrap}
+body.game-rotated #resultButtons button{min-width:90px;min-height:44px;padding:8px;font-size:13px}
+body.game-rotated #resultPanel p:empty{display:none}
+/* Native top-layer dialogs do not inherit the rotated body transform. */
+#advancedSettings,#raceReplay{position:fixed;inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%);box-sizing:border-box;max-width:none;max-height:calc(100dvh - 20px)!important;overscroll-behavior:contain}
+@media(orientation:landscape){#advancedSettings{width:min(720px,90vw)}#raceReplay{width:min(760px,90vw)!important}}
+body.game-rotated :is(#advancedSettings,#raceReplay){width:min(720px,calc(var(--game-w)*.90))!important;max-height:calc(var(--game-h) - 20px)!important;transform:translate(-50%,-50%) rotate(90deg)}
+#raceReplay h3{margin:4px 0 8px}
+#raceReplay .replay-options{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#raceReplay button{min-height:44px;padding:7px 14px;font-size:13px;margin:3px}
+#raceReplay :is(#clipCanvas,#clip3D canvas){max-height:min(45dvh,320px);object-fit:contain}
+body.game-rotated #raceReplay :is(#clipCanvas,#clip3D canvas){max-height:calc(var(--game-h)*.45)}

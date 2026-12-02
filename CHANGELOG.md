@@ -1,6 +1,7 @@
 # CHANGELOG
 
 ## V13.6-RC2 · ENGINEERING（开发中）
+- IMMERSION：比赛 HUD 隐藏普通路况、无通缉/击倒、晴昼和骑手装饰信息，保留危险、网络、状态及关键操作反馈；结算双栏、设置和回放横屏适配。修正 SPEED 的旧镜头集成断言。PWA v136rc1p4。
 - SPEED 第一轮：氮气点火脉冲、渐进速度线、有限镜头扩展、风声/尾焰反馈；低中画质限制速度线数量，遵循 reduced-motion；物理与协议不变。PWA 缓存 v136rc1p3。
 - 新增 deploy.sh、rollback.sh 与 tools/deploy.py；标准 Compose 接管、SQLite 备份校验、固定镜像、部署日志状态、失败回滚。CI 增加隔离部署演练。
 - 比赛菜单横屏双栏适配、2×2 操作网格，兼容模拟横屏；PWA 缓存 v136rc1p2。

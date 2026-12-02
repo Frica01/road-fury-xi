@@ -45,3 +45,5 @@
 
 - 已核实 81571ac 的 Actions run 46805724871 regression/container 均成功，含部署及回滚隔离演练；未验证生产环境。
 - SPEED 第一轮：增加 6 个纯函数测试（点火、帧率一致性、释放、reduced-motion、暂停、巡航）；本次未执行 Node/Chromium 或真实 3D，待新提交 CI。PWA 缓存更新 p3。
+
+- 12894f7：Actions 46806150951 container 成功；regression 的 npm test 失败（landmarks_test.mjs 固定字符串 cruiseFov*(1-rush) 已废弃）。本轮修正测试检查新 speedFeedback 集成，新增 HUD/结算/设置 DOM 检查。未在当前聊天运行 Chromium/Node；新 CI 待验证。

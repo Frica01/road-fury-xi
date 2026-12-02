@@ -63,6 +63,25 @@ with sync_playwright() as w:
         p.once('dialog',lambda d:d.accept())
         p.locator('#raceExit').click()
         assert p.evaluate('exits')==1 and not p.locator('#racePause').is_visible()
+
+        # HUD quiet-state styling must not hide a danger or network warning.
+        p.evaluate("""()=>{document.body.classList.add('playing');document.querySelector('#overlay').style.display='none';document.querySelector('#onlineNetHUD').hidden=false;document.querySelector('#onlineNetHUD').textContent='网络不稳';document.querySelector('#strikeWarning').hidden=false;document.querySelector('#strikeWarning').textContent='来袭';}""")
+        for key in ['wanted','kills','routeHUD','gradeHUD','weatherHUD','outfitHUD']:
+            assert not p.locator('#'+key).is_visible(), key
+        for key in ['speed','nitro','rank','dist','map','onlineNetHUD','strikeWarning']:
+            assert p.locator('#'+key).is_visible(), key
+        p.evaluate("document.querySelector('#routeHUD').classList.remove('hud-quiet');document.querySelector('#routeHUD').textContent='断桥 80m'")
+        assert p.locator('#routeHUD').is_visible()
+        p.evaluate("document.querySelector('#raceResult').hidden=false")
+        assert p.locator('#resultPanel').evaluate('d=>d.scrollWidth<=d.clientWidth+2')
+        for key in ['resultRetry','resultReplay','resultMenu']:
+            assert p.locator('#'+key).is_visible(), key
+        if width>height:
+            assert p.locator('#resultPanel').evaluate("d=>getComputedStyle(d).gridTemplateColumns.split(' ').length") == 2
+        p.evaluate("document.querySelector('#raceResult').hidden=true;document.querySelector('#advancedSettings').showModal()")
+        assert p.locator('#advancedSettings').is_visible()
+        assert p.locator('#advancedSettings').evaluate('d=>d.scrollWidth<=d.clientWidth+2')
+        p.evaluate("document.querySelector('#advancedSettings').close()")
         print('PASS',width,height,flush=True)
         p.close()
     b.close()
