@@ -53,6 +53,9 @@ with sync_playwright() as w:
         assert p.locator('#garageFields').is_visible() and not p.locator('#skinPicker').is_visible()
         p.locator('.garage-tab[data-view="rider"]').click()
         assert p.locator('#skinPicker').is_visible() and not p.locator('#garageFields').is_visible()
+        assert p.locator('#skinPicker [data-outfit]:visible').count()==17
+        assert p.locator('.rider-tabs').count()==0
+        assert '筑基不及格' in p.locator('#skinPicker').inner_text() and '牛马机甲' in p.locator('#skinPicker').inner_text()
         p.locator('#wardrobeClose').click()
         p.locator('.world-tab[data-category="real"]').click()
         assert '现代公路' in p.locator('#driveSummary').inner_text()

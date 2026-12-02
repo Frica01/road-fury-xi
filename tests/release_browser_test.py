@@ -21,6 +21,15 @@ with sync_playwright() as p:
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
     page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
+    # Exercise actual geometry/material creation for all legacy save IDs in QA.
+    ids=page.locator('#skinPicker [data-outfit]').evaluate_all('(cards)=>cards.map(c=>c.dataset.outfit)')
+    assert len(ids)==len(set(ids))==17
+    for outfit in ids:
+        audit=page.evaluate("""id=>{document.querySelector('[data-outfit="'+id+'"]').click();return roadQA.artAudit();}""",outfit)
+        assert audit['finite'] and audit['meshes']>=3 and audit['triangles']>0, audit
+        assert not errors and not bad, (errors,bad)
+        print(f'PASS actual rider geometry: {outfit}',flush=True)
+    page.evaluate("document.querySelector('[data-outfit=classic]').click()")
     def run(map_id,mode):
         result=page.evaluate("""([map,mode])=>{roadQA.menu();document.querySelector('#raceType').value=mode;syncModeDescription();roadQA.start(map);roadQA.step(2);return {state:roadQA.state(),diag:roadQA.diagnostic()};}""",[map_id,mode])
         s,d=result['state'],result['diag']

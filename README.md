@@ -1,6 +1,6 @@
 # ROAD FURY XI — V13.6-RC1 · POLISH 上线候选版
 
-本工程以 `road-fury-xi-v13.5-a-source.zip` 为直接基线（继承用户上传的 R4），保留四种联机模式、职业生涯及全部单机玩法。联机协议保持 6，PWA v136rc1p17（PERFECTION II 开发候选）。V13.6-RC1 聚焦网络背压、弱网提示/异常退出、输入校验、存档服务启动检查、SQLite 一致性备份、上线 smoke 与回滚流程；不是新增玩法版，也不支持比赛中途断线续赛。前端与联机服务同域部署，Docker 构建时本地化 Three.js 0.160.1。基线 a526781 的 Linux CI 容器与完整回归已通过（Game CI 46815656991）；RELEASE 01 扩展验收门槛，新增测试结果以最新 CI 为准。Windows Docker Desktop、真实 3D、手机、公网和生产验收尚未完成。
+本工程以 `road-fury-xi-v13.5-a-source.zip` 为直接基线（继承用户上传的 R4），保留四种联机模式、职业生涯及全部单机玩法。联机协议保持 6，PWA v136rc1p18（RELEASE 02 开发候选）。V13.6-RC1 聚焦网络背压、弱网提示/异常退出、输入校验、存档服务启动检查、SQLite 一致性备份、上线 smoke 与回滚流程；不是新增玩法版，也不支持比赛中途断线续赛。前端与联机服务同域部署，Docker 构建时本地化 Three.js 0.160.1。基线 a526781 的 Linux CI 容器与完整回归已通过（Game CI 46815656991）；RELEASE 01 扩展验收门槛，新增测试结果以最新 CI 为准。Windows Docker Desktop、真实 3D、手机、公网和生产验收尚未完成。
 
 **已运行腾讯云服务升级优先按 [DEPLOYMENT.md](DEPLOYMENT.md) 使用固定 SHA、备份及回滚脚本，不直接以浮动 main 发布。**
 
@@ -228,3 +228,6 @@ python -m uvicorn server.app:app --host 127.0.0.1 --port 8000 --ws websockets --
 ## RC2 工程化
 
 见 [AGENTS.md](AGENTS.md)、[CHANGELOG.md](CHANGELOG.md) 与 [DEPLOYMENT.md](DEPLOYMENT.md)。运行时保持 RC1，待工程化验收后统一升级。
+
+
+**当前原创骑手阵容（RELEASE 02）：** 经典骑手、筑基不及格、芋圆大仙、摸鱼宗主、脆皮大学生、干饭战神、月下剑客、御风散修、键盘侠、牛马机甲、熊猫、赤焰、银翼、荒野旅者、青鸾、夜莺、凛冬。统一衣橱自由选择；旧版本ID兼容。历史更新记录仅用于开发追溯，不代表当前角色清单。

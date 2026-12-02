@@ -71,47 +71,87 @@ function femaleDetail(f,parent,makeMat,hero){
  if(f.style==='bob'){plate(dark,[[-.09,1.58],[.09,1.58],[.075,1.48],[-.075,1.48]],-.004,.018,.006);}
  S.finish();
 }
+// RELEASE 02: original helmets and mascot silhouettes; legacy IDs are save keys only.
 export function costumeDetail(f,parent,makeMat,hero=true){
  if(f.female)return femaleDetail(f,parent,makeMat,hero);
- const S=sculpt(parent,hero),{ell,bar,tube,plate,ring}=S;const id=f.id;
- const main=makeMat(f.color,id==='iron'||id==='tiga'?.55:.05),accent=makeMat(f.accent,.18),dark=makeMat(0x202734,.15),gold=makeMat(0xd9a941,.58),face=makeMat(0xe9b58d),white=makeMat(0xf8f7ee),light=makeMat(0xc2f7ff,.1,0x52cfff),red=makeMat(0xc32e3d,.15);
- const Y=2.02;const human=['moon','wukong'].includes(id),tubby=['tinky','dipsy','lala','po'].includes(id);
+ const S=sculpt(parent,hero),{ell,bar,tube,plate,ring}=S,id=f.id,Y=2.02;
+ const main=makeMat(f.color,id==='iron'?.48:.08),accent=makeMat(f.accent,.18),dark=makeMat(0x202734,.15),gold=makeMat(0xc8a66b,.35),white=makeMat(0xf8f5df),light=makeMat(0x83e0d9,.1,0x368e95),ink=makeMat(0x30343e);
+ const helmet=(w=.25,h=.29)=>ell(main,0,Y,.04,w,h,.27);
+ const slit=(x=0,y=2.06,w=.17)=>{plate(dark,[[x-w,y+.055],[x+w,y+.055],[x+w*.92,y-.055],[x-w*.92,y-.055]],-.245,.045,.014);bar(light,[x-w*.65,y,-.291],[x+w*.65,y,-.291],.014);};
+ const eye=(x,y,z=-.275)=>{ell(white,x,y,z,.037,.042,.023);ell(ink,x,y,z-.02,.020,.025,.014);};
+ const back=(w=.18)=>plate(accent,[[-w,1.68],[w,1.68],[w*.82,1.40],[0,1.34],[-w*.82,1.40]],.47,.026,.01);
  if(id==='classic'){
   ell(main,0,Y,.04,.27,.305,.29);plate(dark,[[-.226,2.10],[-.185,2.16],[.185,2.16],[.226,2.10],[.18,1.97],[-.18,1.97]],-.248,.07,.018);
   const visor=makeMat(0x537b98,.45);visor.roughness=.14;plate(visor,[[-.20,2.10],[-.16,2.13],[.16,2.13],[.20,2.10],[.16,2.00],[-.16,2.00]],-.275,.023,.012);
   tube(accent,[[0,2.32,.08],[0,2.30,-.08],[0,2.23,-.19]],.024);for(const s of [-1,1]){ell(dark,s*.258,2.045,.025,.025,.08,.08);ell(accent,s*.277,2.045,.025,.014,.042,.042);bar(dark,[s*.055,1.91,-.25],[s*.12,1.925,-.25],.009);}
- }else if(id==='iron'){
-  ell(main,0,Y,.04,.28,.32,.29);plate(gold,[[-.18,2.26],[.18,2.26],[.23,2.11],[.18,1.89],[.095,1.78],[-.095,1.78],[-.18,1.89],[-.23,2.11]],-.259,.075,.018);
-  for(const s of [-1,1]){plate(dark,[[s*.035,2.12],[s*.186,2.145],[s*.17,2.085],[s*.045,2.08]],-.286,.015,.006);plate(light,[[s*.055,2.112],[s*.167,2.128],[s*.157,2.10],[s*.055,2.092]],-.300,.008,.004);tube(dark,[[s*.2,2.24,-.245],[s*.22,2.12,-.257],[s*.18,1.91,-.26]],.009);ell(gold,s*.267,2.04,.025,.022,.089,.078);}
-  bar(dark,[-.09,1.905,-.28],[.09,1.905,-.28],.013);ell(light,0,1.53,-.025,.085,.085,.025);ring(gold,0,1.53,-.045,.095,.013);
- }else if(id==='tiga'){
-  ell(main,0,Y,.035,.265,.32,.275);plate(main,[[-.025,2.12],[-.045,2.30],[0,2.45],[.045,2.30],[.025,2.12]],-.045,.16,.013);
-  for(const s of [-1,1]){ell(dark,s*.112,2.055,-.199,.12,.083,.087,s*.20);ell(light,s*.113,2.055,-.246,.102,.060,.046,s*.20);ell(accent,s*.255,2.035,.02,.022,.07,.09);tube(red,[[s*.28,1.73,.32],[s*.21,1.57,.49],[s*.09,1.31,.48]],.051);}
-  tube(dark,[[-.08,1.94,-.246],[0,1.91,-.263],[.08,1.94,-.246]],.010);ell(light,0,1.58,-.025,.085,.10,.035);ring(gold,0,1.58,-.047,.095,.014);
- }else if(id==='spider'){
-  ell(main,0,Y,.03,.273,.31,.285);for(const s of [-1,1]){const eye=[[s*.037,2.045],[s*.077,2.16],[s*.218,2.225],[s*.197,2.04],[s*.13,1.993]];plate(dark,eye,-.256,.045,.015);plate(white,[[s*.057,2.05],[s*.092,2.15],[s*.197,2.20],[s*.175,2.055],[s*.13,2.019]],-.278,.020,.006);}
-  // Web contours sampled on the actual ellipsoid, not floating straight spokes.
-  const at=(a,p)=>[.278*Math.sin(p)*Math.cos(a),Y+.316*Math.cos(p),.03+.29*Math.sin(p)*Math.sin(a)];
-  for(let i=0;i<8;i++){let a=i*Math.PI/4;tube(dark,Array.from({length:8},(_,j)=>at(a,.14+j*.4)),.005);}
-  for(let p of [.6,1.1,1.6,2.1,2.6])tube(dark,Array.from({length:25},(_,j)=>at(j*Math.PI/12,p)),.005);
-  ell(dark,0,1.54,.55,.045,.10,.018);for(let s of [-1,1])for(let i=0;i<4;i++)bar(dark,[s*.02,1.48+i*.038,.55],[s*.17,1.42+i*.08,.49],.012);
+
  }else if(id==='panda'){
   ell(main,0,1.51,.27,.365,.44,.30);ell(main,0,Y,.04,.32,.315,.30);for(let s of [-1,1]){ell(accent,s*.237,2.265,.045,.12,.13,.105);ell(dark,s*.126,2.05,-.22,.105,.122,.072,s*.35);ell(white,s*.123,2.065,-.278,.039,.044,.021);ell(dark,s*.118,2.066,-.296,.022,.027,.014);ell(white,s*.112,2.08,-.306,.007);}
   ell(main,0,1.955,-.242,.12,.085,.068);ell(dark,0,1.99,-.302,.058,.037,.025);tube(dark,[[-.055,1.947,-.289],[0,1.928,-.305],[.055,1.947,-.289]],.008);
- }else if(human||tubby){
-  ell(human?gold:main,0,Y,.045,tubby?.31:.27,tubby?.325:.295,.29);ell(face,0,Y-.005,-.199,.215,.224,.105);
-  for(let s of [-1,1]){ell(white,s*.082,2.06,-.292,.051,.042,.018);ell(id==='moon'?accent:dark,s*.082,2.06,-.307,.026,.034,.013);ell(dark,s*.082,2.06,-.317,.012,.022,.008);ell(white,s*.074,2.075,-.326,.008);tube(dark,[[s*.035,2.119,-.30],[s*.083,2.131,-.298],[s*.126,2.121,-.28]],.009);ell(face,s*.143,1.999,-.269,.043,.022,.012);}
-  ell(face,0,2.008,-.302,.032,.039,.035);tube(makeMat(0xa85d54),[[-.051,1.963,-.286],[0,1.95,-.307],[.051,1.963,-.286]],.009);
-  if(id==='moon'){for(let s of [-1,1]){ell(gold,s*.24,2.24,.045,.135,.135,.13);tube(gold,[[s*.26,2.2,.10],[s*.34,1.86,.26],[s*.40,1.42,.58]],.069);ell(red,s*.235,2.22,-.062,.035,.039,.025);ell(gold,s*.232,2.01,.02,.06,.13,.085);}for(let i=0;i<7;i++)ell(gold,(i-3)*.052,2.207,-.207,.058,.09,.075,(i-3)*-.12);plate(gold,[[-.13,2.17],[0,2.125],[.13,2.17],[.11,2.19],[0,2.15],[-.11,2.19]],-.302,.012,.005);ell(red,0,2.155,-.325,.023,.027,.012);for(let s of [-1,1])ell(red,s*.12,1.54,.51,.15,.09,.065,s*.32);ell(gold,0,1.54,.57,.06);S.add(new T.CylinderGeometry(.25,.40,.24,24),accent,0,1.23,.30,1,1,1,-.24);for(let i=0;i<8;i++){let a=i*Math.PI/4;bar(white,[Math.cos(a)*.26,1.35,.30+Math.sin(a)*.26],[Math.cos(a)*.39,1.12,.30+Math.sin(a)*.39],.012);}}
-  else if(id==='wukong'){ring(gold,0,2.15,.03,.26,.027,Math.PI/2);for(let s of [-1,1]){ell(face,s*.26,2.04,.025,.075,.11,.077);tube(gold,[[s*.18,2.22,-.18],[s*.09,2.19,-.272],[s*.03,2.24,-.26]],.026);tube(red,[[s*.25,1.7,.35],[s*.15,1.4,.48]],.058);}ell(red,0,1.35,.52,.16,.07,.055);}
-  else{ell(main,0,1.51,.27,.36,.43,.29);for(let s of [-1,1]){ell(main,s*.29,2.03,.04,.10,.145,.10);ell(accent,s*.32,2.035,.04,.065,.09,.065);}const y=2.34;if(id==='tinky')tube(main,[[0,y,0],[-.15,y+.24,0],[.15,y+.24,0],[0,y,0]],.04);else if(id==='po'){bar(main,[0,y,0],[0,y+.12,0],.045);ring(main,0,y+.22,0,.104,.042);}else if(id==='lala')tube(main,[[0,y,0],[-.08,y+.13,0],[.09,y+.25,0],[.02,y+.38,0]],.043);else{bar(main,[0,y,0],[0,y+.35,0],.052);ell(main,0,y+.35,0,.052);}
-   plate(dark,[[-.18,1.63],[.18,1.63],[.18,1.37],[-.18,1.37]],-.065,.025,.022);plate(accent,[[-.14,1.59],[.14,1.59],[.14,1.41],[-.14,1.41]],-.081,.012,.015);plate(dark,[[-.18,1.63],[.18,1.63],[.18,1.37],[-.18,1.37]],.53,.025,.022);plate(accent,[[-.14,1.59],[.14,1.59],[.14,1.41],[-.14,1.41]],.557,.012,.015);}
+
+ }else if(id==='tiga'){
+  // Broad woven riding hat, enclosed face guard and cloth shoulder wrap.
+  helmet(.235,.28);slit();S.add(new T.ConeGeometry(.43,.19,12),accent,0,2.34,.03);
+  S.add(new T.CylinderGeometry(.435,.435,.038,16),gold,0,2.245,.03);
+  for(const s of [-1,1])tube(accent,[[s*.25,1.78,.28],[s*.13,1.54,.52],[s*.19,1.30,.46]],.043);
+  back();
+ }else if(id==='tinky'){
+  // Faceless purple yam dumpling, no human face, aerial or belly screen.
+  ell(main,0,Y,.04,.35,.29,.29);ell(main,0,1.50,.27,.35,.41,.29);
+  for(const s of [-1,1]){eye(s*.105,2.075);ell(accent,s*.20,1.99,-.20,.055,.026,.023);}
+  tube(dark,[[-.047,1.98,-.275],[0,1.963,-.296],[.047,1.98,-.275]],.009);
+  for(let k=0;k<3;k++)ell(accent,(k-1)*.09,2.235,.07,.045,.052,.049);
+  back(.16);
+ }else if(id==='dipsy'){
+  // Fish helmet with flat side fins and a single swept dorsal ridge.
+  ell(main,0,Y,.03,.28,.24,.32);slit(0,2.055,.155);
+  for(const s of [-1,1])plate(accent,[[s*.22,2.15],[s*.42,2.09],[s*.27,1.96]],.025,.045,.012);
+  plate(accent,[[-.07,2.23],[0,2.38],[.14,2.23]],.055,.055,.012);
+  for(let k=0;k<3;k++)bar(dark,[-.13,1.48+k*.07,.51],[.13,1.48+k*.07,.51],.016);
+  back();
+ }else if(id==='lala'){
+  // Eggshell racing helmet with angular crack, not an existing mascot costume.
+  helmet(.29,.33);slit(0,2.07,.17);
+  tube(white,[[-.24,2.19,-.11],[-.11,2.23,-.20],[-.06,2.13,-.255],[.06,2.25,-.22],[.17,2.19,-.18]],.017);
+  ell(accent,-.23,2.12,.01,.053,.087,.055);back();
+ }else if(id==='po'){
+  // Bowl-shaped helmet, sculpted rice grains on top and chopstick motif.
+  helmet(.27,.25);slit(0,2.025,.16);
+  S.add(new T.CylinderGeometry(.32,.26,.13,16),main,0,2.23,.03);
+  ring(accent,0,2.30,.03,.316,.024,Math.PI/2);
+  for(let k=0;k<7;k++)ell(white,(k%3-1)*.12,2.32+Math.floor(k/3)*.026,.02+(k%2)*.09,.078,.047,.074);
+  for(let k=0;k<2;k++)bar(gold,[.04+k*.06,2.28,.10],[.27+k*.06,2.51,.10],.013);
+  back();
+ }else if(id==='moon'){
+  // Moonlit knight: asymmetrical visor, lunar shoulder and long scarf.
+  helmet(.245,.30);slit(0,2.07,.17);
+  plate(accent,[[-.21,2.18],[-.08,2.29],[.11,2.25],[.20,2.16],[.02,2.21],[-.08,2.14]],-.225,.026,.008);
+  tube(accent,[[-.19,1.77,.19],[0,1.80,.36],[.23,1.65,.51],[.33,1.40,.62]],.046);
+  ring(accent,0,1.57,.51,.11,.016);back(.14);
+ }else if(id==='wukong'){
+  // Road cultivator, hood and folded wind scarf; no circlet or monkey face.
+  ell(main,0,Y,.055,.285,.33,.30);slit(0,2.055,.155);
+  tube(accent,[[-.24,2.12,-.17],[-.16,2.27,-.20],[0,2.33,-.13],[.16,2.27,-.20],[.24,2.12,-.17]],.034);
+  for(const s of [-1,1])tube(accent,[[s*.19,1.79,.17],[s*.23,1.65,.43],[s*.08,1.42,.56]],.052);
+  back();
+ }else if(id==='spider'){
+  // Rectangular terminal visor, pixel keys on helmet and back, no web or spider.
+  S.add(new T.CylinderGeometry(.27,.24,.50,6),main,0,2.02,.03);
+  plate(dark,[[-.24,2.17],[.24,2.17],[.24,1.91],[-.24,1.91]],-.25,.065,.018);
+  for(let row=0;row<2;row++)for(let col=0;col<4;col++){const x=(col-1.5)*.095,y=2.08-row*.09;plate((row+col)%3===0?light:accent,[[x-.03,y-.025],[x+.03,y-.025],[x+.03,y+.025],[x-.03,y+.025]],-.315,.008,.003);}
+  back();for(let k=0;k<3;k++)bar(dark,[-.12,1.45+k*.07,.515],[.12,1.45+k*.07,.515],.011);
+ }else if(id==='iron'){
+  // Industrial work exosuit: wide hexagonal shell, orange hazard stripes, one horizontal visor.
+  S.add(new T.CylinderGeometry(.28,.27,.50,6),main,0,2.03,.04);
+  slit(0,2.09,.19);plate(accent,[[-.22,1.97],[.22,1.97],[.15,1.83],[-.15,1.83]],-.247,.05,.012);
+  for(const s of [-1,1]){ell(dark,s*.27,2.03,.04,.048,.11,.092);bar(accent,[s*.22,1.71,.33],[s*.22,1.42,.48],.045);}
+  back(.21);for(let k=0;k<3;k++)bar(dark,[-.13,1.46+k*.06,.52],[.13,1.52+k*.06,.52],.012);
  }
- // Visible from the rear camera: shoulder pads, spine panel and contrasting seams.
- for(let s of [-1,1]){ell(accent,s*.255,1.69,.25,.118,.135,.13);tube(dark,[[s*.26,1.66,.40],[s*.20,1.49,.50],[s*.14,1.27,.45]],.014);}
- if(!tubby&&id!=='panda'&&id!=='spider'){plate(accent,[[-.16,1.63],[.16,1.63],[.13,1.4],[0,1.34],[-.13,1.4]],.47,.025,.012);plate(dark,[[-.05,1.60],[.05,1.60],[.04,1.41],[-.04,1.41]],.51,.013,.008);}
+ for(const s of [-1,1]){ell(accent,s*.255,1.69,.25,.118,.135,.13);tube(dark,[[s*.26,1.66,.40],[s*.20,1.49,.50],[s*.14,1.27,.45]],.014);}
+ if(id==='classic')back();
  S.finish();
 }
+
 export function bikeDetail(body,wheels,paint,mats,hero=true){
  const s=sculpt(body,hero);const {ell,bar,plate}=s;for(let side of [-1,1]){ell(paint,side*.23,.91,-.29,.145,.24,.43);ell(mats.black,side*.28,.81,.15,.095,.17,.33);for(let i=0;i<4;i++)bar(mats.metal,[side*.37,.75+i*.042,-.29],[side*.37,.75+i*.042,.02],.012);bar(mats.metal,[side*.32,.69,.68],[side*.32,.86,.35],.032);ell(mats.red,side*.12,.98,1.075,.105,.037,.024);}
  ell(mats.glass,0,1.17,-.87,.27,.20,.09);ell(mats.black,0,1.10,.49,.23,.075,.32);s.finish();

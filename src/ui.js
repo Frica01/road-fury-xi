@@ -112,11 +112,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
 })();
 
 // RC4 rider categories preserve the actual selected rider and all native controls.
-(()=>{const picker=document.getElementById('skinPicker'),cards=[...picker.querySelectorAll('[data-outfit]')],female=new Set(['ember','silver','dune','azure','night','frost']),tabs=document.createElement('div');tabs.className='world-tabs rider-tabs';tabs.setAttribute('aria-label','骑手分类');picker.before(tabs);
- function filter(key){for(const c of cards)c.hidden=key==='female'?!female.has(c.dataset.outfit):female.has(c.dataset.outfit);for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.group===key));}
- for(const [key,name] of [['female','原创女性 · 6'],['classic','经典收藏 · 11']]){const b=document.createElement('button');b.type='button';b.className='world-tab';b.dataset.group=key;b.textContent=name;b.onclick=()=>filter(key);tabs.append(b);}
- const old=syncPortrait;syncPortrait=function(f){old(f);filter(female.has(f.id)?'female':'classic');};filter(female.has(cards.find(c=>c.getAttribute('aria-pressed')==='true')?.dataset.outfit)?'female':'classic');})();
-
+// Unified rider wardrobe: all 17 choices are visible together.
 
 // GLORY: derive celebration only from finalized result fields; never grant rewards.
 (()=>{
