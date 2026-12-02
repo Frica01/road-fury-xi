@@ -125,3 +125,7 @@
 
 - p27 基线 61f76c3：Game CI 46828175706 regression 失败、container（含软件WebGL）通过，日志显示 startup_test.mjs 与 immersion_test.mjs 两处固定字符串断言没有同步PERFORMANCE I的finally及回放暂停；p28修正对应断言并保留语义。
 - UI REFINEMENT：更新 playability_ui_test.py 的390×844逻辑横屏、844×390实体横屏及1440×900桌面检查；四图网格、分类不改变选择、显式点击改变赛道、无轮播控件、原设置ID唯一、三个分类切换、8个静态/动态设置弹窗边界、暂停设置和结算回归。p28同步缓存断言。通过GitHub连接器编辑，未执行本地完整Node/Chromium；新CI待确认。真机触控、安全区、系统键盘及生产未验收。
+
+
+- p28基线080bce7：Game CI 46829488967 completed/success（regression与container均通过），Pages完成。真实设备未验收。
+- PERFORMANCE II：扩展performance_n_test.mjs（30/60/90/120/144Hz回调与五档限帧组合、模拟累计距离、切换/隐藏/恢复/异常长帧不补绘、30FPS及显示受限高刷不误降画质、持续压力、自适应预算和实际loop门控顺序）；quality_test.mjs（设置与旧格式备份往返）；playability_ui_test.py（图形分类与帧率独立）；release_browser_test.py（真实软件WebGL 30FPS上限与采样）。同步回放生命周期断言与p29缓存。当前通过GitHub连接器编辑，未执行本地完整Node/Chromium；新提交CI待核实；未测真实GPU、手机帧率、功耗、发热、公网和生产。

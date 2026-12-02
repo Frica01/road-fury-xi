@@ -23,13 +23,15 @@ with sync_playwright() as p:
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
     # Real render loop telemetry, not a manually stepped synthetic FPS measurement.
     assert page.evaluate('roadQA.diagnostic().capture.gpu.status')=='not-started'
-    page.evaluate("document.querySelector('#debugToggle').click();document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.perfLive()")
+    page.evaluate("document.querySelector('#frameLimit').value='30';document.querySelector('#frameLimit').dispatchEvent(new Event('change'));document.querySelector('#debugToggle').click();document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.perfLive()")
     page.wait_for_function('roadQA.diagnostic().capture.frame.count>=3',timeout=60000)
     cap=page.evaluate('roadQA.diagnostic().capture')
+    assert cap['config']['frameLimit']=='30' and cap['pacing']['requestedFps']==30 and cap['pacing']['draws']<=cap['pacing']['callbacks'],cap
+    assert cap['frame']['fps']<=36,cap # software WebGL may be slower; do not require a minimum
     assert cap['enabled'] and cap['frame']['fps']>0 and cap['frame']['p95']>0 and cap['metrics']['drawCalls']['max']>0 and cap['drawingBuffer'][0]>0,cap
     assert cap['gpu']['status'] in ('unsupported','ready','measured','disjoint','unavailable'),cap
     if cap['gpu']['latestMs'] is not None: assert cap['gpu']['latestMs']>=0,cap
-    page.evaluate("document.querySelector('#debugToggle').click();roadQA.menu();roadQA.step(1)")
+    page.evaluate("document.querySelector('#debugToggle').click();roadQA.menu();document.querySelector('#frameLimit').value='auto';document.querySelector('#frameLimit').dispatchEvent(new Event('change'));roadQA.step(1)")
     assert not page.evaluate('roadQA.diagnostic().capture.enabled') and not page.evaluate('roadQA.diagnostic().capture.gpu.pending')
     print('PASS actual render telemetry and nonblocking GPU capability fallback (software WebGL; not a hardware benchmark)',flush=True)
     # Exercise actual geometry/material creation for all legacy save IDs in QA.

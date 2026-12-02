@@ -7,7 +7,7 @@ const outfits=['classic','tiga','tinky','dipsy','lala','po','moon','wukong','spi
 const vehicles=mountProfiles.map(p=>p.id);
 export const settingsKey='rf11settings';
 export const backupKeys=['roadfury8','rf105records','rf11ghosts',settingsKey];
-const choices={raceType:['item','classic','pure','time','free'],difficulty:['0','1','2'],quality:['auto','low','mid','high'],weaponChoice:['1','2'],climateMode:['auto','day','dawn','dusk','night','storm','fog'],controlMode:['auto','desktop','touch'],cameraMode:['chase','near','rider'],scene:maps,raceDistance:['3000','6000'],touchSize:['compact','standard','large'],touchOpacity:['soft','standard','solid'],touchHand:['right','left'],touchSteer:['soft','standard','quick']};
+const choices={raceType:['item','classic','pure','time','free'],difficulty:['0','1','2'],quality:['auto','low','mid','high'],frameLimit:['auto','30','60','90','120'],weaponChoice:['1','2'],climateMode:['auto','day','dawn','dusk','night','storm','fog'],controlMode:['auto','desktop','touch'],cameraMode:['chase','near','rider'],scene:maps,raceDistance:['3000','6000'],touchSize:['compact','standard','large'],touchOpacity:['soft','standard','solid'],touchHand:['right','left'],touchSteer:['soft','standard','quick']};
 const toggles=['smoothMode','autoGas','ghostToggle','randomRifts','gamepadEnabled','muted','touchVibration'];
 export function cleanSettings(raw){const out={};for(const [k,vs] of Object.entries(choices))if(vs.includes(raw?.[k]))out[k]=raw[k];for(const k of toggles)if(typeof raw?.[k]==='boolean')out[k]=raw[k];return out;}
 const bounded=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0?Math.min(v,max):0;

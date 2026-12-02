@@ -8,7 +8,7 @@ export function renderDue(now,last,active,wardrobe,hidden){return !hidden&&(acti
 // Hysteresis: only change render resolution after sustained pressure; never change physics.
 export function adaptiveState(){return {level:0,sum:0,count:0,mean:0,slow:0,fast:0};}
 export function adaptiveRatio(base,level){return Math.max(.55,base*[1,.85,.70,.60][Math.max(0,Math.min(3,level))]);}
-export function adaptiveStep(s,ms){if(!Number.isFinite(ms)||ms<=0||ms>1000)return s.level;s.sum+=ms;s.count++;if(s.sum<1200||s.count<8)return s.level;s.mean=s.sum/s.count;s.sum=s.count=0;if(s.mean>29){s.slow++;s.fast=0;}else if(s.mean<19){s.fast++;s.slow=0;}else{s.slow=s.fast=0;}if(s.slow>=2){s.level=Math.min(3,s.level+1);s.slow=0;}if(s.fast>=5){s.level=Math.max(0,s.level-1);s.fast=0;}return s.level;}
+export function adaptiveStep(s,ms,budgetMs=null){if(!Number.isFinite(ms)||ms<=0||ms>1000)return s.level;s.sum+=ms;s.count++;if(s.sum<1200||s.count<8)return s.level;s.mean=s.sum/s.count;s.sum=s.count=0;const budget=Number.isFinite(budgetMs)&&budgetMs>0?budgetMs:null;const slow=budget?budget*1.35:29,fast=budget?budget*1.12:19;if(s.mean>slow){s.slow++;s.fast=0;}else if(s.mean<fast){s.fast++;s.slow=0;}else{s.slow=s.fast=0;}if(s.slow>=2){s.level=Math.min(3,s.level+1);s.slow=0;}if(s.fast>=5){s.level=Math.max(0,s.level-1);s.fast=0;}return s.level;}
 
 // Consume real elapsed time in bounded substeps; discard exceptional stalls rather than spiral.
 export function frameStepPlan(elapsed){
@@ -84,5 +84,38 @@ export function createGpuTimer(gl,interval=250){
   reset(){discard();last=-Infinity;latest=null;disjoints=0;samples.clear();if(ext&&status!=='unavailable')status='ready';},
   lose(){disable();},
   report(){return {supported:!!ext,status,pending:!!query,latestMs:latest,disjoints,timing:summarizeTiming(samples.values()),sampleIntervalMs:interval};}
+ };
+}
+
+
+// PERFORMANCE II: presentation pacing only; rAF still drives simulation.
+export const frameLimits=Object.freeze(['auto','30','60','90','120']);
+export function frameLimit(value){return frameLimits.includes(value)?value:'auto';}
+export function createFramePacer(){
+ let mode='auto',phase=null,deadline=null,lastDraw=null,lastTick=null,fastest=null,draws=0,skips=0,callbacks=0,budget=null;
+ function reset(){phase=null;deadline=lastDraw=lastTick=fastest=budget=null;draws=skips=callbacks=0;}
+ return {
+  reset,
+  step(now,value='auto',active=true,wardrobe=false,hidden=false){
+   const nextMode=frameLimit(value),nextPhase=active?'race':wardrobe?'garage':'menu';
+   if(!Number.isFinite(now)||hidden){reset();return {draw:false,intervalMs:null,budgetMs:null};}
+   if(mode!==nextMode||phase!==nextPhase||(lastTick!==null&&now<lastTick)){reset();mode=nextMode;phase=nextPhase;}
+   const callbackMs=lastTick===null?null:now-lastTick;lastTick=now;
+   if(active){
+    callbacks++;
+    // Fast observed callback interval is a cadence hint, not a display refresh measurement.
+    if(callbackMs!==null&&callbackMs>=4&&callbackMs<=50)fastest=fastest===null?callbackMs:Math.min(fastest,callbackMs);
+   }
+   const requested=mode==='auto'?null:1000/Number(mode);
+   budget=active&&requested!==null?Math.max(requested,fastest??requested):null;
+   const period=active?requested:wardrobe?100:66,tolerance=.5;
+   if(period!==null&&deadline!==null&&now+tolerance<deadline){if(active)skips++;return {draw:false,intervalMs:null,budgetMs:budget};}
+   const intervalMs=lastDraw===null?null:now-lastDraw;lastDraw=now;
+   if(period!==null){const candidate=(deadline??now)+period;deadline=candidate<=now+tolerance?now+period:candidate;}
+   else deadline=null;
+   if(active)draws++;
+   return {draw:true,intervalMs,budgetMs:budget};
+  },
+  report(){return {mode,requestedFps:mode==='auto'?null:Number(mode),phase,callbacks,draws,skips,observedFastCallbackMs:fastest,adaptiveBudgetMs:budget};}
  };
 }

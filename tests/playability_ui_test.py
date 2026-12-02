@@ -85,7 +85,11 @@ with sync_playwright() as w:
             assert bounds['x']>=-2 and bounds['y']>=-2 and bounds['x']+bounds['width']<=width+2 and bounds['y']+bounds['height']<=height+2,(id,bounds)
             assert d.evaluate('d=>d.offsetWidth>d.offsetHeight'),id
             if id=='advancedSettings':
-                assert d.locator('#quality').is_visible() and not d.locator('#touchSteer').is_visible()
+                assert d.locator('#quality').is_visible() and d.locator('#frameLimit').is_visible() and not d.locator('#touchSteer').is_visible()
+                assert d.locator('#frameLimit option').count()==5
+                d.locator('#frameLimit').select_option('30')
+                assert d.locator('#quality').input_value()=='high'
+                d.locator('#frameLimit').select_option('auto')
                 d.locator('[data-settings-category="controls"]').click()
                 assert d.locator('#touchSteer').is_visible() and not d.locator('#quality').is_visible()
                 d.locator('[data-settings-category="driving"]').click()

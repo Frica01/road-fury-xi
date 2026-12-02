@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer} from '../src/performance.js';
+import {frameStepPlan,chunkPlan,drainChunks,performanceWindow,summarizeTiming,summarizeFrames,createGpuTimer,createFramePacer,frameLimit,adaptiveState,adaptiveStep} from '../src/performance.js';
 const src=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 let n=0;function test(name,fn){fn();n++;console.log('PASS '+name);}
 function simulate(fps){let elapsed=0,d=0,steps=0,dropped=0;for(let i=0;i<fps*10;i++){const p=frameStepPlan(1/fps);elapsed+=p.total;dropped+=p.dropped;for(let j=0;j<p.count;j++){d+=75*p.dt;steps++;assert(p.dt<=.025+1e-10);}}return {elapsed,d,steps,dropped};}
@@ -26,3 +26,23 @@ test('PERFORMANCE I bounded window, percentiles, 1% low and empty fallback',()=>
 function timerFixture(supported=true){let available=false,disjoint=false,lost=false,reads=0,deleted=0,created=0,ended=0;const ext={TIME_ELAPSED_EXT:1,GPU_DISJOINT_EXT:2};const gl={QUERY_RESULT_AVAILABLE:3,QUERY_RESULT:4,isContextLost:()=>lost,getExtension:()=>supported?ext:null,createQuery(){return {id:++created}},beginQuery(){},endQuery(){ended++},deleteQuery(){deleted++},getParameter(){return disjoint},getQueryParameter(q,p){if(p===3)return available;reads++;assert(available);return 8e6;}};return {timer:createGpuTimer(gl),setAvailable:v=>available=v,setDisjoint:v=>disjoint=v,setLost:v=>lost=v,counts:()=>({reads,deleted,created,ended})};}
 test('GPU timing polls availability, limits outstanding query, converts ns and clears on disjoint',()=>{const f=timerFixture(),t=f.timer;assert(t.begin(0));t.end();assert(!t.begin(300));assert.equal(f.counts().reads,0);assert.equal(f.counts().created,1);f.setAvailable(true);assert(t.begin(301));assert.equal(t.report().latestMs,8);t.end();f.setDisjoint(true);assert(!t.begin(600));assert.equal(t.report().latestMs,null);assert.equal(t.report().timing.count,0);assert.equal(t.report().disjoints,1);assert.equal(f.counts().deleted,2);f.setDisjoint(false);assert(t.begin(900));t.end();t.cancel();assert(!t.report().pending);assert.equal(f.counts().deleted,3);});
 test('unsupported/context loss GPU fallback never invents measurements or blocks',()=>{const f=timerFixture(false);assert(!f.timer.begin(0));assert.equal(f.timer.report().status,'unsupported');assert.equal(f.timer.report().latestMs,null);const a=timerFixture();assert(a.timer.begin(0));a.timer.end();a.setLost(true);assert(!a.timer.begin(500));assert.equal(a.timer.report().status,'unavailable');assert.equal(a.timer.report().latestMs,null);assert(!a.timer.report().pending);});
+
+
+test('PERFORMANCE II independent pacing at 30/60/90/120/144Hz without changing simulation time',()=>{
+ for(const hz of [30,60,90,120,144])for(const cap of ['auto','30','60','90','120']){
+  const pacer=createFramePacer();let d=0,draws=0;
+  for(let i=0;i<hz*10;i++){const p=frameStepPlan(1/hz);for(let j=0;j<p.count;j++)d+=75*p.dt;if(pacer.step(i*1000/hz,cap,true).draw)draws++;}
+  const expected=10*Math.min(hz,cap==='auto'?hz:Number(cap));
+  assert(Math.abs(draws-expected)<=2,{hz,cap,draws,expected});assert(Math.abs(d-750)<1e-7);assert.equal(pacer.report().callbacks,hz*10);assert.equal(pacer.report().draws+pacer.report().skips,hz*10);
+ }
+});
+test('pacing resets across menu, resume, hidden, changed targets, and never bursts after stalls',()=>{
+ const p=createFramePacer();assert(p.step(0,'30').draw);assert(!p.step(16,'30').draw);assert(p.step(3000,'30').draw);assert(!p.step(3001,'30').draw);assert(p.step(3010,'60').draw);assert.equal(p.step(3020,'60',false).intervalMs,null);assert(p.step(3021,'60',true).draw);assert(!p.step(5000,'60',true,false,true).draw);assert.equal(p.step(6000,'60').intervalMs,null);assert.equal(frameLimit('garbage'),'auto');
+});
+test('intentional 30fps and display-limited 120fps do not trigger resolution downgrade; sustained pressure does',()=>{
+ for(const [hz,cap] of [[60,'30'],[60,'120'],[120,'90']]){
+  const p=createFramePacer(),s=adaptiveState();for(let i=0;i<hz*10;i++){const f=p.step(i*1000/hz,cap);if(f.draw&&f.intervalMs!==null)adaptiveStep(s,f.intervalMs,f.budgetMs);}assert.equal(s.level,0);
+ }
+ const p=createFramePacer(),s=adaptiveState();for(let i=0;i<120;i++)p.step(i*1000/60,'60');for(let i=0;i<180;i++){const f=p.step(2000+i*40,'60');if(f.draw&&f.intervalMs!==null)adaptiveStep(s,f.intervalMs,f.budgetMs);}assert(s.level>=1);
+});
+test('game render cap is applied only after simulation and online tick',()=>{const i=src.indexOf("const pacing=manual?null:renderPacer.step");assert(i>src.indexOf('if(onlineRace)onlineFrame(now,plan.total)'));assert(i>src.indexOf('for(let sub=0;sub<stepPlan.count;sub++)'));assert(src.includes('if(pacing?.draw){adaptFrame(pacing.intervalMs'));});
