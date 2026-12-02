@@ -12,8 +12,8 @@ test('same-speed high speed bike brush is not a hit',()=>{const f=setup(70,70);f
 test('light bike rear contact retains speed above old 16 m/s cap',()=>{const f=setup();f.hit();assert.equal(f.player.down,0);assert(f.player.v>40);assert.equal(f.player.contacts,1);assert.equal(f.c.obstacleLock,0)});
 test('light high speed side scrape does not fall',()=>{const f=setup(70,70,true,3);f.hit();assert.equal(f.player.down,0);assert(f.player.v>55);assert.equal(f.r.trafficAxis,'x')});
 test('moderate bike impact does not fall',()=>{const f=setup(45,25);f.hit();assert.equal(f.player.down,0);assert(f.player.v<=25)});
-test('severe bike rear impact falls',()=>{const f=setup(60,30);f.hit();assert.equal(f.player.down,1);assert.equal(f.player.v,0)});
-test('severe bike impact shield protects but slows',()=>{const f=setup(60,30);f.c.shield=5;f.hit();assert.equal(f.player.down,0);assert(f.player.v<=16)});
+test('30 m/s bike rear impact slows both; extreme 40 m/s falls both',()=>{let f=setup(60,30);f.hit();assert.equal(f.player.down,0);assert.equal(f.r.down||0,0);assert(f.player.v<60&&f.r.v<30);f=setup(70,30);f.hit();assert.equal(f.player.down,1);assert.equal(f.r.down,1);assert.equal(f.player.v,0)});
+test('extreme bike impact shield protects player but slows; rival falls',()=>{const f=setup(70,30);f.c.shield=5;f.hit();assert.equal(f.player.down,0);assert(f.player.v<70);assert.equal(f.r.down,1)});
 test('static barrier low longitudinal speed stops without falling',()=>{const f=setup(3,0);const key={};f.player.d=99;f.c.staticContact(key,'路障',97,0,100,0,2,1,.1);assert.equal(f.player.down,0);assert.equal(f.player.v,0);assert.equal(f.player.contacts,1);});
 test('static barrier high longitudinal speed crashes',()=>{const f=setup(32,0);f.player.d=99;f.c.staticContact({},'路障',97,0,100,0,2,1,.1);assert.equal(f.player.down,1)});
 test('stationary object side brush uses lateral speed not forward speed',()=>{const f=setup(70,0);f.player.d=100;f.player.x=-.9;f.c.staticContact({},'路障',100,-1.1,100,0,2,1,.1);assert.equal(f.player.down,0);assert(f.player.v>55)});

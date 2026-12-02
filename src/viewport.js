@@ -46,10 +46,22 @@
   document.getElementById('controlModeInfo').textContent=mobile?'当前：手机触控':'当前：电脑键盘';
   window.dispatchEvent(new Event('gamecontrolchange'));layout();
  }
+ // Race surface only: native gestures must not steal repeated or simultaneous input.
+ function raceSurface(){return handheld&&active&&b.classList.contains('playing')&&!document.querySelector('dialog[open]');}
+ function controlTarget(e){return !!e.target.closest?.('#touch [data-key],#joystick');}
+ function cancelGesture(e){if(e.cancelable)e.preventDefault();}
+ for(const type of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(type,e=>{if(raceSurface())cancelGesture(e);},{capture:true,passive:false});
+ for(const type of ['touchstart','touchmove'])document.addEventListener(type,e=>{if(raceSurface()&&e.touches.length>1)cancelGesture(e);},{capture:true,passive:false});
+ // Data-key controls use Pointer Events, not compatibility clicks. Cancel touchend
+ // to stop Safari's double-tap recognizer without swallowing click-only menu controls.
+ document.addEventListener('touchend',e=>{if(raceSurface()&&controlTarget(e))cancelGesture(e);},{capture:true,passive:false});
  function layout(){
-  const vv=window.visualViewport,useVV=handheld&&vv&&Math.abs(vv.scale-1)<.01;
+  const vv=window.visualViewport,validVV=handheld&&vv&&Number.isFinite(vv.width)&&Number.isFinite(vv.height)&&vv.width>0&&vv.height>0;
+  const useVV=validVV&&(Math.abs(vv.scale-1)<.01||raceSurface());
+  // If native zoom already slipped through, fit the visible CSS-pixel rectangle
+  // instead of reverting to the larger layout viewport and cropping the race.
   const pw=Math.max(1,Math.round(useVV?Math.min(innerWidth,vv.width):innerWidth)),ph=Math.max(1,Math.round(useVV?Math.min(innerHeight,vv.height):innerHeight));
-  const x=useVV?vv.offsetLeft:0,y=useVV?vv.offsetTop:0;
+  const x=useVV&&Number.isFinite(vv.offsetLeft)?vv.offsetLeft:0,y=useVV&&Number.isFinite(vv.offsetTop)?vv.offsetTop:0;
   const rotate=handheld&&pw<ph,nw=rotate?ph:pw,nh=rotate?pw:ph;
   if(nw===w&&nh===h&&rotate===rotated&&x===left&&y===top)return;
   w=nw;h=nh;rotated=rotate;physicalW=pw;left=x;top=y;
@@ -69,5 +81,6 @@
  modeSelect.addEventListener('change',syncMode);syncMode();updateFullButton();
  ['resize','orientationchange','pageshow'].forEach(e=>window.addEventListener(e,refresh));
  ['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,fullChanged));
- window.visualViewport?.addEventListener('resize',layout);window.visualViewport?.addEventListener('scroll',layout);screen.orientation?.addEventListener?.('change',layout);layout();
+ let viewportFrame=0;function scheduleViewport(){if(viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;layout();});}
+ window.visualViewport?.addEventListener('resize',scheduleViewport);window.visualViewport?.addEventListener('scroll',scheduleViewport);screen.orientation?.addEventListener?.('change',layout);layout();
 })();
