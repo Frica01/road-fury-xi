@@ -20,24 +20,24 @@ export function surfacePack(renderer,scene){
 }
 export function surface(mat,map,bump=null,strength=.025){mat.map=map;if(bump){mat.bumpMap=bump;mat.bumpScale=strength;}mat.needsUpdate=true;return mat;}
 // Merge only static pieces within one coordinate space. Animated joints remain separate.
-function sculpt(parent,hero=true){const batches=new Map();
- function add(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.updateMatrix();g.applyMatrix4(o.matrix);if(!g.index)g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));if(!batches.has(m))batches.set(m,[]);batches.get(m).push(g);}
+function sculpt(parent,hero=true,cartoon=false){const batches=new Map(),headBatches=new Map(),show=hero&&cartoon;
+ function add(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,centerY=y){const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.updateMatrix();g.applyMatrix4(o.matrix);if(!g.index)g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));const dest=show&&centerY>=1.86?headBatches:batches;if(!dest.has(m))dest.set(m,[]);dest.get(m).push(g);}
  function ell(m,x,y,z,a,b=a,c=a,rz=0){add(new T.SphereGeometry(1,hero?28:18,hero?18:12),m,x,y,z,a,b,c,0,0,rz);}
  function bar(m,a,b,r){const start=new T.Vector3(...a),end=new T.Vector3(...b),d=end.clone().sub(start);const g=new T.CylinderGeometry(r,r,d.length(),10);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));const mid=start.add(end).multiplyScalar(.5);add(g,m,mid.x,mid.y,mid.z);}
- function tube(m,points,r=.012){const c=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));add(new T.TubeGeometry(c,Math.max(8,points.length*4),r,6,false),m);}
- function plate(m,points,z,depth=.035,bevel=.012){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();add(new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,steps:1,curveSegments:8}),m,0,0,z);}
+ function tube(m,points,r=.012){const c=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));add(new T.TubeGeometry(c,Math.max(8,points.length*4),r,6,false),m,0,0,0,1,1,1,0,0,0,points.reduce((sum,p)=>sum+p[1],0)/points.length);}
+ function plate(m,points,z,depth=.035,bevel=.012){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();add(new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,steps:1,curveSegments:8}),m,0,0,z,1,1,1,0,0,0,points.reduce((sum,p)=>sum+p[1],0)/points.length);}
  function ring(m,x,y,z,r,th=.015,rx=0,ry=0){add(new T.TorusGeometry(r,th,8,32),m,x,y,z,1,1,1,rx,ry);}
- function finish(){for(const [mat,gs] of batches){const g=mergeGeometries(gs,false);if(!g){for(const item of gs){const mesh=new T.Mesh(item,mat);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);}continue;}gs.forEach(x=>x.dispose());const o=new T.Mesh(g,mat);o.castShadow=true;o.receiveShadow=true;parent.add(o);}}
+ function finish(){function emit(target,groups){for(const [mat,gs] of groups){const g=mergeGeometries(gs,false);if(!g){for(const item of gs){const mesh=new T.Mesh(item,mat);mesh.castShadow=true;mesh.receiveShadow=true;target.add(mesh);}continue;}gs.forEach(x=>x.dispose());const o=new T.Mesh(g,mat);o.castShadow=true;o.receiveShadow=true;target.add(o);}}emit(parent,batches);if(headBatches.size){const pivot=new T.Group(),inner=new T.Group();pivot.name='riderShowHead';pivot.position.set(0,1.86,.04);pivot.scale.set(1.14,1.12,1.14);inner.position.set(0,-1.86,-.04);pivot.add(inner);parent.add(pivot);emit(inner,headBatches);}}
  return {add,ell,bar,tube,plate,ring,finish};
 }
 // Model details are native geometry, visible both in the race and in the wardrobe.
 // Original adult riders: distinct face shapes, hair silhouettes and fitted protective clothing.
 function femaleDetail(f,parent,makeMat,hero){
- const S=sculpt(parent,hero),{ell,tube,plate,bar}=S;
+ const S=sculpt(parent,hero,true),{ell,tube,plate,bar}=S;
  const suit=makeMat(f.color,.06),trim=makeMat(f.accent,.18),skin=makeMat(f.skin),hair=makeMat(f.hair,.05),dark=makeMat(0x22232c,.12),white=makeMat(0xf6eee4),iris=makeMat(f.eye),lip=makeMat(0xa86560);
  const y=2.005,w=f.face,t=f.torso;
  const faceProfile={crop:[.40,.032,.014,.025,.034,.069],bob:[.43,.030,.012,.021,.030,.066],pony:[.39,.033,.015,.028,.037,.073],bun:[.41,.031,.013,.024,.032,.071],sweep:[.42,.032,.012,.023,.035,.064],braid:[.38,.034,.015,.027,.036,.072]}[f.style];
- const [spacing,eyeW,eyeH,noseW,mouthW,browY]=faceProfile;
+ const [spacing,baseEyeW,baseEyeH,noseW,mouthW,browY]=faceProfile,eyeW=baseEyeW*(hero?1.16:1),eyeH=baseEyeH*(hero?1.34:1);
  // Torso follows the existing upper-body pivot; limb grip joints remain unchanged.
  ell(suit,0,1.29,.37,t*.92,.18,.19);ell(suit,0,1.45,.30,t*.77,.22,.19);ell(suit,0,1.64,.19,t,.21,.18);ell(dark,0,1.32,.38,t*.94,.055,.20);
  ell(skin,0,1.80,.085,.079,.10,.084);ell(dark,0,1.77,.10,.115,.065,.105);
@@ -48,11 +48,11 @@ function femaleDetail(f,parent,makeMat,hero){
  for(let i=0;i<v.count;i++){const yy=v.getY(i),jaw=yy<0?1-(1-f.jaw)*Math.min(1,-yy*1.45):1;v.setXYZ(i,v.getX(i)*jaw,yy,v.getZ(i)*(yy<-.25?.93:1));}head.computeVertexNormals();S.add(head,skin,0,y,-.015,w,.213,.167);
  ell(hair,0,y+.10,.052,w*1.05,.15,.159);ell(hair,0,y-.005,.105,w*1.04,.19,.12);
  for(const side of [-1,1]){ell(skin,side*w*.98,y-.015,.005,.028,.052,.028);const x=side*w*spacing;
-  ell(white,x,y+.025,-.168,eyeW,eyeH,.012,side*.10);ell(iris,x,y+.025,-.179,.014,.014,.006);ell(dark,x,y+.025,-.184,.0065,.010,.004);if(hero)ell(white,x-.004,y+.031,-.188,.003);
+  ell(white,x,y+.025,-.168,eyeW,eyeH,.012,side*.10);ell(iris,x,y+.025,-.179,hero?.017:.014,hero?.019:.014,.006);ell(dark,x,y+.025,-.184,hero?.009:.0065,hero?.014:.010,.004);if(hero)ell(white,x-.004,y+.031,-.188,.003);
   tube(hair,[[x-eyeW,y+browY-.007,-.16],[x,y+browY,-.173],[x+eyeW,y+browY-.009,-.16]],.006);
   if(hero)tube(dark,[[x-.031,y+.028,-.17],[x,y+.039,-.181],[x+.031,y+.026,-.17]],.0035);
  }
- ell(skin,0,y-.021,-.18,noseW,.041,.031);ell(skin,0,y-.048,-.196,.032,.019,.024);tube(lip,[[-mouthW,y-.096,-.151],[0,y-.102,-.164],[mouthW,y-.095,-.151]],.007);
+ ell(skin,0,y-.021,-.18,noseW,.041,.031);ell(skin,0,y-.048,-.196,.032,.019,.024);tube(lip,[[-mouthW,y-(hero?.087:.096),-.151],[0,y-.102,-.164],[mouthW,y-(hero?.087:.095),-.151]],.007);
  const strand=(x,dy,z,a,b,c,rot=0)=>ell(hair,x,y+dy,z,a,b,c,rot);
  switch(f.style){
  case 'crop':for(let i=0;i<5;i++)strand((i-2)*.047,.145,-.095,.052,.071,.076,-.35);strand(-w*.93,.027,.01,.035,.091,.09);break;
@@ -76,7 +76,7 @@ function femaleDetail(f,parent,makeMat,hero){
 // RELEASE 02: original helmets and mascot silhouettes; legacy IDs are save keys only.
 export function costumeDetail(f,parent,makeMat,hero=true){
  if(f.female)return femaleDetail(f,parent,makeMat,hero);
- const S=sculpt(parent,hero),{ell,bar,tube,plate,ring}=S,id=f.id,Y=2.02;
+ const S=sculpt(parent,hero,true),{ell,bar,tube,plate,ring}=S,id=f.id,Y=2.02;
  const main=makeMat(f.color,id==='iron'?.48:.08),accent=makeMat(f.accent,.18),dark=makeMat(0x202734,.15),gold=makeMat(0xc8a66b,.35),white=makeMat(0xf8f5df),light=makeMat(0x83e0d9,.1,0x368e95),ink=makeMat(0x30343e);
  const helmet=(w=.25,h=.29)=>ell(main,0,Y,.04,w,h,.27);
  const slit=(x=0,y=2.06,w=.17)=>{plate(dark,[[x-w,y+.055],[x+w,y+.055],[x+w*.92,y-.055],[x-w*.92,y-.055]],-.245,.045,.014);bar(light,[x-w*.65,y,-.291],[x+w*.65,y,-.291],.014);};
