@@ -265,6 +265,20 @@ with sync_playwright() as p:
     gap=page.evaluate('roadQA.state()')
     assert gap['down'] and gap['v']<20,gap
     print('PASS actual high-drop touchdown without crash or speed penalty; real bridge gap still crashes',landed['lastLanding'],landed['v'],flush=True)
+    # FUN REVOLUTION II: actual game loop, geometry and swept ground contact.
+    page.evaluate("roadQA.menu();document.querySelector('#raceType').value='free';syncModeDescription();roadQA.start('road');roadQA.scenario({d:317,x:-3.9,v:60,clearTraffic:true});roadQA.keys('w',true);roadQA.step(6)")
+    pad=page.evaluate('roadQA.padAudit()')
+    state=page.evaluate('roadQA.state()')
+    assert pad['kind']=='boost' and len(pad['used'])==1 and state['v']>72 and not state['down'] and pad['meshes']>0 and pad['collisions']==0,(pad,state)
+    page.evaluate("roadQA.scenario({d:317,x:3.9,v:60,clearTraffic:true});roadQA.keys('w',true);roadQA.step(6)")
+    slow=page.evaluate('roadQA.state()')
+    pad=page.evaluate('roadQA.padAudit()')
+    assert pad['kind']=='slow' and len(pad['used'])==2 and 40<slow['v']<46 and not slow['down'],(pad,slow)
+    page.evaluate("roadQA.scenario({d:317,x:-3.9,v:60,clearTraffic:true});roadQA.keys('w',true);roadQA.step(6)")
+    assert page.evaluate('roadQA.state().v')<65 and len(page.evaluate('roadQA.padAudit().used'))==2
+    page.evaluate("roadQA.menu();document.querySelector('#raceType').value='time';syncModeDescription();roadQA.start('road');roadQA.scenario({d:317,x:-3.9,v:60,clearTraffic:true});roadQA.step(6)")
+    assert page.evaluate('roadQA.padAudit().pads')==[]
+    print('PASS real WebGL pad boost, slow, no repeat, no collision volumes and timed-mode isolation',state['v'],slow['v'],flush=True)
     # Actual recovery after a forced crash, sample all phases using bounded frame batches.
     page.evaluate("""()=>{roadQA.menu();document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true,crash:true});}""")
     phases=set()

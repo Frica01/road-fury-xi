@@ -216,3 +216,37 @@ export function dangerCue(state,alert,time){
  if(time-(state.at??-Infinity)<(upgrade?.6:1.5))return false;
  state.id=alert.id;state.level=alert.level;state.at=time;return true;
 }
+
+// FUN REVOLUTION II: deterministic paired lane pads; no save fields or online protocol changes.
+// Timed record/pure races keep their original layout. Fixed slots avoid all known bridge gaps,
+// world stations, the 1250m portal and the recurring 750m police checkpoints.
+export function racePads(map,mode,distance,online=false){
+ if(online||!['item','classic','survival','free'].includes(mode))return [];
+ const slots=[320,610,1080,1680,2540,3190,3930,4310,5010,5650];
+ return slots.filter(d=>d+20<=distance-140).flatMap((start,i)=>['boost','slow'].map((kind,j)=>({
+  id:'pad:'+start+':'+kind,start,end:start+20,x:(i%2?1:-1)*(j?-1:1)*3.9,half:1.25,kind
+ })));
+}
+export function padState(){return {used:new Set(),kind:'',remaining:0};}
+export function padNear(pads,d,margin=0){return pads.some(p=>d>=p.start-margin&&d<=p.end+margin);}
+export function padContact(p,from,to){
+ if(to.d<=from.d||![from.d,from.x,from.y,to.d,to.x,to.y].every(Number.isFinite))return false;
+ let lo=0,hi=1;
+ for(const [a,b,min,max] of [[from.d,to.d,p.start,p.end],[from.x,to.x,p.x-p.half,p.x+p.half],[from.y,to.y,-.1,.35]]){
+  const delta=b-a;if(Math.abs(delta)<1e-9){if(a<min||a>max)return false;continue;}
+  const t0=(min-a)/delta,t1=(max-a)/delta;lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));if(lo>hi)return false;
+ }
+ return true;
+}
+export function padStep(pads,state,from,to,speed,dt,blocked=false){
+ if(!(dt>0))return {speed,hit:null};
+ state.remaining=Math.max(0,state.remaining-Math.min(dt,.1));
+ if(!state.remaining)state.kind='';
+ if(blocked||!Number.isFinite(speed)||speed<5||to.d<=from.d)return {speed,hit:null};
+ const hit=pads.find(p=>!state.used.has(p.id)&&padContact(p,from,to));
+ if(!hit)return {speed,hit:null};
+ state.used.add(hit.id);state.kind=hit.kind;state.remaining=2;
+ // One impulse, never a perpetual acceleration override. Existing throttle/brake and
+ // collisions resume normally on subsequent steps. High speeds are not cut by boost.
+ return {speed:hit.kind==='boost'?Math.max(speed,Math.min(105,speed*1.25)):speed*.70,hit};
+}
