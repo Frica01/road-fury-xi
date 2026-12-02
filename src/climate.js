@@ -37,11 +37,24 @@ export function particlePosition(i,t,cam,kind){
  const z=cam.z+wrap(seed[2]*110+t*(rain?1:2)-cam.z,110)-90;
  return [x,y,z];
 }
-export function cameraMotion(state,dt,speed,air,landing,lean,active){
+export function cameraMotion(state,dt,speed,air,landing,lean,active,reduced=false){
+ if(reduced){state.lift=state.roll=state.bump=0;return state;}
  const t=clamp(dt,0,.05),a=1-Math.exp(-t*7),target=active?clamp(air*.11,0,1.1):0;
- state.lift+=(target-state.lift)*a;state.roll+=((active?clamp(lean*.055,-.035,.035):0)-state.roll)*a;
- state.bump+=((active?clamp(landing*.12,0,.16):0)-state.bump)*a;
+ const liftRate=target>state.lift?7:5.5,bumpTarget=active?clamp(landing*.12,0,.16):0;
+ state.lift+=(target-state.lift)*(1-Math.exp(-t*liftRate));state.roll+=((active?clamp(lean*.055,-.035,.035):0)-state.roll)*a;
+ state.bump+=(bumpTarget-state.bump)*(1-Math.exp(-t*(bumpTarget>state.bump?10:6)));
  return state;
+}
+// Decorative quality can be reduced independently of the actual scene and physics.
+export function decorativeQuality(q,adaptiveLevel,enabled=true){
+ return enabled&&adaptiveLevel>=2&&q==='high'?'mid':enabled&&adaptiveLevel>=2&&q==='mid'?'low':q;
+}
+export function decorativeDue(last,map,d,t,q,reduced){
+ if(!last||last.map!==map||last.q!==q||last.reduced!==reduced||t<last.t)return true;
+ if(last.d===d&&(last.t===t||reduced))return false;
+ if(Math.abs(d-last.d)>=4||Math.floor(d/180)!==Math.floor(last.d/180))return true;
+ if(reduced)return d!==last.d;
+ return t-last.t+1e-9>=(q==='low'?1/30:q==='mid'?1/45:0);
 }
 
 export function windBend(t,seed,storm=0){return Math.sin(t*1.6+seed)*(.012+.024*clamp(storm,0,1))+Math.sin(t*3.1+seed*.7)*.006;}

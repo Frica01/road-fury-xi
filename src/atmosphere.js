@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {particlePosition,weatherBudget,worldLifeActors,worldLifeTriangles,worldWonder,wonderTriangles,WONDER_CAPACITY} from './climate.js';
+import {particlePosition,weatherBudget,worldLifeActors,worldLifeTriangles,worldWonder,wonderTriangles,WONDER_CAPACITY,decorativeDue} from './climate.js';
 const colors={snow:0xeaf5ff,dust:0xd7b386,leaves:0xb2b066,cloud:0xe6f2ff,embers:0xffa25b,petals:0xffbad8,bubbles:0xb8e7fa};
 export function createAtmosphere(scene){
  const capacity=144,positions=new Float32Array(capacity*3),geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
@@ -17,9 +17,12 @@ function createDecorativeMesh(scene,capacity,actors,triangles){
  geometry.setDrawRange(0,0);
  const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),mesh=new THREE.Mesh(geometry,material),color=new THREE.Color();
  mesh.frustumCulled=false;mesh.visible=false;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);
- function clear(){mesh.visible=false;geometry.setDrawRange(0,0);}
+ let last=null,builds=0;
+ function clear(){mesh.visible=false;geometry.setDrawRange(0,0);last=null;}
  function step(map,d,t,q,active,position,reduced=false){
-  if(!active){clear();return;}
+  if(!active){if(last)clear();return;}
+  if(!decorativeDue(last,map,d,t,q,reduced))return;
+  last={map,d,t,q,reduced};builds++;
   let vertex=0;
   for(const a of actors(map,d,t,q,reduced)){
    const center=position(a.d,a.x,a.y);
@@ -31,7 +34,7 @@ function createDecorativeMesh(scene,capacity,actors,triangles){
   geometry.setDrawRange(0,vertex);mesh.visible=vertex>0;
   geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;
  }
- return {step,clear,capacity};
+ return {step,clear,capacity,get builds(){return builds}};
 }
 
 export function createWorldLife(scene){return createDecorativeMesh(scene,24*4*3,worldLifeActors,worldLifeTriangles);}

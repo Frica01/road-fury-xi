@@ -472,3 +472,10 @@ body.mobile.playing #touch .top #autoGasQuick:active{transform:scale(.96)}
 
 /* PERFECTION I: existing controls retain their size, focus, and visibility. */
 #onlineCopy:not([hidden]){border-color:#9cddd588;color:#e0f4ed}#onlineCopy:focus-visible,#autoGasQuick:focus-visible{outline:2px solid #ffe0a6;outline-offset:2px}#map{border-color:#b2c8d14d}
+
+/* PERFECTION II: consistent secondary controls without rearranging the game UI. */
+:where(#overlay,dialog,#raceResult) :where(button,select):focus-visible{outline:2px solid #ffe0a6;outline-offset:2px}
+:where(#overlay,dialog,#raceResult) :where(button):disabled{cursor:not-allowed;opacity:.55}
+body.landscape-ui :where(#overlay,dialog) :where(button,select){font-variant-numeric:tabular-nums}
+body.mobile.playing #touch button.active{border-color:#ffe0a6;box-shadow:inset 0 0 0 1px #ffe0a688}
+@media(prefers-reduced-motion:reduce){#overlay .map-dot:before,#wardrobe .garage-tab,#touch button{transition:none!important}}
