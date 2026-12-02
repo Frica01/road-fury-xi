@@ -271,6 +271,46 @@ with sync_playwright() as w:
         assert p.locator('#advancedSettings').is_visible()
         assert p.locator('#advancedSettings').evaluate('d=>d.scrollWidth<=d.clientWidth+2')
         p.evaluate("document.querySelector('#advancedSettings').close()")
+        # Actual online DOM, server messages simulated. Android UA shares Chromium layout.
+        if width<1000:
+            p.evaluate("document.body.classList.add('playing','peaceful','online-combat')")
+            for size in ['compact','normal','large']:
+                p.evaluate("(size)=>document.body.dataset.touchSize=size",size)
+                assert p.locator('#attackBtn').evaluate("""e=>{const icon=e.querySelector('svg'),label=e.querySelector('small'),a=e.getBoundingClientRect(),b=icon.getBoundingClientRect(),c=label.getBoundingClientRect();return Math.abs(a.width-a.height)<2&&getComputedStyle(e).flexDirection==='column'&&[b,c].every(r=>r.left>=a.left-1&&r.right<=a.right+1&&r.top>=a.top-1&&r.bottom<=a.bottom+1)}"""),size
+            p.evaluate("document.body.classList.remove('online-combat','peaceful','playing');delete document.body.dataset.touchSize")
+        p.evaluate("""()=>{document.body.classList.remove('playing','peaceful','online-combat');window.roadEngineReady=true;window.onlineEvents=[];window.onlineSent=[];window.roadOnlineGame={start(m){onlineEvents.push('start:'+m.race)},result(){onlineEvents.push('result')},returnToLobby(){onlineEvents.push('return');return true},abort(){onlineEvents.push('abort')}};class Socket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.receive({type:'hello',protocol:6,id:'a',serverTime:performance.now()}),0)}send(x){onlineSent.push(JSON.parse(x))}receive(m){this.onmessage?.({data:JSON.stringify(m)})}close(){this.readyState=3;this.onclose?.({})}}window.WebSocket=Socket;}""")
+        online=(root/'src/online.js').read_text().replace('(()=>{', "(()=>{const location={href:'https://game.example/',protocol:'https:',search:'',pathname:'/',origin:'https://game.example'};",1)
+        p.add_script_tag(content=online)
+        p.evaluate("roadOnline.show();document.querySelector('#onlineCreate').click()")
+        p.wait_for_function("onlineSent.some(m=>m.type==='create')")
+        players=[{'id':'a','name':'房主','ready':True,'finishMs':60000,'state':{'d':12000}},{'id':'b','name':'好友','ready':True,'finishMs':61000,'state':{'d':12000}}]
+        bots=[{'id':'bot'+str(i),'name':'AI 车手 '+str(i),'ready':True,'finishMs':62000+i*1000,'state':{'d':12000}} for i in range(19)]
+        room={'type':'room','code':'123456','host':'a','phase':'lobby','map':'road','laps':2,'target':21,'mode':'combat','race':'','players':players,'bots':[],'reason':''}
+        p.evaluate('(m)=>testSocket.receive(m)',room)
+        room.update(phase='race',race='race-one',bots=bots)
+        p.evaluate('(m)=>testSocket.receive(m)',room)
+        room.update(phase='results')
+        p.evaluate('(m)=>testSocket.receive(m)',room)
+        p.evaluate('roadOnline.backToLobby()')
+        assert p.locator('#onlinePlayers li').count()==21
+        assert p.locator('#onlineRematch').is_visible()
+        assert p.locator('#onlineBody').evaluate('e=>e.scrollHeight>e.clientHeight')
+        # Logical portrait-to-landscape drag: physical rightwards equals logical upwards.
+        if p.evaluate('roadViewport.rotated'):
+            p.evaluate("""()=>{const b=document.querySelector('#onlineBody');b.scrollTop=0;const target=b.querySelector('#onlinePlayers li');for(const [type,x] of [['pointerdown',40],['pointermove',180],['pointerup',180]])target.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:1,isPrimary:true,bubbles:true,cancelable:true,clientX:x,clientY:300}));}""")
+            assert p.locator('#onlineBody').evaluate('e=>e.scrollTop')>=100
+        p.locator('#onlineBody').evaluate('e=>e.scrollTop=e.scrollHeight')
+        assert p.locator('#onlineBody').evaluate('e=>e.scrollTop>0 && e.scrollTop+e.clientHeight>=e.scrollHeight-2')
+        assert p.locator('#onlineRematch').evaluate("""e=>{const a=e.getBoundingClientRect(),b=document.querySelector('#onlineDialog').getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1}""")
+        p.locator('#onlineRematch').click()
+        assert p.evaluate("onlineSent.some(m=>m.type==='rematch') && !onlineSent.some(m=>m.type==='leave')")
+        room.update(phase='lobby',race='',bots=[])
+        p.evaluate('(m)=>testSocket.receive(m)',room)
+        assert p.locator('#onlineReady').is_visible() and p.evaluate("roadOnline.room.code==='123456' && onlineEvents.includes('return')")
+        room.update(phase='countdown',race='race-two',bots=bots)
+        p.evaluate('(m)=>testSocket.receive(m)',room)
+        assert p.evaluate("onlineEvents.filter(x=>x.startsWith('start:')).join(',')==='start:race-one,start:race-two' && !onlineSent.some(m=>m.type==='leave')")
+        print('PASS mobile attack bounds and 21-racer room scrolling / rematch',width,height,flush=True)
         print('PASS',width,height,flush=True)
         p.close()
     b.close()
