@@ -29,7 +29,7 @@ jobs:
       - name: Release gate — all server race modes
         run: |
           set -e
-          for test in tests/online_race_rules_test.py tests/online_ai_test.py tests/online_combat_test.py tests/online_world_test.py tests/online_escape_test.py; do
+          for test in tests/online_race_rules_test.py tests/online_ai_test.py tests/online_combat_test.py tests/online_world_test.py tests/online_escape_test.py tests/online_reconnect_test.py; do
             python "$test"
           done
       - name: Release gate — static resource consistency

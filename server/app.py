@@ -1,5 +1,7 @@
 """Single-process private room server. Position relay, NOT authoritative physics."""
 import asyncio
+import hashlib
+import hmac
 import json
 import math
 import os
@@ -7,7 +9,7 @@ import re
 import secrets
 import time
 from contextlib import asynccontextmanager, suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from server.request_guard import same_site_origin
 
@@ -22,6 +24,7 @@ OUTFITS = set('classic tiga tinky dipsy lala po moon wukong spider iron panda em
 MAX_ROOMS, MAX_PLAYERS, MAX_CONNECTIONS = 100, 8, 256
 START_DELAY, LAP_LENGTH, LAP_TIME_LIMIT = 5.0, 6000, 600.0
 ROOM_TTL, IDLE_TIMEOUT = 1800, 45
+RECONNECT_TTL = 120
 VERSION = 6
 from server import online_combat as combat
 from server import online_world as world
@@ -66,6 +69,9 @@ class Peer:
     caught_until: float = 0
     escape_grace: float = 0
     rescues: int = 0
+    reconnect: bool = False
+    resume_digest: str = field(default='', repr=False)
+    reserved_until: float | None = None
     def send(self, data):
         if self.closing: return
         try: self.queue.put_nowait(data)
@@ -104,11 +110,11 @@ class Room:
             previous={a['id']:a for a in self.bot_states if a['finishMs'] is not None}
             self.bot_states=[previous.get(b.id) or b.snapshot(elapsed,self.laps*LAP_LENGTH) for b in self.bots]
     def snapshot(self):
-        return {'type':'room','protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,'serverTime':now()*1000,'reason':self.reason,**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':(i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
+        return {'type':'room','protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,'serverTime':now()*1000,'reason':self.reason,**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':(i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,'connected':p.reserved_until is None,**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
     def broadcast(self, periodic=False):
         # Reliable phase changes/events still use the queue. Periodic snapshots are
         # replaceable; skip them for lagging writers instead of queuing old state.
-        peers=[p for p in self.peers if not p.closing and (not periodic or p.queue.empty())]
+        peers=[p for p in self.peers if p.reserved_until is None and not p.closing and (not periodic or p.queue.empty())]
         if not peers: return
         data=self.snapshot()
         for p in peers: p.send(data)
@@ -121,7 +127,7 @@ connections: set[Peer] = set()
 def detach(p):
     r=p.room
     if not r: return
-    p.room=None
+    p.room=None; p.resume_digest=''; p.reserved_until=None
     if p in r.peers: r.peers.remove(p)
     if not r.peers: rooms.pop(r.code,None); return
     if r.host==p.id: r.host=r.peers[0].id
@@ -129,9 +135,55 @@ def detach(p):
     if r.phase in ('countdown','race'): r.cancel('有玩家离开，本场比赛取消')
     else: r.broadcast()
 
+# ONLINE I: opt-in, race-scoped seat identity; transport is replaceable.
+def issue_resume(p, r):
+    token=secrets.token_hex(32)
+    p.resume_digest=hashlib.sha256(token.encode('ascii')).hexdigest()
+    p.send({'type':'resume_ticket','code':r.code,'race':r.race,'id':p.id,'token':token,'ttlSeconds':RECONNECT_TTL})
+
+def disconnect(p):
+    r=p.room
+    if not r: return
+    if p.resume_digest and r.mode=='pure' and r.phase in ('countdown','race','results'):
+        if p.reserved_until is not None: return
+        p.closing=True; p.reserved_until=now()+RECONNECT_TTL
+        # Freeze last accepted progress; no AI takeover in this stage.
+        if p.state: p.state={**p.state,'v':0,'y':0,'boost':False}
+        p.strike=None; r.updated=now(); r.broadcast()
+        return
+    detach(p)
+
+def expire_reserved(r, t):
+    for p in list(r.peers):
+        if p.reserved_until is not None and t>=p.reserved_until:
+            detach(p)
+
+def resume(p, data, t):
+    code,race,token=data.get('code'),data.get('race'),data.get('token')
+    denied='重连资格无效、已过期或原连接仍有效'
+    if p.room or not isinstance(code,str) or not isinstance(race,str) or not isinstance(token,str) or not re.fullmatch(r'[0-9a-f]{64}',token):
+        return fail(p,denied)
+    r=rooms.get(code)
+    if not r or r.race!=race or r.mode!='pure' or r.phase not in ('countdown','race','results'):
+        return fail(p,denied)
+    old=next((a for a in r.peers if a.resume_digest and hmac.compare_digest(a.resume_digest,hashlib.sha256(token.encode('ascii')).hexdigest())),None)
+    if not old or old.reserved_until is None or t>=old.reserved_until or not old.closing:
+        return fail(p,denied)
+    # Preserve the game identity, never copy the socket, queue or limiter.
+    transport={'ws','queue','seen','rate_at','rate_count','closing','reserved_until'}
+    for attr in fields(Peer):
+        if attr.name not in transport: setattr(p,attr.name,getattr(old,attr.name))
+    p.reserved_until=None; p.sent_at=max(t,r.start_at)
+    r.peers[r.peers.index(old)]=p
+    old.room=None; old.resume_digest=''; old.reserved_until=None
+    r.updated=t
+    p.send({'type':'resumed','code':r.code,'race':r.race,'id':p.id,'state':dict(p.state),'finishMs':p.finished})
+    r.broadcast()
+
 def fail(p,message): p.error(message)
 
 def handle(p, data):
+    if p.closing: return
     if not isinstance(data,dict): return fail(p,'消息格式错误')
     t=now(); p.seen=t
     if t-p.rate_at>=1: p.rate_at=t; p.rate_count=0
@@ -141,6 +193,7 @@ def handle(p, data):
     if not isinstance(kind,str): return fail(p,'消息类型无效')
     if kind=='ping':
         stamp=data.get('stamp'); p.send({'type':'pong','stamp':stamp if finite(stamp) else 0,'serverTime':t*1000}); return
+    if kind=='resume': return resume(p,data,t)
     if kind in ('create','join'):
         if p.room: return fail(p,'请先退出当前房间')
         code=data.get('code','')
@@ -165,7 +218,7 @@ def handle(p, data):
         elif not r: return fail(p,'房间不存在')
         if r.phase!='lobby' or len(r.peers)>=MAX_PLAYERS: return fail(p,'房间已满或比赛已经开始')
         p.name=clean_name(data.get('name')); outfit=data.get('outfit'); p.outfit=outfit if isinstance(outfit,str) and outfit in OUTFITS else 'classic'
-        combat.reset(p); world.reset(p); escape.reset(p); p.room=r; p.ready=False; p.finished=None; p.state={}; r.peers.append(p); r.updated=t; r.broadcast(); return
+        combat.reset(p); world.reset(p); escape.reset(p); p.room=r; p.ready=False; p.finished=None; p.state={}; p.reconnect=data.get('reconnect') is True; p.resume_digest=''; p.reserved_until=None; r.peers.append(p); r.updated=t; r.broadcast(); return
     if kind=='leave': detach(p); p.send({'type':'left'}); return
     r=p.room
     if not r: return fail(p,'请先加入房间')
@@ -213,8 +266,13 @@ def handle(p, data):
         world.begin(r);
         if r.mode=='escape': escape.begin(r)
         r.bots=create_bots(r.target,len(r.peers),r.race); r.advance_bots(t)
+        if r.mode=='pure' and all(a.reconnect for a in r.peers):
+            for a in r.peers: issue_resume(a,r)
         r.broadcast(); return
     if kind=='rematch' and r.phase in ('results','aborted') and p.id==r.host:
+        for a in list(r.peers):
+            if a.reserved_until is not None: detach(a)
+        for a in r.peers: a.resume_digest=''
         r.phase='lobby'; r.race=''; r.reason=''; r.start_at=0; r.updated=t; r.bots=[]; r.bot_states=[]; r.items.clear(); r.contacts.clear(); r.escape_outcome=''; r.rescue_helper=''; r.rescue_since=0; r.rex_d=-65; r.rex_x=0
         for a in r.peers: combat.reset(a); world.reset(a); escape.reset(a); a.ready=False; a.finished=None; a.state={}
         r.broadcast(); return
@@ -254,6 +312,8 @@ async def ticker():
             if t-p.seen>IDLE_TIMEOUT and not p.closing:
                 p.closing=True; asyncio.create_task(p.ws.close(code=1001))
         for r in list(rooms.values()):
+            expire_reserved(r,t)
+            if rooms.get(r.code) is not r: continue
             if r.phase=='countdown' and t>=r.start_at: r.phase='race'
             r.advance_bots(t)
             combat.advance(r,t)
@@ -265,7 +325,7 @@ async def ticker():
                 # Results only need occasional delivery; snapshots also carry server time.
                 r.broadcast(periodic=True)
             if r.phase in ('lobby','results','aborted') and t-r.updated>ROOM_TTL:
-                for p in list(r.peers): p.send({'type':'left','message':'房间已超时关闭'}); p.room=None
+                for p in list(r.peers): p.send({'type':'left','message':'房间已超时关闭'}); p.room=None; p.resume_digest=''; p.reserved_until=None
                 rooms.pop(r.code,None)
 
 @asynccontextmanager
@@ -312,7 +372,7 @@ async def websocket(ws: WebSocket):
     tasks=[asyncio.create_task(writer()),asyncio.create_task(reader())]
     try: await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
     finally:
-        p.closing=True; detach(p); connections.discard(p)
+        p.closing=True; disconnect(p); connections.discard(p)
         for task in tasks: task.cancel()
         await asyncio.gather(*tasks,return_exceptions=True)
         with suppress(Exception): await ws.close()

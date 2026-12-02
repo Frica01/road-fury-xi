@@ -159,3 +159,7 @@
 
 - p35基线668dcd0：Game CI 46836597066 regression/container及18组合软件WebGL矩阵均通过，Pages成功。仍非真机硬件性能验收。
 - p36 MOBILE POLISH：playability_ui_test.py覆盖实体/逻辑横屏、单开赛入口、攻击/氮气位置、车库双列与自定义装备选择、全部静态弹窗含GPU实验室、图形设置及节能配置；同步guest_ui_test/v13a_ui_test的选择方式与历史性能门控断言。通过GitHub连接器修改，未执行本地完整Node/Chromium、iOS Safari/PWA实机或热量测量；新CI待核实。
+
+
+- p36基线06750a0：Game CI 46839848911 regression/container completed/success。
+- ONLINE I：新增 tests/online_reconnect_test.py，覆盖私发凭证、错误race/token、禁止在线接管、旧连接失效、ID/lane/seq/位置与结果保持、位移窗口重置、过期与清理、rematch撤销、legacy/混合/非纯竞速/永久退出，以及ASGI WebSocket关闭后重连。加入CI联机回归。通过GitHub连接器修改，未本地执行完整测试，新CI待确认；浏览器UI未接入、公网与生产未验收。
