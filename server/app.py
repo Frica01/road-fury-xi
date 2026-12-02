@@ -108,13 +108,25 @@ class Room:
     rescue_since: float = 0
     escape_outcome: str = ""
     reconnect_race: bool = False
+    result_players: list | None = None
     def advance_bots(self, t):
         if self.phase in ('countdown','race'):
             elapsed=max(0,t-self.start_at)
             previous={a['id']:a for a in self.bot_states if a['finishMs'] is not None}
             self.bot_states=[previous.get(b.id) or b.snapshot(elapsed,self.laps*LAP_LENGTH) for b in self.bots]
     def snapshot(self):
-        return {'type':'room','protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,'serverTime':now()*1000,'reason':self.reason,**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':p.seat_lane if self.reconnect_race else (i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,'connected':p.reserved_until is None,'autopilot':self.reconnect_race and p.reserved_until is not None and p.finished is None and self.phase in ('countdown','race'),'assisted':p.assist_seconds>0,'assistSeconds':round(p.assist_seconds,3),**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
+        return {'type':'room','protocol':VERSION,'code':self.code,'host':self.host,'map':self.map,'laps':self.laps,'target':self.target,'mode':self.mode,'bots':self.bot_states,'phase':self.phase,'race':self.race,'startAt':self.start_at*1000,'serverTime':now()*1000,'reason':self.reason,**({'resultPlayers':self.result_players} if self.result_players is not None else {}),**({'items':list(self.items.values())} if self.mode in ('item','escape') else {}),**({'escape':escape.snapshot(self)} if self.mode=='escape' else {}),'players':[{'id':p.id,'name':p.name,'outfit':p.outfit,'ready':p.ready,'lane':p.seat_lane if self.reconnect_race else (i-(len(self.peers)-1)/2)*1.6,'state':p.state,'finishMs':p.finished,'connected':p.reserved_until is None,'autopilot':self.reconnect_race and p.reserved_until is not None and p.finished is None and self.phase in ('countdown','race'),'assisted':p.assist_seconds>0,'assistSeconds':round(p.assist_seconds,3),**({'combat':combat.snapshot(p)} if self.mode in ('combat','item') else {}),**({'world':world.snapshot(p)} if self.mode in ('item','escape') else {}),**({'escape':escape.player_snapshot(p)} if self.mode=='escape' else {})} for i,p in enumerate(self.peers)]}
+    def ensure_results_host(self):
+        # Keep the racing host's identity until settlement; an online player can then rematch.
+        if self.reconnect_race and self.phase=='results':
+            active=[p for p in self.peers if p.reserved_until is None and not p.closing]
+            if active and not any(p.id==self.host for p in active): self.host=active[0].id
+    def settle(self, t):
+        self.advance_bots(t); self.phase='results'; self.updated=t
+        if self.reconnect_race:
+            self.result_players=self.snapshot()['players']
+            self.ensure_results_host()
+        self.broadcast()
     def broadcast(self, periodic=False):
         # Reliable phase changes/events still use the queue. Periodic snapshots are
         # replaceable; skip them for lagging writers instead of queuing old state.
@@ -156,14 +168,14 @@ def disconnect(p):
         # Smooth transition from last confirmed speed; a downed rider waits briefly.
         t=now(); p.assist_at=max(t,r.start_at)+(1.5 if p.state.get('down') else 0)
         if p.state: p.state={**p.state,'v':0 if p.finished is not None or p.state.get('down') else max(0,p.state['v']),'y':0,'boost':False}
-        p.strike=None; r.updated=t; r.broadcast()
+        p.strike=None; r.updated=t; r.ensure_results_host(); r.broadcast()
         return
     detach(p)
 
 def finish_if_complete(r, t):
     if r.phase not in ('countdown','race') or not r.peers or not all(a.finished is not None for a in r.peers):
         return False
-    r.advance_bots(t); r.phase='results'; r.updated=t; r.broadcast()
+    r.settle(t)
     return True
 
 def advance_assist(r, t):
@@ -209,7 +221,7 @@ def resume(p, data, t, abandon=False):
     p.reserved_until=None; p.assist_at=0; p.sent_at=max(t,r.start_at)
     r.peers[r.peers.index(old)]=p
     old.room=None; old.resume_digest=''; old.reserved_until=None
-    r.updated=t
+    r.updated=t; r.ensure_results_host()
     p.send({'type':'resumed','code':r.code,'race':r.race,'id':p.id,'state':dict(p.state),'finishMs':p.finished,'assisted':p.assist_seconds>0,'assistSeconds':round(p.assist_seconds,3)})
     r.broadcast()
 
@@ -308,12 +320,18 @@ def handle(p, data):
         for a in list(r.peers):
             if a.reserved_until is not None: detach(a)
         for a in r.peers: a.resume_digest=''; a.assist_at=a.assist_seconds=0
-        r.reconnect_race=False
+        r.reconnect_race=False; r.result_players=None
         r.phase='lobby'; r.race=''; r.reason=''; r.start_at=0; r.updated=t; r.bots=[]; r.bot_states=[]; r.items.clear(); r.contacts.clear(); r.escape_outcome=''; r.rescue_helper=''; r.rescue_since=0; r.rex_d=-65; r.rex_x=0
         for a in r.peers: combat.reset(a); world.reset(a); escape.reset(a); a.ready=False; a.finished=None; a.state={}
         r.broadcast(); return
     if kind=='state':
         if r.phase not in ('countdown','race') or t<r.start_at or data.get('race')!=r.race or p.finished is not None: return
+        if r.reconnect_race and t>=r.start_at+LAP_TIME_LIMIT*r.laps:
+            deadline=r.start_at+LAP_TIME_LIMIT*r.laps
+            advance_assist(r,deadline)
+            if r.phase!='results':
+                r.reason=f'比赛达到 {int(LAP_TIME_LIMIT*r.laps/60)} 分钟时限'; r.settle(deadline)
+            return
         v=data.get('state');
         if not isinstance(v,dict) or any(not finite(v.get(k)) for k in ('d','x','v','y','seq')): return fail(p,'无效车辆状态')
         seq=v['seq']; old=p.state
@@ -337,7 +355,7 @@ def handle(p, data):
         if d>=finish: p.strike=None; p.finished=round((t-r.start_at)*1000); p.state['v']=0
         if all(a.finished is not None for a in r.peers):
             if r.mode=='escape': escape.finish(r,'escaped','全员成功逃离霸王龙！',t); return
-            r.advance_bots(t); r.phase='results'; r.broadcast()
+            r.settle(t)
         return
     return fail(p,'当前房间状态不支持此操作')
 
@@ -357,7 +375,7 @@ async def ticker():
             world.advance(r,t)
             escape.advance(r,t)
             if r.phase=='race' and t-r.start_at>=LAP_TIME_LIMIT*r.laps:
-                r.phase='results'; r.reason=f'比赛达到 {int(LAP_TIME_LIMIT*r.laps/60)} 分钟时限'; r.updated=t; r.broadcast()
+                r.reason=f'比赛达到 {int(LAP_TIME_LIMIT*r.laps/60)} 分钟时限'; r.settle(t)
             if r.phase in ('countdown','race'):
                 # Results only need occasional delivery; snapshots also carry server time.
                 r.broadcast(periodic=True)
