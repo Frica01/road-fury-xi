@@ -212,3 +212,5 @@
 - 接力：src/drive-feel.js roadEventOptions/planRoadEvent/roadEventWarning/roadEventDue；src/game.js spawnEvent/chaosStep/clearEvent/extraStep/worldUpdate。回归修复 p40 CI 的 v131b_gameplay_test.mjs 敌方攻击片段重复 const rivalContacts、闪避 beep mock，并更新旧 hazard 测试夹具，保持原断言。
 
 基线 73d6c48 的 CI 46848051123：Docker container 成功，regression 在 npm test 因 v131b_gameplay_test.mjs 抽取片段重复声明 rivalContacts 失败。本轮修复测试片段边界，保留原AI攻击逻辑测试。本环境此前无法直接克隆 GitHub，连接器交付；新 CI 待核实。真实浏览器与设备未验收。
+
+- 本轮隔离JS环境执行实际已提交 drive_feel_test.mjs（等值断言适配器）34/34；game.js 去除模块 import 后语法编译通过；实际 AI windup 片段测试 6/6（命中、距离、侧向、腾空、护盾、倒地）；实际 chaosStep + sweptContact 逻辑隔离测试 6/6（干净通过、重复奖励、碰撞、跳变、巨兽互斥、无安全位置延期），非完整浏览器或真实设备测试。完整CI待确认。
