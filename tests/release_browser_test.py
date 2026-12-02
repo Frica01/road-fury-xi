@@ -198,7 +198,9 @@ with sync_playwright() as p:
     # Showroom clones animate without mutating live race head/tail transforms.
     page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
     assert page.evaluate('roadQA.artAudit().preview') and page.locator('#skinPreview canvas').count()==1
-    page.evaluate("window.firstGarageCanvas=document.querySelector('#skinPreview canvas');document.querySelector('#wardrobeClose').click();document.querySelector('#wardrobeOpen').click()")
+    page.evaluate("window.firstGarageCanvas=document.querySelector('#skinPreview canvas');document.querySelector('#wardrobeClose').click()")
+    page.wait_for_function("roadQA.garageAudit().id===null")
+    page.evaluate("document.querySelector('#wardrobeOpen').click()")
     assert page.evaluate("window.firstGarageCanvas===document.querySelector('#skinPreview canvas')")
     page.evaluate("document.querySelector('[data-view=vehicle]').click()")
     for mount in ('duck','dragon','owl','chair','fish','sword','shuttle'):
