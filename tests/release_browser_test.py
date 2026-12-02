@@ -46,6 +46,25 @@ with sync_playwright() as p:
     assert not any('jungle-soil' in url for url in texture_urls()),texture_urls()
     page.evaluate("document.querySelector('[data-scene=rift]').click()")
     print('PASS per-world texture loading with unchanged source images',flush=True)
+    # Actual settings DOM and game engine. QA already prevents production storage writes.
+    page.evaluate("document.querySelector('#raceType').value='item';document.querySelector('#advancedSettings').showModal();document.querySelector('#secretPanel').open=true")
+    page.locator('#secretInput').fill('NITRO999')
+    page.locator('#secretApply').click()
+    assert '无限氮气已启用' in page.locator('#secretStatus').inner_text()
+    page.evaluate("document.querySelector('#advancedSettings').close();roadQA.start('road');roadQA.scenario({d:150,x:0,v:50,nitro:1,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12)")
+    assert page.evaluate('roadQA.state().nitro')==100
+    assert not page.locator('#secretInfinity').evaluate('e=>e.hidden')
+    page.evaluate("document.querySelector('#advancedSettings').showModal();document.querySelector('#secretPanel').open=true")
+    page.locator('#secretInput').fill('NORMAL')
+    page.locator('#secretApply').click()
+    assert '仍不计奖励' in page.locator('#secretStatus').inner_text()
+    page.evaluate("document.querySelector('#advancedSettings').close();roadQA.scenario({finish:true})")
+    assert '娱乐局' in page.locator('#resultReason').inner_text()
+    assert page.locator('#resultReward').inner_text()=='—'
+    page.evaluate("roadQA.menu();roadQA.start('road');roadQA.scenario({d:150,x:0,v:50,nitro:50,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12)")
+    assert page.evaluate('roadQA.state().nitro')<50
+    page.evaluate("roadQA.menu();document.querySelector('[data-scene=rift]').click()")
+    print('PASS actual settings commands, unlimited finite meter, sticky entertainment result, normal restart',flush=True)
     # Explicit existing values must win, including zero. Keep QA saves isolated.
     page.evaluate("localStorage.setItem('rf11settings',JSON.stringify({musicVolume:0,engineVolume:85,effectsVolume:45}))")
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)

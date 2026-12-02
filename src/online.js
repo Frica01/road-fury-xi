@@ -73,7 +73,7 @@
     if(m.type==='world'){window.roadOnlineGame?.world(m);return;}
     if(m.type==='combat'){window.roadOnlineGame?.combat(m);return;}
     if(m.type==='correction'){window.roadOnlineGame?.correct(m);return;}
-    if(m.type!=='room')return;if(pending&&(!ack||pending!=='resume'||!matches(m)))return;const resuming=!!ack;if(resuming)clearPending();room=m;if(ticket&&(m.race!==ticket.race||m.phase==='aborted'||m.phase==='lobby'))setTicket(null);lastRoom=performance.now();render();networkStatus();
+    if(m.type!=='room')return;if(pending&&(!ack||pending!=='resume'||!matches(m)))return;const resuming=!!ack;if(resuming)clearPending();room=m;window.roadSecretOnline?.();if(ticket&&(m.race!==ticket.race||m.phase==='aborted'||m.phase==='lobby'))setTicket(null);lastRoom=performance.now();render();networkStatus();
     if((['countdown','race'].includes(m.phase)||(resuming&&m.phase==='results'))&&started!==m.race){if(!window.roadEngineReady||!window.roadOnlineGame){if(resuming){closeSocket(true);show();}else{send('leave');setTicket(null);}report('3D 引擎尚未就绪，请重试');return;}started=m.race;dialog.close();try{window.roadOnlineGame.start(m,self,resuming);}catch(e){if(resuming){closeSocket(true);}else{send('leave');setTicket(null);}window.roadOnlineGame.abort();show();report('无法启动比赛：'+e.message);}}
     if(m.phase==='results'&&started===m.race)window.roadOnlineGame?.result(m);
     if(m.phase==='aborted'&&started===m.race){window.roadOnlineGame?.abort();started='';show();report(m.reason);}
