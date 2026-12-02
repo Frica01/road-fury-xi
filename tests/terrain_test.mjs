@@ -28,4 +28,23 @@ test('actual jumpStep ignores locked terrain launch',()=>{const {p,peak}=gameFli
 test('quality tiers preserve high default and reduce mobile work on auto',()=>{const hi=renderProfile('high',true,3),lo=renderProfile('low',true,3),mid=renderProfile('auto',true,3);assert.equal(hi.q,'high');assert.equal(hi.chunks,100);assert.equal(hi.ratio,1.6);assert.equal(mid.q,'mid');assert.equal(lo.chunks,60);assert.equal(lo.bloom,false);assert.equal(lo.shadows,false);assert.ok(lo.trafficRange<hi.trafficRange);assert.ok(lo.mapInterval>hi.mapInterval);});
 test('frame budget only throttles idle rendering, never active race',()=>{assert.equal(renderDue(1,0,true,false,false),true);assert.equal(renderDue(20,0,false,false,false),false);assert.equal(renderDue(70,0,false,false,false),true);assert.equal(renderDue(70,0,false,true,false),false);assert.equal(renderDue(110,0,false,true,false),true);assert.equal(renderDue(110,0,true,false,true),false);});
 test('actual source wires grade, airborne motion, pitch, minimap and quality',()=>{for(const t of ['height=elevation','grade(player.d,player.x)','jumpStep(dt,prevD,prevX)','Math.atan2(vy','gradeHUD','renderSettings.chunks','visualBudget.post)composer.render();else renderer.render','lastMap>=renderSettings.mapInterval'])assert.ok(s.includes(t),t);});
+// Actual landing handlers, driven through the real integrator at high impact velocity.
+const rivalCode=s.slice(s.indexOf('function rivalFlight('),s.indexOf('function jumpStep('));
+for(const hz of [30,60,120])for(const initialVy of [-18,-35,-60]){
+ test('solo landing preserves momentum '+hz+'Hz '+initialVy+'m/s',()=>{
+  const p={d:250,x:0,v:80,down:0,contacts:3,rescues:2};let collisions=0;
+  const c=vm.createContext({player:p,jumpY:12,jumpV:initialVy,jumpCD:.5,chaos:{},trap:0,obstacleLock:0,airborneStep:(d0,d1,y,vy,dt,g,allow)=>airborneStep(d0,d1,y,vy,dt,g,allow,undefined,{dy:0,tangent:0,endTangent:0,grade:0,curvature:0}),TERRAIN_GRAVITY,boostActive:true,nitro:73,coins:17,onlineRace:null,say(){},tone(){},obstacleImpact(){collisions++;p.down=1;p.v=0;}});
+  vm.runInContext(jumpCode+'\n'+rivalCode,c);
+  const r={d:250,x:0,v:80,down:0,airY:12,airV:initialVy};
+  for(let i=0;i<hz*3;i++){let old=p.d;p.d+=p.v/hz;c.jumpStep(1/hz,old);let oldR=r.d;r.d+=r.v/hz;c.rivalFlight(r,oldR,1/hz);if(c.jumpY===0&&r.airY===0)break;}
+  assert.equal(c.jumpY,0);assert.equal(c.jumpV,0);assert(p.lastLanding>14);assert.equal(p.v,80);assert.equal(p.down,0);assert.equal(p.contacts,3);assert.equal(p.rescues,2);assert.equal(c.obstacleLock,0);assert.equal(c.boostActive,true);assert.equal(c.nitro,73);assert.equal(c.coins,17);assert.equal(collisions,0);assert(p.landingShake>0&&p.landingShake<=.24);assert.equal(r.v,80);assert.equal(r.down,0);assert.equal(r.airY,0);assert.equal(r.airV,0);
+ });
+}
+test('online protocol 6 retains both old landing thresholds',()=>{
+ for(const [landing,expectedV,expectedCrash] of [[10,80,0],[20,65.6,0],[35,0,1]]){
+  const p={d:250,x:0,v:80,down:0};let crashes=0;
+  const c=vm.createContext({player:p,jumpY:1,jumpV:-landing,jumpCD:0,chaos:{},trap:0,obstacleLock:0,onlineRace:{},boostActive:true,TERRAIN_GRAVITY,airborneStep:()=>({y:0,vy:0,landing,launched:false}),say(){},obstacleImpact(name,severe){assert.equal(name,'重着陆');assert(severe);crashes++;p.v=0;p.down=1;}});
+  vm.runInContext(jumpCode,c);c.jumpStep(1/60);assert(Math.abs(p.v-expectedV)<1e-8);assert.equal(crashes,expectedCrash);
+ }
+});
 console.log(`${n} passed (terrain and performance CPU tests)`);
