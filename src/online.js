@@ -95,9 +95,9 @@
  $('onlineClose').onclick=()=>{if(room){send('leave');closeSocket();}else closeSocket(true);dialog.close();};
  const roomBody=$('onlineBody');let drag=null,suppressClick=false;
  roomBody.addEventListener('pointerdown',e=>{suppressClick=false;if(!window.roadViewport?.rotated||e.pointerType!=='touch'||!e.isPrimary||e.target.closest?.('input,select,textarea,button,label'))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,top:roomBody.scrollTop,moved:false};});
- roomBody.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.abs(dx)<8)return;if(!drag.moved&&Math.abs(dx)<Math.abs(dy)){drag=null;return;}drag.moved=true;suppressClick=true;try{roomBody.setPointerCapture(e.pointerId);}catch{}roomBody.scrollTop=drag.top+dx;if(e.cancelable)e.preventDefault();});
+ roomBody.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.abs(dx)<8)return;if(!drag.moved&&Math.abs(dx)<Math.abs(dy)){drag=null;return;}drag.moved=true;suppressClick=true;roomBody.scrollTop=drag.top+dx;if(e.cancelable)e.preventDefault();});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])roomBody.addEventListener(type,e=>{if(drag?.id===e.pointerId)drag=null;});
- roomBody.addEventListener('click',e=>{if(suppressClick){suppressClick=false;e.preventDefault();e.stopPropagation();}},true);
+ roomBody.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){suppressClick=false;e.preventDefault();e.stopPropagation();}},true);
  dialog.addEventListener('cancel',e=>{e.preventDefault();$('onlineClose').click();});dialog.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation();});
  $('onlineCreate').onclick=()=>enter('create');$('onlineJoin').onclick=()=>enter('join');$('onlineReady').onclick=()=>{if(room){const mine=room.players.find(p=>p.id===self);send('ready',{ready:!mine?.ready});}};
  $('onlineStart').onclick=()=>send('start');map.onchange=()=>{if(room)send('map',{map:map.value});};$('onlineRematch').onclick=()=>send('rematch');$('onlineSeriesReset').onclick=()=>{if(room?.phase==='lobby'&&room.host===self&&room.series?.rounds&&confirm('重置当前比赛模式的累计积分？其他模式积分不受影响。'))send('series_reset');};
