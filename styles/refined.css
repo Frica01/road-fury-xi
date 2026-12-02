@@ -464,3 +464,8 @@ body.landscape-ui #overlay .menu-header #guideOpen{margin:0;flex:none}
 
 /* ACCESSIBILITY II: explicit reward equip action and unobtrusive first-visit guide. */
 #resultEquip[hidden]{display:none!important}#resultEquip:not([hidden]){background:#34554d;color:#e5fff4;border:1px solid #9cddd5;min-height:44px}#resultEquip:disabled{opacity:.7}#flameRewardList article button{min-height:44px;margin:0;padding:6px 8px;font-size:12px;border-radius:6px}#flameRewardList .flame-swatch{opacity:1}#overlay #guideOpen.guide-new{border:1px solid #ebbd77;color:#ffe0a6}#overlay #guideOpen.guide-new:after{content:' · 新手';font-size:10px}
+
+/* ACCESSIBILITY III: compact, explicit auto-throttle switch; no extra HUD panel. */
+body.mobile.playing #touch .top #autoGasQuick{font-size:11px;min-height:44px;padding:5px 8px;touch-action:manipulation}
+body.mobile.playing #touch .top #autoGasQuick[aria-pressed=true]{background:#315d50e8;color:#e3fff2;border-color:#9cddd5}
+body.mobile.playing #touch .top #autoGasQuick:active{transform:scale(.96)}

@@ -41,6 +41,11 @@ with sync_playwright() as w:
         p.evaluate("document.querySelector('#touchHand').value='left';document.querySelector('#touchHand').dispatchEvent(new Event('change'))")
         assert p.evaluate("document.body.dataset.touchHand==='left'")
         p.evaluate("document.querySelector('#touchHand').value='right';document.querySelector('#touchHand').dispatchEvent(new Event('change'))")
+        assert p.locator('#advancedSettings #touchSteer').count()==1 and p.locator('#advancedSettings #touchVibration').count()==1
+        p.evaluate("document.querySelector('#autoGasQuick').click()")
+        assert p.evaluate("document.querySelector('#autoGas').checked && document.querySelector('#autoGasQuick').getAttribute('aria-pressed')==='true'")
+        p.evaluate("document.querySelector('#autoGasQuick').click()")
+        assert p.evaluate("!document.querySelector('#autoGas').checked && document.querySelector('#autoGasQuick').getAttribute('aria-pressed')==='false'")
         assert p.locator('.play-nav button').count()==4
         assert p.locator('#settings #raceType').count()==1
         p.locator('#wardrobeOpen').click()

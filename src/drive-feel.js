@@ -67,3 +67,26 @@ export function stationStep(stations,used,{d,previousD,x,speed,air,boost,down,ni
  const gain=Math.min(z.reward,Math.max(0,100-nitro));if(gain<=0)return null;
  used.add(z.id);return {station:z,gain,nitro:nitro+gain};
 }
+
+
+// ACCESSIBILITY III: shape only the touch steering axis; retain full-scale input.
+export function touchSteering(value,preset='standard'){
+ const v=Number.isFinite(value)?Math.max(-1,Math.min(1,value)):0;
+ const [dead,power]=preset==='soft'?[.18,1.35]:preset==='quick'?[.07,.75]:[.12,1];
+ const magnitude=Math.abs(v);
+ if(magnitude<=dead)return 0;
+ return Math.sign(v)*Math.pow((magnitude-dead)/(1-dead),power);
+}
+// Frame-edge feedback, not per simulation substep. Baseline on pause/start.
+export function touchFeedback(previous,current,now,enabled){
+ const next={...current,last:previous?.last??-Infinity};
+ if(!enabled||!previous||!previous.active||!current.active)return {state:next,pattern:null};
+ if(now-next.last<160)return {state:next,pattern:null};
+ const pattern=current.contacts>previous.contacts?[45,35,35]:
+  current.rescues>previous.rescues?[20,35,20]:
+  current.air&&!previous.air?30:
+  current.attack&&!previous.attack?18:
+  current.boost&&!previous.boost?24:null;
+ if(pattern!==null)next.last=now;
+ return {state:next,pattern};
+}

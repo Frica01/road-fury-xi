@@ -92,7 +92,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const settings=$('settings'),advanced=make('dialog','rc2-settings');advanced.id='advancedSettings';advanced.setAttribute('aria-labelledby','advancedTitle');
  const head=make('header','rc2-dialog-head'),title=make('h2','','高级设置'),close=make('button','','完成');title.id='advancedTitle';close.type='button';close.onclick=()=>advanced.close();head.append(title,close);advanced.append(head);
  const fields=make('div','rc2-fields');fields.id='advancedFields';advanced.append(fields);document.body.append(advanced);
- for(const id of ['quality','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle','touchSize','touchOpacity','touchHand'])fields.append($(id).closest('label'));
+ for(const id of ['quality','smoothMode','climateMode','cameraMode','controlMode','gamepadEnabled','autoGas','ghostToggle','touchSize','touchOpacity','touchHand','touchSteer','touchVibration'])fields.append($(id).closest('label'));
  fields.append($('controlModeInfo'));const help=settings.querySelector('.control-hint');if(help)fields.append(help);
  advanced.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
  const advancedOpen=make('button','rc2-open','⚙ 高级设置 · 画质 / 天气 / 操作 ›');advancedOpen.type='button';advancedOpen.id='advancedOpen';advancedOpen.onclick=()=>{if(!advanced.open)advanced.showModal();};settings.after(advancedOpen);
@@ -185,15 +185,17 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
 })();
 
 // ACCESSIBILITY I: optional quick guide, no mandatory tutorial or extra game state.
-(()=>{const $=id=>document.getElementById(id),dialog=$('accessGuide');$('guideOpen').onclick=()=>{ $('guideControls').textContent=roadViewport.mobile?'方向摇杆：向上加速、左右转向、向下刹车/倒车。动作按钮：氮气、飞跃、攻击。':'W / ↑ 加速，A/D 或左右方向键转向，S / ↓ 刹车，Shift 氮气，空格飞跃，J 攻击。';dialog.showModal();};$('guideClose').onclick=()=>dialog.close();$('guidePractice').onclick=()=>{if($('start').disabled)return;dialog.close();window.roadPracticeRequested=true;window.roadPracticePrevious=$('raceType').value;$('raceType').value='free';syncModeDescription();$('start').click();};$('guideFull').onclick=()=>roadViewport.fullscreen();new MutationObserver(()=>{$('guidePractice').disabled=$('start').disabled;}).observe($('start'),{attributes:true,attributeFilter:['disabled']});$('guidePractice').disabled=$('start').disabled;})();
+(()=>{const $=id=>document.getElementById(id),dialog=$('accessGuide');$('guideOpen').onclick=()=>{ $('guideControls').textContent=roadViewport.mobile?'方向摇杆：向上加速、左右转向、向下刹车/倒车。动作按钮：氮气、飞跃、攻击。顶部油门可切换自动 / 手动，向下推摇杆始终优先刹车。':'W / ↑ 加速，A/D 或左右方向键转向，S / ↓ 刹车，Shift 氮气，空格飞跃，J 攻击。';dialog.showModal();};$('guideClose').onclick=()=>dialog.close();$('guidePractice').onclick=()=>{if($('start').disabled)return;dialog.close();window.roadPracticeRequested=true;window.roadPracticePrevious=$('raceType').value;$('raceType').value='free';syncModeDescription();$('start').click();};$('guideFull').onclick=()=>roadViewport.fullscreen();new MutationObserver(()=>{$('guidePractice').disabled=$('start').disabled;}).observe($('start'),{attributes:true,attributeFilter:['disabled']});$('guidePractice').disabled=$('start').disabled;})();
 
 function applyTouchPreferences(){
  const $=id=>document.getElementById(id),body=document.body;
  body.dataset.touchSize=$('touchSize').value;
  body.dataset.touchOpacity=$('touchOpacity').value;
  body.dataset.touchHand=$('touchHand').value;
+ const auto=$('autoGasQuick'),enabled=$('autoGas').checked;auto.setAttribute('aria-pressed',String(enabled));auto.textContent=enabled?'油门: 自动':'油门: 手动';
 }
-for(const id of ['touchSize','touchOpacity','touchHand'])document.getElementById(id).addEventListener('change',applyTouchPreferences);
+for(const id of ['touchSize','touchOpacity','touchHand','autoGas'])document.getElementById(id).addEventListener('change',applyTouchPreferences);
+document.getElementById('autoGasQuick').onclick=()=>{const auto=document.getElementById('autoGas');auto.checked=!auto.checked;auto.dispatchEvent(new Event('change',{bubbles:true}));};
 applyTouchPreferences();
 
 // A first-visit affordance, never a forced modal. The existing game configuration remains authoritative.
