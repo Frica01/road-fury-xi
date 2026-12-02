@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample} from './vehiclefx.js';
+import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose} from './vehiclefx.js';
 const cache=new Map(),material=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48,side:T.DoubleSide});
 function mechMesh(parent,kind,hero){const key=kind+':'+hero;let g=cache.get(key);if(!g){const data=kind==='body'?bodyMechanics(hero):wheelMechanics(hero);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);}const o=new T.Mesh(g,material);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
 export function makeVehicleRig(body,wheels,upper,arms,tail,front,hero){
@@ -51,11 +51,12 @@ export function mountSpiritAudit(spirit){
 // Independent original meshes: no old motorcycle body is embedded here.
 // Only paint is borrowed. The caller owns/disposes every created geometry and material.
 export function makeCreativeMount(id,paint){
- const root=new T.Group(),materials=[],wings=[],engines=[],tails=[];
+ const root=new T.Group(),materials=[],wings=[],engines=[],tails=[];root.name='mountIdleRoot:'+id;
  const mat=(color,metalness=0,emissive=0)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness:.46,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
  const metal=mat(0x455464,.55),dark=mat(0x202d37,.15),glow=mat(0x67e6df,.2,0x36b8d6),gold=mat(0xdab46a,.3),cream=mat(0xf1ddba),brown=mat(0x987047),white=mat(0xfff7df),black=mat(0x29252b);
  function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
  const ell=(p,m,x,y,z,a,b,c)=>put(p,new T.SphereGeometry(1,18,12),m,x,y,z,a,b,c);
+ const eye=(o,s)=>{o.userData.mountEye=s;return o;};
  const box=(p,m,x,y,z,a,b,c)=>put(p,new T.BoxGeometry(a,b,c),m,x,y,z);
  const cylinder=(p,m,x,y,z,a,b,h)=>put(p,new T.CylinderGeometry(a,b,h,16),m,x,y,z);
  const rod=(p,m,a,b,r)=>{const v=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(v),mid=v.clone().add(end).multiplyScalar(.5);const o=cylinder(p,m,mid.x,mid.y,mid.z,r,r,dir.length());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o;};
@@ -74,7 +75,7 @@ export function makeCreativeMount(id,paint){
   // Wide faceted blade with a central luminous spine and compact guard.
   const shape=new T.Shape();shape.moveTo(0,-1.48);shape.lineTo(.35,-.94);shape.lineTo(.21,.87);shape.lineTo(0,1.10);shape.lineTo(-.21,.87);shape.lineTo(-.35,-.94);shape.closePath();
   const blade=put(root,new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelSize:.04,bevelThickness:.035,bevelSegments:1,steps:1}),paint,0,.18,0);blade.rotation.x=Math.PI/2;
-  box(root,glow,0,.225,-.12,.065,.035,1.95);box(root,gold,0,.23,.92,.81,.14,.16);
+  box(root,glow,0,.225,-.12,.065,.035,1.95).name='mountIdleGlow';box(root,gold,0,.23,.92,.81,.14,.16);
   ell(root,gold,0,.22,1.31,.13,.10,.26);box(root,dark,0,.28,1.17,.16,.12,.44);
   for(const s of [-1,1]){ell(root,gold,s*.34,.23,.92,.11,.10,.12);engines.push(ell(root,glow,s*.12,.27,1.20,.055,.045,.18));}
  }else if(id==='owl'){
@@ -82,10 +83,10 @@ export function makeCreativeMount(id,paint){
   ell(root,brown,0,3.14,.09,.46,.37,.54);ell(root,cream,0,3.12,-.20,.34,.30,.24);
   ell(root,brown,0,3.48,-.27,.40,.34,.36);
   for(const s of [-1,1]){
-   ell(root,cream,s*.17,3.49,-.54,.18,.19,.085);
-   ell(root,gold,s*.17,3.49,-.61,.112,.12,.045);
-   ell(root,black,s*.17,3.49,-.65,.064,.073,.025);
-   ell(root,white,s*.15,3.53,-.67,.021,.025,.014);
+   eye(ell(root,cream,s*.17,3.49,-.54,.18,.19,.085),s);
+   eye(ell(root,gold,s*.17,3.49,-.61,.112,.12,.045),s);
+   eye(ell(root,black,s*.17,3.49,-.65,.064,.073,.025),s);
+   eye(ell(root,white,s*.15,3.53,-.67,.021,.025,.014),s);
    const ear=put(root,new T.ConeGeometry(.11,.24,6),brown,s*.25,3.77,-.23);ear.rotation.z=-s*.24;
    const wing=new T.Group();wing.position.set(s*.34,3.18,.08);wing.name=s<0?'mountWingL':'mountWingR';root.add(wing);wings.push(wing);
    ell(wing,brown,s*.35,0,.02,.48,.105,.29);
@@ -106,8 +107,8 @@ export function makeCreativeMount(id,paint){
   ell(root,light,0,1.23,-1.13,.23,.055,.16);
   ell(root,dark,0,1.25,.39,.31,.10,.32);
   for(const s of [-1,1]){
-   ell(root,black,s*.30,1.37,-.87,.075,.092,.06);
-   ell(root,white,s*.32,1.40,-.91,.026,.028,.025);
+   eye(ell(root,black,s*.30,1.37,-.87,.075,.092,.06),s);
+   eye(ell(root,white,s*.32,1.40,-.91,.026,.028,.025),s);
    ell(root,orange,s*.36,1.18,-.71,.045,.05,.08);
    const wing=new T.Group();wing.position.set(s*.48,.84,.02);root.add(wing);wings.push(wing);
    ell(wing,light,s*.11,0,.17,.15,.23,.43);
@@ -126,9 +127,9 @@ export function makeCreativeMount(id,paint){
   ell(root,mint,0,1.12,-1.11,.31,.21,.25);
   ell(root,paint,0,1.24,.39,.31,.10,.31);
   for(const s of [-1,1]){
-   ell(root,white,s*.30,1.43,-1.00,.105,.12,.06);
-   ell(root,black,s*.32,1.43,-1.045,.066,.079,.035);
-   ell(root,white,s*.34,1.47,-1.065,.022,.024,.015);
+   eye(ell(root,white,s*.30,1.43,-1.00,.105,.12,.06),s);
+   eye(ell(root,black,s*.32,1.43,-1.045,.066,.079,.035),s);
+   eye(ell(root,white,s*.34,1.47,-1.065,.022,.024,.015),s);
    ell(root,coral,s*.35,1.22,-.98,.055,.055,.07);
    const h=put(root,new T.ConeGeometry(.10,.27,8),horn,s*.25,1.75,-.72);h.rotation.z=-s*.30;
    ell(root,teal,s*.39,1.34,-.55,.13,.15,.19);
@@ -188,8 +189,48 @@ export function makeCreativeMount(id,paint){
   ell(tail,fin,0,0,.19,.18,.13,.30);
   for(const s of [-1,1])ell(tail,fin,0,s*.15,.41,.095,.18,.29).rotation.x=s*.42;
  }
+ // Isolate head and eyes at their authored pivots, preserving all world transforms.
+ const pivot=id==='duck'?[0,1.14,-.69]:id==='dragon'?[0,1.16,-.68]:id==='owl'?[0,3.37,-.25]:null;
+ if(pivot){
+  const parts=root.children.filter(o=>o.isMesh&&(id==='owl'?o.position.y>=3.35&&o.position.z<-.1:id==='duck'?o.position.y>=1.13&&o.position.z<-.65:o.position.y>=1.10&&o.position.z<-.55));
+  const head=new T.Group();head.name='mountIdleHead';head.position.set(...pivot);root.add(head);root.updateMatrixWorld(true);
+  for(const o of parts)head.attach(o);
+  for(const s of [-1,1]){
+   const eyes=head.children.filter(o=>o.userData.mountEye===s);if(!eyes.length)continue;
+   const e=new T.Group();e.name=s<0?'mountIdleEyeL':'mountIdleEyeR';e.position.copy(eyes[0].position);head.add(e);head.updateWorldMatrix(true,true);
+   for(const o of eyes)e.attach(o);
+  }
+ }
+ wings.forEach((o,i)=>o.name='mountIdleWing'+i);tails.forEach((o,i)=>o.name='mountIdleTail'+i);
  // Record authored engine dimensions so each unique nozzle pulses without distortion.
- engines.forEach(o=>{o.userData.restZ=o.scale.z;});
+ engines.forEach((o,i)=>{o.userData.restZ=o.scale.z;o.name='mountIdleEngine'+i;});
  const spirit=makeMountSpirit(id,root,materials);
  return {root,materials,wings,engines,tails,spirit,time:0,voiceAt:-Infinity};
+}
+
+
+// Bind only cloned showroom nodes. No shared material mutation, no new frame geometry.
+export function createMountIdleRig(model,id){
+ const root=model.getObjectByName('mountIdleRoot:'+id);if(!root)return null;
+ const nodes=[];root.traverse(o=>{if(/^mountIdle(?:Head|Eye[LR]|Wing\d+|Tail\d+|Engine\d+|Glow)$/.test(o.name))nodes.push({o,rotation:o.rotation.clone(),scale:o.scale.clone()});});
+ return {id,model,nodes,y:model.position.y,roll:model.rotation.z,pose:mountIdlePose(id,0,true)};
+}
+export function stepMountIdle(rig,time,reduced=false,dragging=false){
+ if(!rig)return 0;
+ const p=mountIdlePose(rig.id,time,reduced,dragging);rig.pose=p;
+ rig.model.position.y=rig.y+p.bob;rig.model.rotation.z=rig.roll+p.roll;
+ for(const {o,rotation,scale} of rig.nodes){
+  o.rotation.copy(rotation);o.scale.copy(scale);
+  if(o.name==='mountIdleHead'){o.rotation.x+=p.headX;o.rotation.y+=p.headY;o.rotation.z+=p.headZ;}
+  else if(o.name.startsWith('mountIdleEye'))o.scale.y*=p.blink;
+  else if(o.name.startsWith('mountIdleWing'))o.rotation.z+=(o.name.endsWith('0')?-1:1)*p.wing;
+  else if(o.name.startsWith('mountIdleTail'))o.rotation.y+=p.tail;
+  else if(o.name.startsWith('mountIdleEngine'))o.scale.z*=p.glow;
+  else if(o.name==='mountIdleGlow')o.scale.y*=p.glow;
+ }
+ return p.yaw;
+}
+export function mountIdleAudit(rig){
+ if(!rig)return {id:null,nodes:0,pose:null,finite:true};
+ return {id:rig.id,nodes:rig.nodes.length,pose:{...rig.pose},finite:rig.nodes.every(({o})=>[...o.position.toArray(),...o.scale.toArray(),o.rotation.x,o.rotation.y,o.rotation.z].every(Number.isFinite))};
 }

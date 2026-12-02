@@ -105,3 +105,7 @@
 
 - p22 基线 f43dda1：Game CI 46823520815 completed/success，以对应运行日志为准。
 - MOUNTS IV：扩展 vehicle_test.mjs 的7种主题、确定性有限采样、低/中/高与减动效预算、拟声单次/冷却/静音和猫头鹰滑翔；扩展 release_browser_test.py 的七款实际Three.js实例池检查（启停氮气、暂停、减少动态、摔车、换回sport）。p23与smoke/三项历史美术断言同步。当前容器 git ls-remote 无法解析 GitHub 域名，未本地运行完整Node/Chromium；新CI待核实。真实手机、音效主观听感及生产未验收。
+
+
+- p23 基线 315e77b：Game CI 46824466797 completed/success，以对应运行日志为准。
+- MOUNTS V：新增 vehicle_test.mjs 七款待机数值的确定性/差异/边界/减动效、幼龙打盹和咸鱼扑腾、拖动时办公椅自动转角禁用；扩展 release_browser_test.py 七款实际WebGL车库副本检查（动画推进、比赛头/尾不变、减动效复位、骑手页和关闭清理、恢复sport）。p24与smoke/三项历史美术断言同步。本轮通过GitHub连接器修改，未执行本地完整Node/Chromium；新CI待核实。真实手机、主观美术和生产均未验收。

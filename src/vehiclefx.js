@@ -124,3 +124,24 @@ export function mountSpiritSample(id,index,time){
  else if(id==='shuttle'){x=s*.54+Math.cos(a)*r*.42;y=.68+Math.sin(a)*r*.42;z=1.06+phase*3;sx=.045*fade;sy=sx;sz=.24*fade;}
  return {x,y,z,sx,sy,sz,rx,ry,rz};
 }
+
+
+// MOUNTS V: showroom-only personality, independent of race animation and physics.
+const idleLines=Object.freeze({duck:'嘎嘎！今天也要快乐出发。',dragon:'再睡一小会儿，就能飞升啦。',owl:'咕？你也在看我吗？',chair:'下班倒计时，随时准备起飞。',fish:'别看我这样，我还会扑腾。',sword:'灵气已就绪，御剑待发。',shuttle:'系统自检完成，等待发车。'});
+export function mountIdleLine(id){return Object.hasOwn(idleLines,id)?idleLines[id]:'';}
+export function mountIdlePose(id,time=0,reduced=false,dragging=false){
+ const p={bob:0,roll:0,yaw:0,headX:0,headY:0,headZ:0,blink:1,wing:0,tail:0,glow:1};
+ if(reduced||!mountIdleLine(id))return p;
+ const t=Number.isFinite(time)?Math.max(0,time):0;
+ // Smooth windows avoid snapping at the end of an occasional action.
+ const pulse=(period,start,duration)=>{const x=(t%period-start)/duration;return x>0&&x<1?Math.sin(Math.PI*x)**2:0;};
+ const blink=pulse(4.7,2.0,.24);
+ if(id==='duck'){p.bob=.035*Math.sin(t*3);p.headY=.24*Math.sin(t*2.5);p.headZ=.11*Math.sin(t*3.1);p.wing=.10*Math.sin(t*4);p.blink=1-.93*blink;}
+ else if(id==='dragon'){const nap=pulse(9,3,3.8);p.bob=.035*Math.sin(t*1.8);p.headX=.24*nap+.045*Math.sin(t*2);p.headY=.09*Math.sin(t*1.4);p.blink=1-.94*Math.max(nap,blink);p.wing=.075*Math.sin(t*2);p.tail=.16*Math.sin(t*2.2);}
+ else if(id==='owl'){const curious=pulse(6,1.2,3);p.bob=.045*Math.sin(t*2.2);p.headZ=.24*curious*Math.sin(t*1.6);p.headY=.30*curious;p.blink=1-.94*blink;p.wing=.08*Math.sin(t*2.4);}
+ else if(id==='chair'){p.yaw=dragging?0:.58*Math.sin(t*.75);p.bob=.012*Math.sin(t*2);p.glow=1+.17*Math.sin(t*2.6);}
+ else if(id==='fish'){const flop=pulse(6,1.6,1.7);p.bob=.035*flop;p.roll=.11*flop*Math.sin(t*14);p.tail=.31*flop*Math.sin(t*13);}
+ else if(id==='sword'){p.bob=.085+.065*Math.sin(t*1.8);p.roll=.035*Math.sin(t*1.4);p.glow=1+.25*Math.sin(t*2);}
+ else if(id==='shuttle'){p.bob=.05*Math.sin(t*2.2);p.roll=.025*Math.sin(t*1.4);p.glow=1+.22*Math.sin(t*3.5);}
+ return p;
+}

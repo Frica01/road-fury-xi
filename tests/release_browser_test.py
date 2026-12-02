@@ -93,6 +93,27 @@ with sync_playwright() as p:
     page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='sport';el.dispatchEvent(new Event('change'));}""")
     audit=page.evaluate('roadQA.mountAudit()')
     assert audit['shellVisible'] and audit['wheelVisible'] and audit['riderY']==0 and audit['spirit']['id'] is None,audit
+    # Showroom clones animate without mutating live race head/tail transforms.
+    page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
+    for mount in ('duck','dragon','owl','chair','fish','sword','shuttle'):
+        page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
+        before=page.evaluate('roadQA.garageAudit()')
+        page.evaluate('roadQA.garageTick(60)')
+        after=page.evaluate('roadQA.garageAudit()')
+        assert after['id']==mount and after['finite'] and after['nodes']>=2 and after['time']>before['time'],after
+        assert before['liveHead']==after['liveHead'] and before['liveTail']==after['liveTail'],(before,after)
+        assert after['pose']!=before['pose'],(before,after)
+        page.emulate_media(reduced_motion='reduce')
+        page.evaluate('roadQA.garageTick(2)')
+        quiet=page.evaluate('roadQA.garageAudit()')
+        assert quiet['pose']=={'bob':0,'roll':0,'yaw':0,'headX':0,'headY':0,'headZ':0,'blink':1,'wing':0,'tail':0,'glow':1},quiet
+        page.emulate_media(reduced_motion='no-preference')
+        print(f'PASS showroom idle clone and reduced motion: {mount}',flush=True)
+    page.evaluate("document.querySelector('[data-view=rider]').click()")
+    assert page.evaluate('roadQA.garageAudit().id') is None
+    page.evaluate("document.querySelector('[data-view=vehicle]').click();document.querySelector('#wardrobeClose').click()")
+    page.wait_for_function('roadQA.garageAudit().id===null')
+    page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='sport';el.dispatchEvent(new Event('change'));roadQA.menu();}""")
     d=page.evaluate('roadQA.diagnostic()')
     assert d['chunkCount']==0 and d['contextLost']==0 and not errors and not bad and not d['errors'], (d,errors,bad)
     print('PASS 12 worlds, 5 modes represented; menu cleanup; no page/resource errors',flush=True)
