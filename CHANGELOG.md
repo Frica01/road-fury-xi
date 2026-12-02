@@ -190,3 +190,9 @@
 - 单机高速超车采用移动双方的相对位移、速度、横向净空及实际碰撞/高度校验，每名对手单局最多记一次；车流擦身沿用原连续接触区判定，纯竞速新增仅表现反馈。4.5秒连续超车/擦身合并计数，碰撞、摔车、复位清连击，暂停冻结比赛时钟；本局结算展示超车/擦身/最高连击，不写存档、不新增奖励。原道具/经典赛擦身氮气最多+12、2秒冷却保留，显示实际增量。
 - 复用原速度HUD NITRO位置、原2D速度线、原FOV/音频节点，连击显示2.2秒，短脉冲0.65秒，声音提示至少间隔0.28秒；增强单机巡航边缘速度感、发动机滤波、氮气声浪，仍限制65/40/24条速度线、强度1、附加FOV15.6度；减少动态效果关闭速度线/FOV，静音及后台保持原规则。无新3D模型/灯光/纹理，联机不启用新增表现，物理/氮气消耗恢复/奖励/协议6不变。
 - 接力：src/drive-feel.js cleanOvertake/speedRun/syncSpeedRun/recordSpeedRun/speedMoment/speedFeedback；src/game.js speedEvent、rival/traffic substep、drawRush、finishSession、audioFrame；src/immersion.js windMix。PWA p39。新增专项覆盖正反向、净空/碰撞/低速/腾空拒绝、连击超时/中断、视觉上限与静音。
+
+
+### PLAYABILITY II · 暴力美学（开发候选）
+- 棍棒暖色重击、铁链冷色多段弧光及金属短音；独立确认命中/反击/击倒/格挡/闪避/挥空/受击的有界反馈。单机武器手臂动作视觉峰值前移，联机保持服务器蓄力时序；只消费真实结算事件，挥空与闪避不显示命中粒子。保留原0.025秒单机命中停顿、攻击距离、伤害、冷却、氮气奖励、击倒和联机裁决，不新增攻击方式。
+- 复用combatFX画布与已有音频节点，最多14/10/6个命中粒子，高/中/低画质弧光按档收敛，不新增常驻3D资源、灯光或纹理；减少动态效果仅显示短文字，不绘制弧光与粒子。暂停、结束、回菜单、重赛清理提示；联机不新增命中停顿或协议字段。
+- 接力：src/drive-feel.js combatStyle/combatMotion/combatMoment；src/game.js combatDraw/resolveStrike/onlineCombatEvent/pose。PWA p40。新增武器曲线、七类事件、粒子预算和实际攻防路径断言；修复p39四份结算VM夹具缺失speedStats的问题，保留原断言并补充统计展示验证。
