@@ -381,10 +381,12 @@ with sync_playwright() as p:
         mobile.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
         mobile.evaluate("document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'))")
         assert mobile.locator('#start').evaluate("e=>e.offsetHeight>=44 && getComputedStyle(e,'::before').maskImage!=='none'")
+        assert mobile.locator('#start').evaluate("e=>{const r=e.getBoundingClientRect(),p=e.closest('.setup-panel').getBoundingClientRect();return r.top>=p.top && r.bottom<=p.bottom && r.bottom<=innerHeight}")
         mobile.screenshot(path=str(evidence/'menu-mobile-844x390.png'))
         mobile.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(180)")
         mobile.wait_for_function("roadQA.mountThumbAudit().count===20 && [...document.querySelectorAll('#mountBrowser .mount-thumb')].every(i=>i.complete && i.naturalWidth===160)")
         assert mobile.locator('#mountBrowser').evaluate("e=>e.scrollWidth<=e.clientWidth+2")
+        assert mobile.locator('#mountBrowser [data-mount-id]').first.evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
         mobile.screenshot(path=str(evidence/'garage-mobile-844x390.png'))
         print('PASS mobile landscape action icons, 20 model thumbnails and no card overflow',flush=True)
     finally:
