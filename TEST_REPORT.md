@@ -200,3 +200,5 @@
 - 接力：src/drive-feel.js combatStyle/combatMotion/combatMoment；src/game.js combatDraw/resolveStrike/onlineCombatEvent/pose。PWA p40。新增武器曲线、七类事件、粒子预算和实际攻防路径断言；修复p39四份结算VM夹具缺失speedStats的问题，保留原断言并补充统计展示验证。
 
 基线 bee0f0f 的 CI 46846673624：container 成功，regression 在 npm test 因 session/release/v131b_gameplay/career 独立结算夹具未注入 speedStats 而失败。本轮修复夹具并增加结果统计断言，不跳过原测试。当前环境 git ls-remote 因 DNS 失败；通过连接器交付，新增 CI 待核实，真实 GPU、设备音画体验未测。
+
+- 隔离 JS 执行已提交纯函数及现有 drive_feel_test.mjs（断言适配）31/31；提取真实 resolveStrike 验证命中/反击/击倒/挥空/格挡 5/5，原氮气及命中停顿断言通过；canvas mock 低画质/减动效/暂停清理/挥空 4/4；game.js 去除 import 后语法编译通过。非完整 Node/浏览器/真机运行。
