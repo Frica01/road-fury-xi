@@ -158,12 +158,26 @@ with sync_playwright() as p:
     fun=page.evaluate("roadQA.funRivalProbe(0,'high')")
     assert fun['cached']==5 and sorted(r['id'] for r in fun['rows'])==['broom','carpet','cart','duck','toilet'],fun
     assert sum(r['full'] for r in fun['rows'])==2 and all(r['full']!=r['simple'] and not r['shell'] and not r['wheels'] and r['riderAttached'] and 0<r['simpleMeshes']<r['fullMeshes'] for r in fun['rows']),fun
+    model_ids={r['id']:(r['uuid'],r['simpleUuid']) for r in fun['rows']}
+    assert all(r['finite'] and r['detailHidden'] and r['standing']==(r['id'] in ('cart','carpet')) and abs(r['riderY']-r['lift'])<.08 for r in fun['rows']),fun
+    for mount in model_ids:
+        recovery=page.evaluate('id=>roadQA.funRivalRecovery(id)',mount)
+        assert recovery['detached'] and recovery['attached'] and not recovery['down'] and not recovery['shell'] and set(recovery['phases'])=={'fall','ground','rise','approach','brace','mount'},recovery
+        assert recovery['standing']==(mount in ('cart','carpet')) and abs(recovery['riderY']-recovery['lift'])<.08,recovery
+    print('PASS all five AI mount crash recovery phases and standing poses',flush=True)
     fun=page.evaluate("roadQA.funRivalProbe(0,'low')")
     assert sum(r['full'] for r in fun['rows'])==1,fun
     fun=page.evaluate("roadQA.funRivalProbe(120,'high')")
     assert all(r['simple'] and not r['full'] for r in fun['rows']),fun
     page.evaluate('roadQA.menu()')
     assert page.evaluate('roadQA.funRivalAudit()')=={'cached':5,'rows':[]}
+    for _ in range(3):
+        page.evaluate("document.querySelector('#raceType').value='item';syncModeDescription();roadQA.start('road',true)")
+        again=page.evaluate("roadQA.funRivalProbe(0,'high')")
+        assert again['cached']==5 and {r['id']:(r['uuid'],r['simpleUuid']) for r in again['rows']}==model_ids,again
+        page.evaluate('roadQA.menu()')
+        assert page.evaluate('roadQA.funRivalAudit()')=={'cached':5,'rows':[]}
+    print('PASS three AI mount pool reuse cycles, identical model UUIDs',flush=True)
     page.evaluate("document.querySelector('#raceType').value='time';syncModeDescription();roadQA.start('road',true)")
     assert page.evaluate('roadQA.funRivalAudit()')['rows']==[]
     page.evaluate('roadQA.menu()')
