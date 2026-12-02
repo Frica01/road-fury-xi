@@ -3,7 +3,7 @@ const locations={road:940,jungle:2780,rift:940,tibet:2800,desert:4690,heaven:940
 export const GAP_HALF=3.4,GAP_CLEARANCE=.45,GAP_MARGIN=.55,GAP_DEPTH=5;
 export function crossings(id){const start=locations[id];return start===undefined?[]:[{start,end:start+10,half:GAP_HALF,label:'断桥 · 两侧绕行或飞跃'}];}
 export function crossingAt(id,d){return crossings(id).find(g=>d>=g.start&&d<g.end)||null;}
-export function crossingAhead(id,d){const g=crossings(id).find(g=>d<g.end&&d>=g.start-250);return g?{...g,distance:Math.max(0,g.start-d)}:null;}
+export function crossingAhead(id,d,lookahead=250){const g=crossings(id).find(g=>d<g.end&&d>=g.start-lookahead);return g?{...g,distance:Math.max(0,g.start-d)}:null;}
 export function gapUnsafe(id,d,x,margin=GAP_MARGIN){return crossings(id).some(g=>d>g.start-margin&&d<g.end+margin&&Math.abs(x)<g.half+margin);}
 // Clip the swept movement segment to the unsupported rectangle, then check clearance at both ends.
 export function gapContact(id,d0,x0,y0,d1,x1,y1){

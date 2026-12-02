@@ -587,3 +587,17 @@ body.mobile.playing #right #racePulseHUD{grid-column:1/-1;order:0;font-size:9px;
 
 /* MOBILE FINAL: confirmation stays inside the existing landscape pause dialog. */
 #racePause .race-pause-actions[hidden]{display:none!important}#raceConfirmAccept{background:#a14538;color:#fff;border-color:#db8577}#raceConfirmCancel{background:#324859;color:#f0f6fa}#racePause[data-confirm]:not([data-confirm='']) .race-pause-copy{border-left-color:#db8577}
+
+/* DANGER ALERT: inked comic warning, top-centre, never captures input. */
+#dangerHUD,body.mobile #dangerHUD,body.mobile.playing #dangerHUD{--danger-ink:#171512;--danger-paper:#ffdb65;top:calc(max(8px,var(--safe-t,0px)) + 5px);max-width:min(54%,390px);width:max-content;min-width:180px;padding:5px 13px 6px;background:var(--danger-paper);border:3px solid var(--danger-ink);border-radius:2px;color:#211810;box-shadow:4px 4px 0 #111b;white-space:normal;overflow:visible;text-overflow:clip;text-shadow:none;line-height:1.15;transform:translateX(-50%) rotate(-1.5deg);pointer-events:none}
+#dangerHUD[data-level=urgent]{--danger-paper:#ff6354;color:#22110d}
+#dangerHUD .danger-comic-head{display:flex;align-items:center;justify-content:center;gap:6px}
+#dangerHUD .danger-comic-head strong{font:1000 italic clamp(15px,2.7vmin,23px)/1.1 system-ui;letter-spacing:.03em}
+#dangerHUD .danger-bang{display:grid;place-items:center;width:23px;height:22px;background:#191611;color:#ffe78a;clip-path:polygon(50% 0,100% 95%,0 95%);font:bold 15px/1 system-ui;padding-top:5px}
+#dangerHUD .danger-en{font:900 italic 9px/1 system-ui;letter-spacing:0;transform:rotate(-8deg)}
+#dangerDetail{font:800 12px/1.2 system-ui;margin-top:3px}#dangerAction{font:800 12px/1.25 system-ui;margin-top:2px;background:#1e1a16;color:#fff5dc;padding:2px 5px}
+body.mobile.playing #dangerHUD{top:calc(max(8px,var(--safe-t,0px)) + 37px);min-width:150px;max-width:52%;padding:4px 9px}
+body.mobile #dangerDetail,body.mobile #dangerAction{font-size:10px}body.mobile #dangerHUD .danger-comic-head strong{font-size:16px}
+body.playing:has(#dangerHUD[data-level]:not([style*="display: none"])) #msg:not(.finish-moment){top:calc(max(8px,var(--safe-t,0px)) + 90px)}
+body.mobile.playing:has(#dangerHUD[data-level]:not([style*="display: none"])) #msg:not(.finish-moment){top:calc(max(8px,var(--safe-t,0px)) + 105px)}
+@media(prefers-reduced-motion:reduce){#dangerHUD{transform:translateX(-50%)}}
