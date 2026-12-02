@@ -190,3 +190,5 @@
 - 接力：src/drive-feel.js cleanOvertake/speedRun/syncSpeedRun/recordSpeedRun/speedMoment/speedFeedback；src/game.js speedEvent、rival/traffic substep、drawRush、finishSession、audioFrame；src/immersion.js windMix。PWA p39。新增专项覆盖正反向、净空/碰撞/低速/腾空拒绝、连击超时/中断、视觉上限与静音。
 
 基线 ff3d203 的 Game CI 46845247237 已通过。当前工作环境 GitHub DNS 不可解析，未本地 clone/npm test；通过 GitHub 提交触发实际仓库 CI，结果以 Actions 为准。真实设备视觉、音频、帧时间及发热未验证。
+
+- 本轮额外在 JS 隔离运行环境从已提交源码执行 drive_feel_test.mjs（替代 Node assert 的等值断言适配器）28/28；实际 windMix 专项 5/5；game.js 去除模块 import 后语法编译通过，缓存入口/worker/PWA/smoke 版本一致 p39。这不替代完整 npm test、真实浏览器和真机验收。完整 CI 仍在运行。
