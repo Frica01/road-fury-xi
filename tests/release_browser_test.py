@@ -251,6 +251,19 @@ with sync_playwright() as p:
         page.evaluate('roadQA.menu();roadQA.step(1)')
         assert not page.locator('#racePulseHUD').is_visible() and not errors and not bad,(race_mode,errors,bad)
         print(f'PASS player loop: {race_mode} finish, no duplicate reward, retry, menu',flush=True)
+    # AIRBORNE: real game loop with controlled high-drop initial state, then a real gap.
+    page.evaluate("roadQA.menu();document.querySelector('#raceType').value='free';syncModeDescription();roadQA.start('road');roadQA.scenario({d:250,x:0,v:65,clearTraffic:true,nitro:73});roadQA.landingProbe(12,-35);roadQA.keys('w',true)")
+    landed=None
+    for _ in range(100):
+        state=page.evaluate('()=>{roadQA.step(1);return roadQA.state()}')
+        if state['jumpY']==0:
+            landed=state
+            break
+    assert landed and landed['lastLanding']>30 and not landed['down'] and landed['v']>55 and landed['nitro']==73,landed
+    page.evaluate("roadQA.scenario({d:939,x:0,v:65,shield:0});roadQA.keys('w',true);roadQA.step(4)")
+    gap=page.evaluate('roadQA.state()')
+    assert gap['down'] and gap['v']<20,gap
+    print('PASS actual high-drop touchdown without crash or speed penalty; real bridge gap still crashes',landed['lastLanding'],landed['v'],flush=True)
     # Actual recovery after a forced crash, sample all phases using bounded frame batches.
     page.evaluate("""()=>{roadQA.menu();document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true,crash:true});}""")
     phases=set()
