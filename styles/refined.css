@@ -983,3 +983,27 @@ html body.mobile.playing #touch .actionPad button:is(.active,:active):not(:disab
  html body.mobile.playing #touch .actionPad button{transition:none}
  html body.mobile.playing #touch .actionPad button:is(.active,:active){transform:none}
 }
+
+/* MOBILE CONTROL IV — inward, larger primary controls; keep the native shell untouched. */
+html body.mobile.playing #touch .actionPad{
+ --pad-size:clamp(48px,calc(var(--game-h)*.165),84px);
+ --rescue-size:clamp(44px,calc(var(--pad-size)*.76),61px);
+ --inward:clamp(16px,calc(var(--game-w)*.028),26px);
+ right:calc(max(18px,var(--safe-r)) + var(--inward));
+}
+html body.mobile[data-touch-size=compact].playing #touch .actionPad{--pad-size:clamp(46px,calc(var(--game-h)*.145),73px)}
+html body.mobile[data-touch-size=large].playing #touch .actionPad{--pad-size:clamp(53px,calc(var(--game-h)*.182),90px)}
+html body.mobile[data-touch-hand=left].playing #touch .actionPad{right:auto;left:calc(max(18px,var(--safe-l)) + var(--inward))}
+html body.mobile.playing #touch .actionPad #jumpBtn{right:calc((var(--boost-size) - var(--pad-size))/2);bottom:calc(var(--boost-size) + 8px)}
+html body.mobile.playing #touch .actionPad #attackBtn{right:calc(var(--boost-size) + 10px);bottom:calc(var(--rescue-size) + 8px)}
+html body.mobile[data-touch-hand=left].playing #touch .actionPad #jumpBtn{right:auto;left:calc((var(--boost-size) - var(--pad-size))/2)}
+html body.mobile[data-touch-hand=left].playing #touch .actionPad #attackBtn{right:auto;left:calc(var(--boost-size) + 10px)}
+/* Match both telemetry edges to the largest native physical cutout. The old shell
+   injects #hud padding with !important; higher specificity is required here.
+   Keep gestures in the action-pad insets and do not change the canvas or centre warning. */
+html.rf-native-edge body.mobile.playing{
+ --native-hud-edge:max(12px,var(--rf-l,0px),var(--rf-r,0px),var(--safe-l,0px),var(--safe-r,0px));
+}
+html.rf-native-edge body.mobile.playing #hud{padding-left:var(--native-hud-edge)!important;padding-right:var(--native-hud-edge)!important}
+/* The installed shell injects an equal-specificity toolbar right rule after the stylesheet. */
+html.rf-native-edge body.mobile.playing #right,html.rf-native-edge body.mobile.playing #touch .top{right:var(--native-hud-edge)!important}

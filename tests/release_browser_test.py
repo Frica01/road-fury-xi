@@ -295,7 +295,7 @@ with sync_playwright() as p:
     # PLAYABILITY FINAL: exercise real game loop, result UI, retry and mode isolation.
     # Controlled QA positions shorten the race; this is not a human difficulty test.
     for race_mode in ('pure','classic','item','time'):
-        page.evaluate("""mode=>{roadQA.menu();document.querySelector('#raceType').value=mode;document.querySelector('#raceDistance').value='3000';syncModeDescription();roadQA.start('road');roadQA.scenario({d:2050,x:0,v:40,clearTraffic:true});roadQA.step(4);}""",race_mode)
+        page.evaluate("""mode=>{roadQA.menu();document.querySelector('#raceType').value=mode;document.querySelector('#raceDistance').value='3000';syncModeDescription();roadQA.start('road');roadQA.scenario({d:2050,x:0,v:40,clearTraffic:true,rivalD:2850});roadQA.step(4);}""",race_mode)
         ranked=race_mode!='time'
         assert page.locator('#racePulseHUD').is_visible()==ranked, race_mode
         if ranked: assert '最后1公里' in page.locator('#racePulseHUD').inner_text(),race_mode
@@ -320,6 +320,30 @@ with sync_playwright() as p:
         page.evaluate('roadQA.menu();roadQA.step(1)')
         assert not page.locator('#racePulseHUD').is_visible() and not errors and not bad,(race_mode,errors,bad)
         print(f'PASS player loop: {race_mode} finish, no duplicate reward, retry, menu',flush=True)
+    # Race finish grace: controlled active race clock, real game settlement and UI.
+    page.evaluate("roadQA.menu();document.querySelector('#raceType').value='classic';document.querySelector('#raceDistance').value='3000';roadQA.start('road');roadQA.scenario({d:2400,x:0,v:0,clearTraffic:true});roadQA.finishWindowProbe(100)")
+    before=page.evaluate('roadQA.state()')
+    assert before['firstFinishAt']==100 and not before['finished'],before
+    # renderEvidence advances 12 real simulation frames (~0.2s); render before the exact boundary.
+    page.evaluate('roadQA.finishWindowProbe(129.5);roadQA.renderEvidence()')
+    assert not page.evaluate('roadQA.state().finished')
+    assert '倒计时' in page.locator('#racePulseHUD').inner_text()
+    page.screenshot(path=str(ux_evidence/'race-grace-countdown.png'))
+    page.evaluate('roadQA.finishWindowProbe(129.99)')
+    assert not page.evaluate('roadQA.state().finished')
+    page.evaluate('roadQA.pause();roadQA.step(4)')
+    assert not page.evaluate('roadQA.state().finished')
+    page.evaluate('roadQA.resume();roadQA.finishWindowProbe(130);roadQA.step(48)')
+    end=page.evaluate('roadQA.state()')
+    assert end['finished'] and end['raceTimedOut'] and end['result'] and end['cash']==before['cash'] and end['stage']==before['stage'],end
+    assert '未完赛' in page.locator('#resultTitle').inner_text()
+    page.screenshot(path=str(ux_evidence/'race-grace-timeout.png'))
+    page.locator('#resultRetry').click()
+    assert page.evaluate('roadQA.state().firstFinishAt===null && !roadQA.state().raceTimedOut')
+    page.evaluate("roadQA.start('road');roadQA.scenario({d:2400,x:0,v:0,clearTraffic:true});roadQA.finishWindowProbe(100);roadQA.finishWindowProbe(129);roadQA.scenario({finish:true});roadQA.step(48)")
+    assert page.evaluate('roadQA.state().finished && !roadQA.state().raceTimedOut')
+    page.evaluate('roadQA.menu()')
+    print('PASS solo first-finish grace, pause, timeout without finish reward, restart and player finish',flush=True)
     # AIRBORNE: real game loop with controlled high-drop initial state, then a real gap.
     page.evaluate("roadQA.menu();document.querySelector('#raceType').value='free';syncModeDescription();roadQA.start('road');roadQA.scenario({d:250,x:0,v:65,clearTraffic:true,nitro:73});roadQA.landingProbe(12,-35);roadQA.keys('w',true)")
     landed=None
@@ -694,6 +718,10 @@ with sync_playwright() as p:
             page.evaluate(edge+f'({width},{height},36,0,0,0,36,42,14,12)')
             assert page.locator('#touch .top').evaluate('e=>e.offsetTop<=5'), 'gesture-only top inset must not push toolbar down'
             assert page.evaluate("document.documentElement.classList.contains('rf-native-edge')")
+            hud=page.evaluate("""()=>{const h=document.querySelector('#hud'),r=document.querySelector('#right'),t=document.querySelector('#touch .top'),p=getComputedStyle(h);return {left:parseFloat(p.paddingLeft),right:parseFloat(p.paddingRight),rankRight:r.getBoundingClientRect().right,toolbarRight:t.getBoundingClientRect().right,viewport:innerWidth,rankCSS:getComputedStyle(r).right,toolbarCSS:getComputedStyle(t).right}}""")
+            page.screenshot(path=str(ux_evidence/f'native-hud-symmetry-{width}x{height}.png'),timeout=90000)
+            assert abs(hud['left']-hud['right'])<1 and abs(hud['rankRight']-hud['toolbarRight'])<1 and abs(hud['viewport']-hud['rankRight']-hud['left'])<2,hud
+            print('PASS native HUD symmetry',width,height,hud,flush=True)
         page.evaluate("""()=>{const d=document.querySelector('#dangerHUD');d.style.display='block';d.dataset.level='urgent';d.dataset.lane='right';document.querySelector('#dangerTitle').textContent='注意危险！';document.querySelector('#dangerDetail').textContent='前方断桥 · 177m';document.querySelector('#dangerAction').textContent='右侧绕行 → · 减速'}""")
         assert page.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),a=r('#touch .top'),b=r('#right'),n=r('#nitroBtn'),j=r('#jumpBtn'),t=r('#attackBtn');const overlap=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top);return !overlap(a,b)&&!overlap(n,j)&&!overlap(n,t)&&!overlap(t,j)&&document.querySelector('#nitroBtn').offsetWidth>=document.querySelector('#attackBtn').offsetWidth*1.35}""")
         # Geometry in the logical coordinate system, including rotated landscape.
@@ -701,8 +729,8 @@ with sync_playwright() as p:
             for size in ('compact','standard','large'):
                 page.evaluate("([hand,size])=>{for(const [id,value] of [['touchHand',hand],['touchSize',size]]){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'))}}",[hand,size])
                 page.screenshot(path=str(ux_evidence/f'thumb-arc-{hand}-{size}-{width}x{height}.png'),timeout=90000)
-                audit=page.evaluate("""hand=>{const pad=document.querySelector('#touch .actionPad'),n=document.querySelector('#nitroBtn'),j=document.querySelector('#jumpBtn'),r=document.querySelector('#rescueBtn'),a=document.querySelector('#attackBtn');const rect=e=>e.getBoundingClientRect(),overlap=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1;const visible=[n,j,r,a].filter(e=>getComputedStyle(e).display!=='none');const boxes=visible.map(rect),inside=boxes.every(b=>b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1);return {inside,separate:boxes.every((b,i)=>boxes.slice(i+1).every(c=>!overlap(b,c))),boost:n.offsetWidth>=j.offsetWidth*1.35,rescue:r.offsetWidth>=40,rescueGap:r.offsetTop>j.offsetTop+j.offsetHeight-1,mirror:hand==='right'?j.offsetLeft<n.offsetLeft:j.offsetLeft>n.offsetLeft,joystick:!overlap(rect(pad),rect(document.querySelector('#joystickZone'))),attackVisible:visible.includes(a),bounds:visible.map(e=>({id:e.id,width:e.offsetWidth,height:e.offsetHeight,x:e.offsetLeft,y:e.offsetTop,rect:rect(e).toJSON()}))}}""",hand)
-                assert all(audit[k] for k in ('inside','separate','boost','rescue','rescueGap','mirror','joystick','attackVisible')),(width,height,hand,size,audit)
+                audit=page.evaluate("""hand=>{const pad=document.querySelector('#touch .actionPad'),n=document.querySelector('#nitroBtn'),j=document.querySelector('#jumpBtn'),r=document.querySelector('#rescueBtn'),a=document.querySelector('#attackBtn');const rect=e=>e.getBoundingClientRect(),overlap=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1;const visible=[n,j,r,a].filter(e=>getComputedStyle(e).display!=='none');const boxes=visible.map(rect),inside=boxes.every(b=>b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1);return {inside,separate:boxes.every((b,i)=>boxes.slice(i+1).every(c=>!overlap(b,c))),boost:n.offsetWidth>=j.offsetWidth*1.35,rescue:r.offsetWidth>=40,rescueGap:r.offsetTop>a.offsetTop+a.offsetHeight-1,mirror:hand==='right'?a.offsetLeft<n.offsetLeft:a.offsetLeft>n.offsetLeft,primaryJump:Math.abs(j.offsetLeft+j.offsetWidth/2-n.offsetLeft-n.offsetWidth/2)<2&&j.offsetTop+j.offsetHeight<n.offsetTop,inward:(hand==='right'?pad.offsetLeft+pad.offsetWidth<=roadViewport.width-Math.max(18,parseFloat(getComputedStyle(document.body).getPropertyValue('--safe-r'))||0)-15:pad.offsetLeft>=Math.max(18,parseFloat(getComputedStyle(document.body).getPropertyValue('--safe-l'))||0)+15),joystick:!overlap(rect(pad),rect(document.querySelector('#joystickZone'))),attackVisible:visible.includes(a),bounds:visible.map(e=>({id:e.id,width:e.offsetWidth,height:e.offsetHeight,x:e.offsetLeft,y:e.offsetTop,rect:rect(e).toJSON()}))}}""",hand)
+                assert all(audit[k] for k in ('inside','separate','boost','rescue','rescueGap','mirror','primaryJump','inward','joystick','attackVisible')),(width,height,hand,size,audit)
                 print('PASS thumb arc',width,height,hand,size,audit,flush=True)
         page.evaluate("()=>{for(const [id,value] of [['touchHand','right'],['touchSize','standard']]){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'))}}")
         assert page.locator('#touch .top button:visible').count()==2

@@ -74,3 +74,47 @@ if __name__=='__main__':
     for a,b in [(False,False),(True,False),(False,True),(True,True)]:
         verify_weather(a,b)
     print('PASS weather negotiation: both modern clients or fixed-day fallback')
+
+
+def verify_finish_grace():
+    # All three competitive modes, first human finish, timeout, late packet, rematch.
+    for mode in ('pure','combat','item'):
+        srv.rooms.clear()
+        with patch.object(srv,'now') as clock:
+            clock.return_value=100
+            a,b=srv.Peer(object()),srv.Peer(object())
+            srv.handle(a,dict(type='create',code='654321',mode=mode))
+            srv.handle(b,dict(type='join',code='654321'))
+            for p in (a,b): srv.handle(p,dict(type='ready',ready=True))
+            srv.handle(a,dict(type='start'));r=a.room
+            clock.return_value=r.start_at+110
+            srv.handle(a,dict(type='state',race=r.race,state=dict(d=12000,x=0,v=90,y=0,seq=1)))
+            assert a.finished==110000 and r.finish_deadline==clock.return_value+30
+            assert r.snapshot()['finishDeadline']==r.finish_deadline*1000
+            clock.return_value=r.finish_deadline-.001
+            srv.advance_race_clock(r,clock.return_value);assert r.phase!='results'
+            clock.return_value+=.001
+            srv.handle(b,dict(type='state',race=r.race,state=dict(d=12000,x=0,v=90,y=0,seq=1)))
+            assert r.phase=='results' and b.finished is None and r.result_players[1]['finishMs'] is None
+            assert r.series[mode]['last'][-1]['points']==0
+            srv.handle(a,dict(type='rematch'));assert r.finish_deadline is None
+    # Server AI may win; a delayed tick must freeze bots at the exact cutoff.
+    srv.rooms.clear()
+    with patch.object(srv,'now',return_value=100):
+        a,b=srv.Peer(object()),srv.Peer(object())
+        srv.handle(a,dict(type='create',code='654321',target=8))
+        srv.handle(b,dict(type='join',code='654321'))
+        for p in (a,b): srv.handle(p,dict(type='ready',ready=True))
+        srv.handle(a,dict(type='start'));r=a.room
+        srv.advance_race_clock(r,r.start_at+500)
+        first=min(x['finishMs'] for x in r.bot_states if x['finishMs'] is not None)
+        assert r.phase=='results' and abs(r.updated-(r.start_at+first/1000+30))<.001
+        assert all(x['finishMs'] is None or x['finishMs']<=first+30000 for x in r.bot_states)
+        assert all(p.finished is None for p in r.peers)
+    # Escape remains cooperative rather than subject to competitive grace.
+    r.mode='escape';r.phase='race';r.finish_deadline=None
+    srv.advance_race_clock(r,r.start_at+500);assert r.phase=='race' and r.finish_deadline is None
+    print('PASS first human/AI finish grace, late packet, frozen standings, rematch and escape isolation')
+
+if __name__=='__main__':
+    verify_finish_grace()
