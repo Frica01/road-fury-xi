@@ -1,3 +1,4 @@
+import {completeMounts,mountProfile} from '../src/vehiclefx.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -31,7 +32,7 @@ test('legacy exact four-key backup, new progress and reward paint round trip',()
 // Execute the actual game.js finish dispatcher and career result hook in a VM.
 function fixture({active=careerEvents[0],qa=false,online=null,d=3000}={}){
  const els=new Map(),$=id=>{if(!els.has(id))els.set(id,{style:{},hidden:true,textContent:''});return els.get(id);};let saves=0,finish=0;
- const c=vm.createContext({secretRun:{tainted:false},onlineRace:online,speedStats:{overtakes:3,near:2,best:2},soloDistance:3000,rules:modeRules('pure'),raceType:'pure',originalMode:'road',difficulty:0,finished:false,running:true,paused:false,player:{d,v:70,contacts:0,rescues:0},rivals:[],qaMode:qa,careerActive:active,careerEvents,careerRewards,careerSummary,completeCareer,save:{cash:100},progress:{},completeProgress,achievements,finishRace(){finish++;c.finished=true;},persist(){saves++;},refreshCareer(){return careerSummary(c.save.career);},clearControls(){},pose(){},say(){},worldChallengeResult(){},$,raceSeconds:60,maxSpeed:75,kills:0});
+ const c=vm.createContext({secretRun:{tainted:false},onlineRace:online,speedStats:{overtakes:3,near:2,best:2},soloDistance:3000,rules:modeRules('pure'),raceType:'pure',originalMode:'road',difficulty:0,finished:false,running:true,paused:false,player:{d,v:70,contacts:0,rescues:0},rivals:[],qaMode:qa,careerActive:active,careerEvents,careerRewards,careerSummary,completeCareer,save:{cash:100},progress:{},completeMounts,mountProfile,syncMountBrowser(){}, completeProgress,achievements,finishRace(){finish++;c.finished=true;},persist(){saves++;},refreshCareer(){return careerSummary(c.save.career);},clearControls(){},pose(){},say(){},worldChallengeResult(){},$,raceSeconds:60,maxSpeed:75,kills:0});
  const block=src.slice(src.indexOf('function finishCareer('),src.indexOf("$('careerOpen').onclick="));vm.runInContext(block+'\n'+line('finishSession'),c);return {c,$,counts:()=>[finish,saves]};
 }
 test('actual dispatcher awards career once, before original persistence',()=>{const {c,$,counts}=fixture();c.finishSession();c.finishSession();assert.equal(c.save.career.stars.coast,3);assert.deepEqual(counts(),[1,1]);assert(!$('resultCareer').hidden);assert($('resultCareer').textContent.includes('解锁 街市交锋'));assert(!$('resultCareerMenu').hidden);});

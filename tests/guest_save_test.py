@@ -28,6 +28,9 @@ with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,{'ROAD_FURY_DATA':
         check('stale revision rejected',c.put('/api/saves',headers={**auth,'If-Match':'2'},json=backup).status_code==409)
         check('rapid repeated update rejected',c.put('/api/saves',headers={**auth,'If-Match':'1'},json=backup).status_code==429)
         changed=json.loads(json.dumps(backup));changed['data']['roadfury8']['cash']=200;changed['data']['roadfury8']['career']={'stars':{'coast':3,'fighter':3}};changed['data']['roadfury8']['cosmetics']={'paint':'careerCopper','rim':'silver','flame':'theme'}
+        changed['data']['roadfury8']['mounts']=['horse','eagle'];changed['data']['roadfury8']['vehicle']='horse'
+        invalid=json.loads(json.dumps(changed));invalid['data']['roadfury8']['mounts']=['horse','horse'];check('duplicate mounts rejected',c.post('/api/saves',json=invalid).status_code==400)
+        invalid['data']['roadfury8']['mounts']=['unknown'];check('unknown mount rejected',c.post('/api/saves',json=invalid).status_code==400)
         import time
         with patch.object(saves.time,'time',return_value=time.time()+3):
             r=c.put('/api/saves',headers={**auth,'If-Match':'1'},json=changed);check('valid revision increments',r.status_code==200 and r.json()['revision']==2)
