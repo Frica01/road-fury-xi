@@ -56,6 +56,13 @@
       [
         "docker"
       ]
+    ],
+    [
+      "^(?:downloads/|tests/android_download_test\\.py$)",
+      [
+        "server",
+        "docker"
+      ]
     ]
   ],
   "examples": [

@@ -1,0 +1,9 @@
+# ROAD FURY XI · Android 自用体验版
+
+只封装现有在线网页：http://www.xueshanshenjiu.com/road-fury-xi/ 。不复制游戏、不新增玩法、不部署服务器。原生横屏、沉浸式全屏、前台常亮、Android 返回分流，开启 WebView JavaScript 与 DOM 存储。只允许固定站点和游戏路径作为顶层导航，明文流量仅允许指定 host；未开放原生 JS bridge、文件访问、任意域明文流量或忽略 TLS 证书。HTTP 不能防窃听篡改，个人内测不要输入敏感信息或云存档密钥，HTTPS 安全发布留待以后。没有离线包、APK 自更新或后台下载；现有页面更新后重开即可加载，受服务器缓存规则影响。WebView 本地进度和微信/浏览器独立。进度跨设备迁移、文件导入和 WebGL 设备性能需实际测试；未实现 blob 下载原生接管。
+
+GitHub Actions → Android Preview APK → 对应 android-build/edition-i 的运行 → Artifacts → ROAD-FURY-XI-Android-Preview ZIP，解压安装 APK（Android 8.0+）。系统可能要求允许该来源安装；只安装自己构建的文件。CI 检查签名、包信息、SHA256。首次体验用 debug 签名，GitHub 临时 runner 的 debug key 不保证跨构建相同；不要卸载已有进度的 APK 来强行更新。后续若需要 APK 外壳覆盖升级，再建立固定安全签名，不将私钥写入仓库。游戏页面升级不需要重新安装外壳。
+
+本地：JDK 17、Android SDK platform 35/build-tools 35.0.0、Gradle 8.11.1，运行 gradle -p android :app:assembleDebug。产物 android/app/build/outputs/apk/debug/app-debug.apk。独立构建分支不触发常规 main/PR CI；没有生产发布或部署。合并 main 及更新 CI 路由须在首次 APK 实际验收后另行安排。
+
+网页下载入口通过 RoadFuryXIAndroid/1 UA 识别已安装外壳，避免在 APK 内重复下载。
