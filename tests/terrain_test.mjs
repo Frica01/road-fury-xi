@@ -67,12 +67,13 @@ test('solo additional crests preserve legacy terrain and provide bounded natural
    let y=0,vy=0,air=false;const v=80,dt=1/60;
    for(let d=c-w-30;d<c+w+150;d+=v*dt){
     const a=airborneStep(d,d+v*dt,y,vy,dt,air?TERRAIN_GRAVITY:GRAVITY,true,p);
-    if(a.launched){flights++;air=true;}y=a.y;vy=a.vy;if(a.landing)air=false;
+    if(a.launched){flights++;air=true;assert(Math.abs(d-c)<=w,id+' launch outside added hill');}y=a.y;vy=a.vy;
     peak=Math.max(peak,y);assert(Number.isFinite(y)&&Number.isFinite(vy)&&y>=0);
+    if(a.landing){assert(air);air=false;break;}
    }
-   assert.equal(y,0,id+' landing');assert.equal(vy,0);
+   assert.equal(y,0,id+' landing');assert.equal(vy,0);assert(!air);
   }
-  assert(flights>=2&&peak<12,id+' flight '+flights+' '+peak);results.push({id,flights,peak});
+  assert(flights===4&&peak<12,id+' flight '+flights+' '+peak);results.push({id,flights,peak});
  }
  console.log('SOLO flight profiles',JSON.stringify(results));
 });
