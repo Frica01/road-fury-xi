@@ -798,3 +798,13 @@ body.landscape-ui #mountPerformance{font-size:10px;padding:3px 5px;margin:2px 0}
 #mountBrowser .mount-cards button[data-locked=true] .mount-status{color:#ffdfa6}
 #mountBrowser .mount-cards button[data-rarity=challenge]{border-color:#b8a2f1}
 #mountBrowser .mount-cards button[data-rarity=achievement]{border-color:#edc36a}
+
+/* FINAL: keep the garage model and tabs visible while the seat list scrolls. */
+#wardrobe[open][data-garage-view=vehicle]{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:min(650px,86dvh);overflow:hidden}
+body.landscape-ui #wardrobe[open][data-garage-view=vehicle]{height:calc(var(--game-h) - 2*max(8px,var(--safe-t),var(--safe-b)));overflow:hidden}
+#wardrobe[data-garage-view=vehicle] .wardrobe-layout{min-height:0;align-items:stretch;overflow:hidden}
+#wardrobe[data-garage-view=vehicle] .garage-stage,#wardrobe[data-garage-view=vehicle] .rc2-garage{min-height:0;overflow:auto;overscroll-behavior:contain}
+body.landscape-ui #wardrobe[data-garage-view=vehicle] .garage-stage #skinPreview{height:clamp(80px,calc(var(--game-h)*.26),155px)}
+body.landscape-ui #wardrobe[data-garage-view=vehicle] .garage-preview-tip{min-height:0;line-height:1.2;margin:2px 0}
+body.landscape-ui #wardrobe[data-garage-view=vehicle] .preview-heading{margin-bottom:3px}
+@media(orientation:landscape) and (max-height:520px){#wardrobe[open][data-garage-view=vehicle]{overflow:hidden!important}#wardrobe[data-garage-view=vehicle] .garage-stage #skinPreview{height:clamp(80px,26dvh,155px)}#wardrobe[data-garage-view=vehicle] .garage-preview-tip{min-height:0;line-height:1.2;margin:2px 0}}
