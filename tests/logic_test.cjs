@@ -30,7 +30,7 @@ test('separated time intervals do not collide',()=>{player.d=10;player.x=10;asse
 const types=vm.runInNewContext(s.match(/const lootTypes=(\[.*?\]);/)[1]);
 const lc=run(['chooseLoot'],{lootTypes:types,raceType:'item'});
 test('exactly seven items; no repair',()=>{eq(types.length,7);assert(!types.some(x=>/维修|机油|汽油/.test(x.name)))});
-test('weights sum to 100',()=>eq(types.reduce((a,x)=>a+x.weight,0),100));
+test('weights retain six original values and halve coin weight',()=>assert.deepEqual(Array.from(types,x=>x.weight),[35,15,5,8,7,10,5]));
 test('all seven weighted probability intervals',()=>{let counts=Array(7).fill(0);for(let i=0;i<10000;i++)counts[lc.chooseLoot((i+.5)/10000)]++;const total=types.reduce((n,x)=>n+x.weight,0);assert(counts.every((n,i)=>Math.abs(n-types[i].weight/total*10000)<=1));});
 test('classic race has only nitro and coins',()=>{lc.raceType='classic';for(let i=0;i<1000;i++)assert(lc.chooseLoot((i+.5)/1000)<2);lc.raceType='item'});
 test('loot spacing retained',()=>assert(/LOOT_MIN=100, LOOT_MAX=160/.test(s)));
