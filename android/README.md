@@ -13,3 +13,7 @@ API30+ ALWAYS 挖孔扩展、API28–29 SHORT_EDGES、旧设备沉浸兼容；�
 
 ## 原生更新（Shell 03）
 游戏主页按 Android 返回键，在原生退出菜单选“检查 APK 更新”。仅请求固定同域 downloads/android-update.json 和 ROAD-FURY-XI.apk；无远程原生桥，拒绝重定向、包名错误、降级、超限、SHA256 不符、证书不一致。Android 系统安装器负责最终签名验证，需用户同意安装来源及安装确认，不静默。HTTP 元数据不可信，不能保证更新可用性/新鲜度，不能用其替代签名。正式自用包固定 com.frica.roadfuryxi.android，debug 测试包 .test 独立；旧 preview/edgepreview 仍可并存，不自动迁移。保留旧包，不卸载。必须先配置自己的稳定密钥再生成首个可更新 APK；见下方独立签名构建流程。硬件加速原本已经启用；实际 WebGL 使用手机 GPU，现有动态分辨率/帧率控制保留，不凭封装宣称性能改善。
+
+### 首次固定签名（仅一次，Windows）
+安装 JDK17 与 GitHub CLI，gh auth login 后运行 powershell -ExecutionPolicy Bypass -File android/tools/setup-signing.ps1。密钥保留在本机 LOCALAPPDATA 目录，备份密钥和密码；脚本拒绝覆盖已有 Secret，若部分配置失败须用原密钥手动补齐，不另造密钥。Secrets 为 RF_ANDROID_KEYSTORE（base64 PKCS12）、RF_ANDROID_KEY_PASSWORD、RF_ANDROID_CERT_SHA256（公开证书指纹）。不提交任何私钥；绝不使用临时 debug key 作为稳定更新签名。
+手动 Actions → Android Stable Personal APK → Run workflow，version_code 首次 3，后续递增。工作流仅输出签名验证通过的三个文件，不推 main、不部署。下载 artifact 后使用 python android/tools/import-signed-apk.py <解压目录> --apksigner <SDK路径> --aapt <SDK路径> --signer-sha256 <本地公钥指纹>，审核并将 downloads 三文件一起提交。服务器只在元数据存在时提供更新信息；旧包未被替换时返回404，正式包不得使用 .test。Android 原生 UI 检查更新后用户确认覆盖安装，不静默。旧 Preview01/02 不与固定签名包共享存档；禁止卸载旧版来升级。

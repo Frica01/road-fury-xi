@@ -479,3 +479,12 @@ async def android_preview_checksum():
         return JSONResponse({'error':'checksum unavailable'},status_code=404,headers={'Cache-Control':'no-store'})
     return FileResponse(path,media_type='text/plain',filename='ROAD-FURY-XI-SHA256.txt',
                         headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+
+
+# Optional stable-shell update metadata. Never substitute an unsigned/test APK.
+@app.api_route('/downloads/android-update.json', methods=['GET','HEAD'])
+async def android_update_metadata():
+    path = WEB / 'downloads' / 'android-update.json'
+    if not path.is_file():
+        return JSONResponse({'error':'no stable Android update'},status_code=404,headers={'Cache-Control':'no-store'})
+    return FileResponse(path,media_type='application/json',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
