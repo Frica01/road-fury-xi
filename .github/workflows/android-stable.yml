@@ -1,0 +1,85 @@
+name: Android Stable Personal APK
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Android shell versionCode (strictly increases; does not change game version)'
+        required: true
+        default: '3'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: android-stable-personal
+  cancel-in-progress: false
+jobs:
+  signed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Validate version and signing prerequisites
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          RF_CERT: ${{ secrets.RF_ANDROID_CERT_SHA256 }}
+        run: |
+          python - <<'PY'
+          import json,os,re,pathlib
+          v=os.environ['VERSION_CODE']; cert=os.environ['RF_CERT'].lower()
+          assert re.fullmatch(r'[0-9]{1,9}',v) and 3<=int(v)<=2100000000
+          assert re.fullmatch(r'[0-9a-f]{64}',cert), 'Configure personal signer first; never substitute a debug key'
+          old=pathlib.Path('downloads/android-update.json')
+          if old.exists():
+              m=json.loads(old.read_text())
+              assert int(v)>m['versionCode'], 'versionCode must increase'
+              assert m['signerSha256']==cert, 'Refuse signer replacement'
+          PY
+      - name: Build with owner-controlled key
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          RF_KEYSTORE_BASE64: ${{ secrets.RF_ANDROID_KEYSTORE }}
+          RF_KEY_PASSWORD: ${{ secrets.RF_ANDROID_KEY_PASSWORD }}
+          RF_CERT: ${{ secrets.RF_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${RF_KEYSTORE_BASE64:?Configure RF_ANDROID_KEYSTORE secret}"
+          : "${RF_KEY_PASSWORD:?Configure RF_ANDROID_KEY_PASSWORD secret}"
+          umask 077
+          export RF_KEYSTORE="$RUNNER_TEMP/roadfury-personal.p12"
+          trap 'rm -f "$RF_KEYSTORE"' EXIT
+          printf '%s' "$RF_KEYSTORE_BASE64" | base64 --decode > "$RF_KEYSTORE"
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+          gradle -p android --no-daemon -PandroidVersionCode="$VERSION_CODE" :app:assembleRelease
+          mkdir -p signed
+          cp android/app/build/outputs/apk/release/app-release.apk signed/ROAD-FURY-XI.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs signed/ROAD-FURY-XI.apk > "$RUNNER_TEMP/apk-cert.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging signed/ROAD-FURY-XI.apk > "$RUNNER_TEMP/apk-badging.txt"
+          python - <<'PY'
+          import pathlib,os,re,json,hashlib
+          p=pathlib.Path('signed/ROAD-FURY-XI.apk'); b=p.read_bytes()
+          cert=pathlib.Path(os.environ['RUNNER_TEMP'],'apk-cert.txt').read_text()
+          matches=re.findall(r'Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})',cert)
+          assert len(matches)==1 and matches[0].lower()==os.environ['RF_CERT'].lower()
+          assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in cert
+          badging=pathlib.Path(os.environ['RUNNER_TEMP'],'apk-badging.txt').read_text()
+          v=int(os.environ['VERSION_CODE'])
+          assert f"package: name='com.frica.roadfuryxi.android' versionCode='{v}'" in badging
+          assert 'application-debuggable' not in badging
+          sha=hashlib.sha256(b).hexdigest(); assert 0<len(b)<=32*1024*1024
+          p.with_name('ROAD-FURY-XI-SHA256.txt').write_text(sha+'  ROAD-FURY-XI.apk\n')
+          p.with_name('android-update.json').write_text(json.dumps(dict(packageName='com.frica.roadfuryxi.android',versionCode=v,size=len(b),sha256=sha,signerSha256=matches[0].lower()),indent=2)+'\n')
+          print('PASS stable package, v2 signature, pinned certificate, versionCode and checksum')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ROAD-FURY-XI-Android-Stable
+          path: signed/
+          if-no-files-found: error

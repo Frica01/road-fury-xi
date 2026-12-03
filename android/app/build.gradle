@@ -1,16 +1,39 @@
 plugins { id 'com.android.application' }
+def shellCode = (project.findProperty('androidVersionCode') ?: '3').toString().toInteger()
 android {
     namespace 'com.frica.roadfuryxi'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.frica.roadfuryxi.preview'
+        applicationId 'com.frica.roadfuryxi.android'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '13.6-RC1-android-preview.1'
+        versionCode = shellCode
+        versionName = "13.6-RC1-android-shell.${shellCode}"
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    signingConfigs {
+        personal {
+            if (System.getenv('RF_KEYSTORE')) {
+                storeFile file(System.getenv('RF_KEYSTORE'))
+                storePassword System.getenv('RF_KEY_PASSWORD')
+                keyAlias 'roadfury'
+                keyPassword System.getenv('RF_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.test' }
+        release {
+            if (System.getenv('RF_KEYSTORE')) signingConfig signingConfigs.personal
+            minifyEnabled false
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies { androidTestImplementation 'androidx.test:runner:1.6.2'; androidTestImplementation 'androidx.test.ext:junit:1.2.1'; androidTestImplementation 'androidx.test:core:1.6.1' }
+
+dependencies { implementation 'androidx.core:core:1.15.0' }
