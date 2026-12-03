@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(13,24,35));
         WebSettings s = web.getSettings();
+        s.setUserAgentString(s.getUserAgentString()+" RoadFuryXIAndroid/1");
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);

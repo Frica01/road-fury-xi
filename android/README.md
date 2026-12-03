@@ -5,3 +5,5 @@
 GitHub Actions → Android Preview APK → 对应 android-build/edition-i 的运行 → Artifacts → ROAD-FURY-XI-Android-Preview ZIP，解压安装 APK（Android 8.0+）。系统可能要求允许该来源安装；只安装自己构建的文件。CI 检查签名、包信息、SHA256。首次体验用 debug 签名，GitHub 临时 runner 的 debug key 不保证跨构建相同；不要卸载已有进度的 APK 来强行更新。后续若需要 APK 外壳覆盖升级，再建立固定安全签名，不将私钥写入仓库。游戏页面升级不需要重新安装外壳。
 
 本地：JDK 17、Android SDK platform 35/build-tools 35.0.0、Gradle 8.11.1，运行 gradle -p android :app:assembleDebug。产物 android/app/build/outputs/apk/debug/app-debug.apk。独立构建分支不触发常规 main/PR CI；没有生产发布或部署。合并 main 及更新 CI 路由须在首次 APK 实际验收后另行安排。
+
+网页下载入口通过 RoadFuryXIAndroid/1 UA 识别已安装外壳，避免在 APK 内重复下载。
