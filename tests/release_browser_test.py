@@ -696,6 +696,15 @@ with sync_playwright() as p:
             assert page.evaluate("document.documentElement.classList.contains('rf-native-edge')")
         page.evaluate("""()=>{const d=document.querySelector('#dangerHUD');d.style.display='block';d.dataset.level='urgent';d.dataset.lane='right';document.querySelector('#dangerTitle').textContent='注意危险！';document.querySelector('#dangerDetail').textContent='前方断桥 · 177m';document.querySelector('#dangerAction').textContent='右侧绕行 → · 减速'}""")
         assert page.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),a=r('#touch .top'),b=r('#right'),n=r('#nitroBtn'),j=r('#jumpBtn'),t=r('#attackBtn');const overlap=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top);return !overlap(a,b)&&!overlap(n,j)&&!overlap(n,t)&&!overlap(t,j)&&document.querySelector('#nitroBtn').offsetWidth>=document.querySelector('#attackBtn').offsetWidth*1.35}""")
+        # Geometry in the logical coordinate system, including rotated landscape.
+        for hand in ('right','left'):
+            for size in ('compact','standard','large'):
+                page.evaluate("([hand,size])=>{for(const [id,value] of [['touchHand',hand],['touchSize',size]]){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'))}}",[hand,size])
+                assert page.evaluate("""hand=>{const pad=document.querySelector('#touch .actionPad'),n=document.querySelector('#nitroBtn'),j=document.querySelector('#jumpBtn'),r=document.querySelector('#rescueBtn'),a=document.querySelector('#attackBtn');const rect=e=>e.getBoundingClientRect(),overlap=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1;const visible=[n,j,r,a].filter(e=>getComputedStyle(e).display!=='none');const boxes=visible.map(rect),inside=boxes.every(b=>b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1);return inside&&boxes.every((b,i)=>boxes.slice(i+1).every(c=>!overlap(b,c)))&&n.offsetWidth>=j.offsetWidth*1.35&&r.offsetWidth>=40&&r.offsetTop>j.offsetTop+j.offsetHeight-1&&(hand==='right'?j.offsetLeft<n.offsetLeft:j.offsetLeft>n.offsetLeft)&&!overlap(rect(pad),rect(document.querySelector('#joystickZone')))}""",hand),(width,height,hand,size)
+            page.screenshot(path=str(ux_evidence/f'thumb-arc-{hand}-{width}x{height}.png'),timeout=90000)
+        page.evaluate("()=>{for(const [id,value] of [['touchHand','right'],['touchSize','standard']]){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'))}}")
+        assert page.locator('#touch .top button:visible').count()==2
+        assert page.locator('#touch [data-key=v]').is_visible()
         page.screenshot(path=str(ux_evidence/f'mobile-control-hud-{width}x{height}.png'),timeout=90000)
         page.evaluate("document.querySelector('#dangerHUD').style.display='none'")
         z=page.locator('#joystickZone').bounding_box()
@@ -721,6 +730,12 @@ with sync_playwright() as p:
         assert d.is_visible() and page.evaluate('roadQA.state().paused')
         assert d.locator('.race-pause-body').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1")
         assert d.locator('#racePauseActions').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1")
+        assert d.locator('#autoGasQuick').is_visible()
+        before_gas=page.locator('#autoGas').is_checked()
+        d.locator('#autoGasQuick').click()
+        assert page.locator('#autoGas').is_checked()!=before_gas
+        d.locator('#autoGasQuick').click()
+        assert page.locator('#autoGas').is_checked()==before_gas
         page.screenshot(path=str(ux_evidence/f'ux-race-menu-{width}x{height}.png'))
         assert page.evaluate("history.state.rfMobileBack===true")
         page.evaluate("history.back()")

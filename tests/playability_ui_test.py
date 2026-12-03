@@ -112,9 +112,9 @@ with sync_playwright() as w:
             assert p.locator('#overlay').evaluate('d=>d.scrollHeight<=d.clientHeight+2')
             assert not p.locator('.drive-action').is_visible()
             p.evaluate("document.body.classList.add('playing')")
-            assert p.locator('#attackBtn').evaluate('e=>getComputedStyle(e).gridRowStart')=='1'
-            assert p.locator('#nitroBtn').evaluate('e=>getComputedStyle(e).gridRowStart')=='2'
-            assert p.evaluate("""()=>{const n=document.querySelector('#nitroBtn'),a=document.querySelector('#attackBtn'),j=document.querySelector('#jumpBtn');return n.offsetWidth>=a.offsetWidth*1.35&&n.offsetWidth>=j.offsetWidth*1.35&&a.offsetLeft<n.offsetLeft&&j.offsetLeft<n.offsetLeft}""")
+            assert p.evaluate("""()=>{const n=document.querySelector('#nitroBtn'),a=document.querySelector('#attackBtn'),j=document.querySelector('#jumpBtn');return n.offsetWidth>=a.offsetWidth*1.35&&n.offsetWidth>=j.offsetWidth*1.35&&a.offsetTop+a.offsetHeight<n.offsetTop&&j.offsetLeft+j.offsetWidth<n.offsetLeft&&j.offsetTop<n.offsetTop&&Math.abs((a.offsetLeft+a.offsetWidth/2)-(n.offsetLeft+n.offsetWidth/2))<2}""")
+            assert p.locator('#touch .top button:visible').count()==2
+            assert p.locator('#touch [data-key=v]').is_visible()
             p.evaluate("document.body.classList.remove('playing')")
         p.locator('#guideOpen').click()
         assert p.locator('#accessGuide').is_visible() and p.locator('#guidePractice').is_disabled()
@@ -288,6 +288,13 @@ with sync_playwright() as w:
                 else:
                     assert layout['columns']==1,layout
         check_layout(width<height)
+        if p.evaluate("document.body.classList.contains('mobile')"):
+            assert p.locator('#racePause #autoGasQuick').is_visible()
+            before=p.locator('#autoGas').is_checked()
+            p.locator('#autoGasQuick').click()
+            assert p.locator('#autoGas').is_checked()!=before
+            p.locator('#autoGasQuick').click()
+            assert p.locator('#autoGas').is_checked()==before
         if width<height:
             assert p.evaluate('roadViewport.rotated')
             p.locator('#raceSettings').click()
