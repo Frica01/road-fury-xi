@@ -704,22 +704,22 @@ with sync_playwright() as p:
         collection.locator('#wardrobeOpen').click(timeout=90000)
         collection.locator('[data-view=vehicle]').click()
         def assert_collection_layout():
-            bounds=collection.evaluate("""()=>{const dialog=document.querySelector('#wardrobe'),stage=dialog.querySelector('.garage-stage'),panel=dialog.querySelector('.rc2-garage'),d=dialog.getBoundingClientRect(),s=stage.getBoundingClientRect();const visible=(el,b)=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=b.top-2&&r.bottom<=b.bottom+2&&r.left>=b.left-2&&r.right<=b.right+2};return {outer:dialog.scrollTop,header:visible(dialog.querySelector('.wardrobe-header'),d),tabs:visible(dialog.querySelector('.garage-tabs'),d),preview:visible(document.querySelector('#skinPreview'),s),stats:visible(document.querySelector('#mountPerformance'),s),list:panel.scrollHeight>panel.clientHeight}}""")
-            assert bounds['outer']==0 and bounds['header'] and bounds['tabs'] and bounds['preview'] and bounds['stats'] and bounds['list'],bounds
+            bounds=collection.evaluate("""()=>{const dialog=document.querySelector('#wardrobe'),stage=dialog.querySelector('.garage-stage'),panel=dialog.querySelector('.rc2-garage'),d=dialog.getBoundingClientRect(),s=stage.getBoundingClientRect();const visible=(el,b)=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=b.top-2&&r.bottom<=b.bottom+2&&r.left>=b.left-2&&r.right<=b.right+2};return {outer:dialog.scrollTop,header:visible(dialog.querySelector('.wardrobe-header'),d),tabs:visible(dialog.querySelector('.garage-tabs'),d),preview:visible(document.querySelector('#skinPreview'),s),stats:visible(document.querySelector('#mountPerformance'),s),purchase:document.querySelector('#mountPurchase').hidden||visible(document.querySelector('#mountPurchase'),s),stageScroll:stage.scrollTop,list:panel.scrollHeight>panel.clientHeight}}""")
+            assert bounds['outer']==0 and bounds['header'] and bounds['tabs'] and bounds['preview'] and bounds['stats'] and bounds['purchase'] and bounds['stageScroll']==0 and bounds['list'],bounds
         assert collection.locator('#mountBrowser [data-locked=false]').count()==5
         collection.locator('[data-mount-id=horse]').click()
         assert collection.locator('#vehicleChoice').input_value()=='sport'
         assert '1800 金币' in collection.locator('#mountPurchase').inner_text()
-        assert_collection_layout()
         collection.screenshot(path=str(ux_evidence/'collection-locked-844x390.png'),timeout=90000)
+        assert_collection_layout()
         collection.locator('#mountPurchase').click()
         assert collection.locator('#vehicleChoice').input_value()=='horse'
         assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).cash")==0
         assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).mounts")==['horse']
         collection.locator('[data-mount-id=horse]').click()
         assert collection.locator('#mountPurchase').is_hidden()
-        assert_collection_layout()
         collection.screenshot(path=str(ux_evidence/'collection-owned-844x390.png'),timeout=90000)
+        assert_collection_layout()
         collection.locator('#wardrobeClose').click()
         collection.evaluate("document.querySelector('#advancedSettings').showModal();document.querySelector('[data-settings-category=cheats]').click()")
         collection.locator('#secretInput').fill('frica')
@@ -730,8 +730,8 @@ with sync_playwright() as p:
         collection.locator('[data-mount-id=eagle]').click()
         assert collection.locator('#vehicleChoice').input_value()=='eagle'
         assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).vehicle")=='horse'
-        assert_collection_layout()
         collection.screenshot(path=str(ux_evidence/'collection-trial-844x390.png'),timeout=90000)
+        assert_collection_layout()
         collection.locator('#wardrobeClose').click()
         collection.evaluate("document.querySelector('#advancedSettings').showModal();document.querySelector('[data-settings-category=cheats]').click()")
         collection.locator('#secretInput').fill('normal')

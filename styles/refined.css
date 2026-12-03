@@ -808,3 +808,23 @@ body.landscape-ui #wardrobe[data-garage-view=vehicle] .garage-stage #skinPreview
 body.landscape-ui #wardrobe[data-garage-view=vehicle] .garage-preview-tip{min-height:0;line-height:1.2;margin:2px 0}
 body.landscape-ui #wardrobe[data-garage-view=vehicle] .preview-heading{margin-bottom:3px}
 @media(orientation:landscape) and (max-height:520px){#wardrobe[open][data-garage-view=vehicle]{overflow:hidden!important}#wardrobe[data-garage-view=vehicle] .garage-stage #skinPreview{height:clamp(80px,26dvh,155px)}#wardrobe[data-garage-view=vehicle] .garage-preview-tip{min-height:0;line-height:1.2;margin:2px 0}}
+
+/* FINAL: give the model the remaining space; never push the stats or exchange action below the viewport. */
+#wardrobe[open][data-garage-view=vehicle] .garage-stage{display:flex;flex-direction:column;align-items:stretch}
+#wardrobe[open][data-garage-view=vehicle] .garage-stage>:not(#skinPreview){flex:0 0 auto}
+#wardrobe[open][data-garage-view=vehicle] .garage-stage #skinPreview{flex:1 1 150px;min-height:48px;height:0;max-height:320px}
+#wardrobe[open][data-garage-view=vehicle] .garage-preview-tip{min-height:0;line-height:1.2;margin:2px 0}
+#wardrobe[open][data-garage-view=vehicle] #mountPerformance{margin:2px 0;padding:3px 5px;line-height:1.25}
+#wardrobe[open][data-garage-view=vehicle] #mountPurchase{margin:2px 0;flex:0 0 auto}
+@media(orientation:landscape) and (max-height:520px){
+ #wardrobe[open][data-garage-view=vehicle]{padding:8px;box-sizing:border-box}
+ #wardrobe[open][data-garage-view=vehicle] .wardrobe-header{padding-bottom:4px}
+ #wardrobe[open][data-garage-view=vehicle] .wardrobe-header h2{font-size:18px;margin:2px 0 0!important}
+ #wardrobe[open][data-garage-view=vehicle] .garage-tabs{margin-top:4px;gap:5px}
+ #wardrobe[open][data-garage-view=vehicle] .garage-tab{min-height:38px;padding:4px}
+ #wardrobe[open][data-garage-view=vehicle] .wardrobe-layout{margin-top:6px;gap:8px}
+ #wardrobe[open][data-garage-view=vehicle] .garage-stage{padding:6px}
+ #wardrobe[open][data-garage-view=vehicle] .preview-heading{margin-bottom:3px}
+ #wardrobe[open][data-garage-view=vehicle] #mountPerformance{font-size:10px}
+}
+body.landscape-ui #wardrobe[open][data-garage-view=vehicle] .garage-stage #skinPreview{height:0;max-height:240px}
