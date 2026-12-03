@@ -29,7 +29,8 @@ $secretNames = & $ghPath secret list -R $target --json name --jq '.[].name'
 if ($LASTEXITCODE -ne 0) { throw 'Unable to list repository Secrets.' }
 $variableJson = & $ghPath variable list -R $target --json name,value
 if ($LASTEXITCODE -ne 0) { throw 'Unable to read the repository signing fingerprint.' }
-$vars = ($variableJson | ConvertFrom-Json | Where-Object name -EQ $certName).value
+$variables = ConvertFrom-Json -InputObject ($variableJson -join "`n")
+$vars = ($variables | Where-Object name -EQ $certName).value
 if (!$vars -and ($keyName -in $secretNames -or $passwordName -in $secretNames -or $certName -in $secretNames)) {
     throw 'Existing signing Secrets have no repository fingerprint. Verify their signing identity before migration.'
 }

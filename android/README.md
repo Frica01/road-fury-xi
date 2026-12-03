@@ -19,7 +19,7 @@ API30+ ALWAYS 挖孔扩展、API28–29 SHORT_EDGES、旧设备沉浸兼容；�
 用有目标仓库管理员权限的账号登录 `gh`。从本仓库根目录运行以下命令，其他项目把仓库参数换成自己的 `OWNER/REPO`。
 
 ```powershell
-powershell -NoProfile -File .\android\tools\setup-signing.ps1 -Repository Frica01/road-fury-xi
+powershell -NoProfile -ExecutionPolicy Bypass -File .\android\tools\setup-signing.ps1 -Repository Frica01/road-fury-xi
 ```
 
 `-Initialize` 只用于首次建立 Frica 密钥。脚本复用 `%LOCALAPPDATA%\Frica\AndroidSigning\frica-android.p12`，将 PKCS#12（Base64）和密码写入 `FRICA_ANDROID_KEYSTORE`、`FRICA_ANDROID_KEY_PASSWORD` 两个 Actions Secrets，公开证书指纹写入 `FRICA_ANDROID_CERT_SHA256` Actions 变量。部分写入失败后可运行同一命令补齐，已有 Secrets 会保留。仓库如已分发稳定版，先确认它使用同一证书。
