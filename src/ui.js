@@ -349,3 +349,29 @@ applyTouchPreferences();
  window.addEventListener('popstate',()=>{if(leaving){leaving=false;armed=false;if(history.state?.[key]!==true)history.back();return;}if(!armed||!roadViewport.handheld)return;armed=false;if(history.state?.[key]===true){armed=true;return;}arm();back();});
  $('mobileExitCancel').onclick=()=>dialog.close();$('mobileExitAccept').onclick=()=>{dialog.close();if(armed){leaving=true;history.back();}else history.back();};
 })();
+
+
+// Personal Android installer is an optional same-origin file, not part of the PWA cache.
+(()=>{
+ const button=document.getElementById('androidDownload'),dialog=document.getElementById('androidDownloadDialog'),link=document.getElementById('androidDownloadLink'),status=document.getElementById('androidDownloadStatus');
+ if(!button||!dialog||!link||!status)return;
+ if(/RoadFuryXIAndroid\//.test(navigator.userAgent)){button.hidden=true;return;}
+ let generation=0;
+ button.addEventListener('click',async()=>{
+  if(dialog.open)return;
+  const ticket=++generation;
+  link.hidden=true;status.textContent='正在检查安装包…';dialog.showModal();
+  try{
+   const url=new URL(link.getAttribute('href'),location.href);
+   if(url.origin!==location.origin)throw Error('unexpected origin');
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+   let response;try{response=await fetch(url,{method:'HEAD',cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal});}finally{clearTimeout(timer);}
+   if(ticket!==generation||!dialog.open)return;
+   const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase(),size=Number(response.headers.get('content-length'));
+   if(!response.ok||type!=='application/vnd.android.package-archive'||!Number.isSafeInteger(size)||size<=0)throw Error('installer not available');
+   status.textContent='安装包已就绪 · '+(size/1048576).toFixed(2)+' MB';link.hidden=false;
+  }catch(e){if(ticket===generation&&dialog.open){status.textContent='安装包暂未上传，请继续体验网页版。';link.hidden=true;}}
+ });
+ document.getElementById('androidDownloadClose').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{if(!dialog.open){++generation;link.hidden=true;}});
+})();

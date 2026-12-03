@@ -58,6 +58,26 @@ with sync_playwright() as w:
         for key in ('onlineOpen','careerOpen','wardrobeOpen','achievementOpen'):
             assert p.locator('#'+key).evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none'")
         assert p.locator('#start').is_visible()
+        # Download entry: never expose a broken APK URL or treat an HTML error page as an installer.
+        entry=p.locator('#androidDownload')
+        assert entry.is_visible() and entry.evaluate('e=>e.offsetHeight>=44')
+        bounds=entry.bounding_box()
+        assert bounds['x']>=-2 and bounds['y']>=-2 and bounds['x']+bounds['width']<=width+2 and bounds['y']+bounds['height']<=height+2,bounds
+        apk='http://rf-ui.test/downloads/ROAD-FURY-XI.apk'
+        p.route(apk,lambda route:route.fulfill(status=200,headers={'Content-Type':'text/html','Content-Length':'20'},body='not an apk'))
+        entry.click()
+        p.wait_for_function("document.querySelector('#androidDownloadStatus').textContent.includes('暂未上传')")
+        assert p.locator('#androidDownloadLink').is_hidden()
+        p.locator('#androidDownloadClose').click()
+        p.unroute(apk)
+        p.route(apk,lambda route:route.fulfill(status=200,headers={'Content-Type':'application/vnd.android.package-archive','Content-Length':'1048576'},body=''))
+        entry.click()
+        p.wait_for_function("!document.querySelector('#androidDownloadLink').hidden")
+        assert p.locator('#androidDownloadLink').get_attribute('href')=='downloads/ROAD-FURY-XI.apk'
+        assert '1.00 MB' in p.locator('#androidDownloadStatus').inner_text()
+        p.locator('#androidDownloadClose').click()
+        p.unroute(apk)
+        print('PASS Android download availability and header layout',width,height,flush=True)
         # Trusted clicks only; native actions still fire, no persistent effect nodes.
         p.evaluate("window.menuCues=[];window.roadMenuSound=k=>window.menuCues.push(k);window.menuEvents=[];document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.closest('#overlay'))window.menuEvents.push({trusted:e.isTrusted,hidden:document.hidden,button:b.outerHTML.slice(0,400),ink:!!b.querySelector('.rf-menu-ink'),still:b.classList.contains('rf-menu-still'),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,animations:b.getAnimations().length})})")
         chip=p.locator('[role=group][aria-label="难度"] [data-value="2"]')

@@ -861,3 +861,14 @@ body.landscape-ui #secretKeyboard[open]{width:min(600px,calc(var(--game-w) - 2*m
 #secretKeyboard .secret-key-row button{margin:0;min-height:44px;max-width:52px;padding:0;font-size:16px;line-height:1.2}
 #secretKeyboard .secret-key-actions{gap:5px;margin:5px 0 0}
 #secretKeyboard .secret-key-actions button{margin:0;min-height:44px;padding:4px;font-size:14px;line-height:1.2}
+
+
+/* Optional personal Android APK download; preserve the single-screen home layout. */
+#overlay #androidDownload{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:4px;min-height:44px;margin:0;padding:5px 9px;border:1px solid #9cddbb99;border-radius:7px;background:#254b3f;color:#e5ffeb;font:700 12px system-ui;white-space:nowrap}
+#overlay #androidDownload[hidden],#androidDownloadLink[hidden]{display:none!important}
+body.landscape-ui #overlay #androidDownload{font-size:11px;padding:4px 6px;gap:3px}
+#androidDownloadDialog{width:min(470px,90vw);padding:12px}
+#androidDownloadDialog .rc2-dialog-head{margin:0 0 7px;padding:0 0 6px}
+#androidDownloadDialog p{margin:7px 0;font-size:13px;line-height:1.4}
+#androidDownloadLink{display:flex;align-items:center;justify-content:center;min-height:44px;margin:8px 0;border-radius:7px;background:#9de4b8;color:#122a21;text-decoration:none;font-weight:800}
+#androidDownloadDialog .android-download-note{color:#b5c7d1;font-size:11px}
