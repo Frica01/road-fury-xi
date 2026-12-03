@@ -249,18 +249,23 @@ with sync_playwright() as w:
         p.add_script_tag(content='''const $=id=>document.getElementById(id);let running=true,finished=false,contextUnavailable=false,onlineRace=null,paused=false,clears=0,resets=0,exits=0;function clearControls(){clears++}function resetCountdownClock(){}function reset(){resets++}function returnToMenu(){exits++;running=false;closeRaceMenu()}'''+menu)
         p.evaluate('openRaceMenu()')
         assert p.locator('#racePause').is_visible() and p.evaluate('paused')
-        # Verify actual layout, not just menu behavior. A native landscape viewport
-        # and the rotated mobile fallback must both preserve a two-column panel.
+        # Verify the requested mobile single-column stack in native and rotated
+        # landscape. Preserve the original desktop two-column layout.
         def check_layout(rotated=False):
             layout=p.locator('#racePause').evaluate("""d=>{const r=d.getBoundingClientRect(),g=d.querySelector('.race-pause-body'),a=d.querySelector('.race-pause-actions');return {x:r.x,y:r.y,w:r.width,h:r.height,logicalWidth:d.offsetWidth,logicalHeight:d.offsetHeight,columns:getComputedStyle(g).gridTemplateColumns.split(' ').length,actionColumns:getComputedStyle(a).gridTemplateColumns.split(' ').length,overflow:d.scrollHeight>d.clientHeight+2}}""")
             assert layout['x']>=-2 and layout['y']>=-2,layout
             assert layout['x']+layout['w']<=width+2 and layout['y']+layout['h']<=height+2,layout
-            assert layout['actionColumns']==2,layout
             assert not layout['overflow'],layout
-            if width>height or rotated:
-                assert layout['columns']==2 and layout['logicalWidth']>layout['logicalHeight']*1.6,layout
+            if p.evaluate('roadViewport.handheld'):
+                assert layout['columns']==1 and layout['actionColumns']==1,layout
+                stack=p.locator('#racePause').evaluate("""d=>{const c=d.querySelector('.race-pause-copy'),a=d.querySelector('#racePauseActions'),buttons=[...a.querySelectorAll('button:not([hidden])')];return {stacked:a.offsetTop>=c.offsetTop+c.offsetHeight,buttons:buttons.map(b=>b.offsetHeight),wide:d.scrollWidth-d.clientWidth}}""")
+                assert stack['stacked'] and min(stack['buttons'])>=44 and stack['wide']<=2,stack
             else:
-                assert layout['columns']==1,layout
+                assert layout['actionColumns']==2,layout
+                if width>height or rotated:
+                    assert layout['columns']==2 and layout['logicalWidth']>layout['logicalHeight']*1.6,layout
+                else:
+                    assert layout['columns']==1,layout
         check_layout(width<height)
         if width<height:
             assert p.evaluate('roadViewport.rotated')

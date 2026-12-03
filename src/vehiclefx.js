@@ -383,16 +383,36 @@ export function mountAchievements(progress={}){
  if((progress.glory?.clean||0)>=5)grants.push('bath');
  return grants;
 }
-export function completeMounts(save,s){
- const owned=cleanMountCollection(save.mounts),fresh=[];
- if(s?.completed!==true||s.online||s.tainted||!['item','classic','pure','time','survival'].includes(s.mode)||![3000,6000].includes(s.distance))return {owned,fresh};
+export function completeMounts(save,s,defer=false){
+ const owned=cleanMountCollection(save.mounts),fresh=[],pending=cleanMountClaims(save.mountClaims,owned);
+ if(s?.completed!==true||s.online||s.tainted||!['item','classic','pure','time','survival'].includes(s.mode)||![3000,6000].includes(s.distance))return {owned,fresh,pending};
  const eligible=['item','classic','pure','survival'].includes(s.mode),podium=eligible&&Number.isInteger(s.rank)&&s.rank>=1&&s.rank<=3,clean=s.contacts===0&&s.rescues===0;
- const add=id=>{if(!mountOwned({...save,mounts:owned},id)){owned.push(id);fresh.push(id);}};
+ const add=id=>{if(!mountOwned({...save,mounts:owned},id)&&!pending.includes(id)){(defer?pending:owned).push(id);fresh.push(id);}};
  if(podium&&s.difficulty>=1)add('shuttle');
  if(s.map==='heaven'&&s.flights>=3)add('sword');
  if(eligible&&s.difficulty>=1&&clean)add('owl');
  if(['item','classic'].includes(s.mode)&&s.falls>=2)add('toilet');
  if(podium&&s.difficulty===2&&clean)add('eagle');
  for(const id of mountAchievements(save.progress))add(id);
- return {owned,fresh};
+ return {owned,fresh,pending};
+}
+
+export function cleanMountClaims(raw,owned=[]){return [...new Set((Array.isArray(raw)?raw:[]).filter(id=>typeof id==='string'&&Object.hasOwn(mountCatalog,id)&&['challenge','achievement'].includes(mountCatalog[id].tier)&&!owned.includes(id)))];}
+export function mountClaim(save,id,blocked=false){
+ if(blocked)return {ok:false,reason:'blocked'};
+ if(mountOwned(save,id))return {ok:false,reason:'owned'};
+ const pending=cleanMountClaims(save.mountClaims,save.mounts||[]);
+ if(!pending.includes(id))return {ok:false,reason:'condition'};
+ const next={...save,mounts:cleanMountCollection([...(save.mounts||[]),id]),vehicle:id};
+ const rest=pending.filter(x=>x!==id);if(rest.length)next.mountClaims=rest;else delete next.mountClaims;
+ return {ok:true,save:next};
+}
+export function mountAccess(save,id,trial=false,blocked=false){
+ const entry=mountCatalog[id],owned=mountOwned(save,id),ready=cleanMountClaims(save.mountClaims,save.mounts||[]).includes(id);
+ if(!entry)return {condition:'未知座驾',label:'不可用',enabled:false};
+ if(trial&&!owned)return {condition:entry.condition+' · 临时试驾',label:'临时试驾',enabled:true};
+ if(owned)return {condition:'已解锁',label:'装备座驾',enabled:!blocked};
+ if(entry.tier==='coin'){const cash=Math.max(0,save.cash||0);return {condition:entry.condition+' · '+cash+'/'+entry.price,label:cash>=entry.price?'兑换并装备 · '+entry.price+' 金币':'还差 '+(entry.price-cash)+' 金币',enabled:!blocked&&cash>=entry.price};}
+ const progress=id==='dragon'?Math.min(6,save.progress?.medals?.length||0)+'/6':id==='carpet'?Math.min(6,save.progress?.maps?.length||0)+'/6':id==='bath'?Math.min(5,save.progress?.glory?.clean||0)+'/5':ready?'已达成':'未达成';
+ return {condition:entry.condition+' · '+progress,label:ready?'领取并装备':'条件未达成 · 解锁',enabled:!blocked&&ready};
 }

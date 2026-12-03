@@ -449,12 +449,18 @@ with sync_playwright() as p:
         assert page.locator('#vehicleChoice').input_value()=='sport'
     page.locator('[data-mount-category=pets]').click()
     page.locator('[data-mount-id=horse]').click()
+    assert page.evaluate("roadQA.garageAudit().previewMount")=='horse'
+    page.locator('#mountPurchase').click()
     assert page.locator('#vehicleChoice').input_value()=='horse' and page.evaluate('roadQA.mountAudit().id')=='horse'
     page.locator('[data-mount-category=magic]').click()
     page.locator('[data-mount-id=carpet]').click()
+    assert page.evaluate("roadQA.garageAudit().previewMount")=='carpet'
+    page.locator('#mountPurchase').click()
     assert page.locator('#vehicleChoice').input_value()=='carpet'
     page.locator('[data-mount-category=all]').click()
     page.locator('[data-mount-id=sport]').click()
+    assert page.evaluate("roadQA.garageAudit().previewMount")=='sport'
+    page.locator('#mountPurchase').click()
     assert page.evaluate('roadQA.mountThumbAudit().count')==20
     page.locator('#wardrobeClose').click()
     page.screenshot(path=str(evidence/'menu-640x360.png'))
@@ -479,11 +485,24 @@ with sync_playwright() as p:
         assert mobile.locator('#secretHint').is_visible() and mobile.locator('#secretApply').is_visible()
         assert mobile.locator('#secretPanel').evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.left>=d.left && r.right<=d.right && r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
         mobile.screenshot(path=str(evidence/'ux-cheats-mobile-844x390.png'))
-        mobile.locator('#secretInput').fill('frica')
-        mobile.locator('#secretApply').click()
+        assert mobile.locator('#secretInput').evaluate("e=>e.readOnly&&e.inputMode==='none'")
+        mobile.locator('#secretInput').click()
+        for char in 'frica': mobile.locator(f'[data-secret-key={char}]').click()
+        # Check all 26 keys and every action without Playwright auto-scrolling.
+        # The rotated portrait viewport uses the same logical landscape frame.
+        for kw,kh in ((844,390),(640,360),(390,844)):
+            mobile.set_viewport_size({'width':kw,'height':kh})
+            mobile.wait_for_function("(v)=>roadViewport.width===Math.max(v[0],v[1]) && roadViewport.height===Math.min(v[0],v[1]) && roadViewport.rotated===(v[0]<v[1])",arg=[kw,kh])
+            mobile.screenshot(path=str(ux_evidence/f'ux-secret-keyboard-{kw}x{kh}.png'),timeout=90000)
+            kb=mobile.locator('#secretKeyboard').evaluate("""d=>{const r=d.getBoundingClientRect(),visible=e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.top>=r.top-2&&b.bottom<=r.bottom+2&&b.left>=r.left-2&&b.right<=r.right+2};const buttons=[...d.querySelectorAll('button')];return {scroll:d.scrollTop,overflow:d.scrollHeight-d.clientHeight,wide:d.scrollWidth-d.clientWidth,keys:d.querySelectorAll('[data-secret-key]').length,buttons:buttons.length,all:buttons.every(e=>visible(e)&&e.offsetHeight>=44),output:visible(d.querySelector('#secretKeyboardValue')),frame:r.top>=-2&&r.left>=-2&&r.bottom<=innerHeight+2&&r.right<=innerWidth+2}}""")
+            assert kb['scroll']==0 and kb['overflow']<=2 and kb['wide']<=2 and kb['keys']==26 and kb['buttons']==30 and kb['all'] and kb['output'] and kb['frame'],(kw,kh,kb)
+        mobile.set_viewport_size({'width':844,'height':390})
+        mobile.wait_for_function("roadViewport.width===844 && roadViewport.height===390 && !roadViewport.rotated")
+        mobile.locator('#secretKeyConfirm').click()
         assert '无限氮气已启用' in mobile.locator('#secretStatus').inner_text()
-        mobile.locator('#secretInput').fill('normal')
-        mobile.locator('#secretApply').click()
+        mobile.locator('#secretInput').click()
+        for char in 'normal': mobile.locator(f'[data-secret-key={char}]').click()
+        mobile.locator('#secretKeyConfirm').click()
         assert '已恢复正常模式' in mobile.locator('#secretStatus').inner_text()
         mobile.evaluate("document.querySelector('#advancedSettings').close()")
         print('PASS mobile inline mode help, dedicated cheats tab, visible hint and command toggle',flush=True)
@@ -644,7 +663,14 @@ with sync_playwright() as p:
         page.locator('#touch [data-key=escape]').click(timeout=90000)
         d=page.locator('#racePause')
         assert d.is_visible() and page.evaluate('roadQA.state().paused')
-        assert d.locator('.race-pause-body').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===2")
+        assert d.locator('.race-pause-body').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1")
+        assert d.locator('#racePauseActions').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===1")
+        page.screenshot(path=str(ux_evidence/f'ux-race-menu-{width}x{height}.png'))
+        assert page.evaluate("history.state.rfMobileBack===true")
+        page.evaluate("history.back()")
+        page.wait_for_function("!document.querySelector('#racePause').open && !roadQA.state().paused")
+        page.evaluate("history.back()")
+        page.wait_for_function("document.querySelector('#racePause').open && roadQA.state().paused")
         before=page.evaluate('roadQA.state()')
         for action in ('exit','restart'):
             page.locator('#raceExit' if action=='exit' else '#raceRestart').click()
@@ -707,7 +733,7 @@ with sync_playwright() as p:
     # Dedicated fresh collection: actual persistent purchase, locked selection and trial rollback.
     collection=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,service_workers='block')
     try:
-        collection.add_init_script("if(location.protocol==='http:' && !localStorage.getItem('roadfury8'))localStorage.setItem('roadfury8',JSON.stringify({cash:1800,level:2,stage:7,vehicle:'sport',mounts:[]}))")
+        collection.add_init_script("if(location.protocol==='http:' && !localStorage.getItem('roadfury8'))localStorage.setItem('roadfury8',JSON.stringify({cash:1800,level:2,stage:7,vehicle:'sport',mounts:[],mountClaims:['owl']}))")
         collection.goto(base,wait_until='domcontentloaded',timeout=120000)
         collection.wait_for_function('window.roadEngineReady === true',timeout=120000)
         collection.locator('#wardrobeOpen').click(timeout=90000)
@@ -716,6 +742,13 @@ with sync_playwright() as p:
             bounds=collection.evaluate("""()=>{const dialog=document.querySelector('#wardrobe'),stage=dialog.querySelector('.garage-stage'),panel=dialog.querySelector('.rc2-garage'),d=dialog.getBoundingClientRect(),s=stage.getBoundingClientRect();const visible=(el,b)=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=b.top-2&&r.bottom<=b.bottom+2&&r.left>=b.left-2&&r.right<=b.right+2};return {outer:dialog.scrollTop,header:visible(dialog.querySelector('.wardrobe-header'),d),tabs:visible(dialog.querySelector('.garage-tabs'),d),preview:visible(document.querySelector('#skinPreview'),s),stats:visible(document.querySelector('#mountPerformance'),s),purchase:document.querySelector('#mountPurchase').hidden||visible(document.querySelector('#mountPurchase'),s),stageScroll:stage.scrollTop,list:panel.scrollHeight>panel.clientHeight}}""")
             assert bounds['outer']==0 and bounds['header'] and bounds['tabs'] and bounds['preview'] and bounds['stats'] and bounds['purchase'] and bounds['stageScroll']==0 and bounds['list'],bounds
         assert collection.locator('#mountBrowser [data-locked=false]').count()==5
+        collection.locator('[data-mount-id=eagle]').click()
+        assert collection.locator('#mountPurchase').is_disabled()
+        assert collection.evaluate("document.querySelector('#vehicleChoice').value==='sport'")
+        collection.screenshot(path=str(ux_evidence/'ux-challenge-locked-844x390.png'))
+        collection.locator('[data-mount-id=owl]').click()
+        assert collection.locator('#mountPurchase').is_enabled()
+        collection.screenshot(path=str(ux_evidence/'ux-challenge-claimable-844x390.png'))
         collection.locator('[data-mount-id=horse]').click()
         assert collection.locator('#vehicleChoice').input_value()=='sport'
         assert '1800 金币' in collection.locator('#mountPurchase').inner_text()
@@ -726,7 +759,7 @@ with sync_playwright() as p:
         assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).cash")==0
         assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).mounts")==['horse']
         collection.locator('[data-mount-id=horse]').click()
-        assert collection.locator('#mountPurchase').is_hidden()
+        assert collection.locator('#mountPurchase').is_disabled()
         collection.screenshot(path=str(ux_evidence/'collection-owned-844x390.png'),timeout=90000)
         assert_collection_layout()
         collection.locator('#wardrobeClose').click()
@@ -737,6 +770,8 @@ with sync_playwright() as p:
         collection.locator('#wardrobeOpen').click(timeout=90000)
         collection.locator('[data-view=vehicle]').click()
         collection.locator('[data-mount-id=eagle]').click()
+        assert collection.locator('#vehicleChoice').input_value()=='horse'
+        collection.locator('#mountPurchase').click()
         assert collection.locator('#vehicleChoice').input_value()=='eagle'
         assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).vehicle")=='horse'
         collection.screenshot(path=str(ux_evidence/'collection-trial-844x390.png'),timeout=90000)
@@ -750,7 +785,12 @@ with sync_playwright() as p:
         collection.wait_for_function('window.roadEngineReady === true',timeout=120000)
         assert collection.locator('#vehicleChoice').input_value()=='horse'
         assert collection.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('roadfury8'));return s.cash===0&&s.level===2&&s.stage===7&&s.mounts.join(',')==='horse'})()")
-        print('PASS real collection purchase, idempotence, trial isolation and reload',flush=True)
+        collection.locator('#wardrobeOpen').click()
+        collection.locator('[data-view=vehicle]').click()
+        collection.locator('[data-mount-id=owl]').click()
+        collection.locator('#mountPurchase').click()
+        assert collection.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('roadfury8'));return s.cash===0&&s.vehicle==='owl'&&s.mounts.includes('owl')&&!s.mountClaims})()")
+        print('PASS real collection purchase, idempotence, trial isolation, pending claim and reload',flush=True)
     finally:
         collection.close()
     browser.close()

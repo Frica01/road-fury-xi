@@ -31,6 +31,9 @@ with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,{'ROAD_FURY_DATA':
         changed['data']['roadfury8']['mounts']=['horse','eagle'];changed['data']['roadfury8']['vehicle']='horse'
         invalid=json.loads(json.dumps(changed));invalid['data']['roadfury8']['mounts']=['horse','horse'];check('duplicate mounts rejected',c.post('/api/saves',json=invalid).status_code==400)
         invalid['data']['roadfury8']['mounts']=['unknown'];check('unknown mount rejected',c.post('/api/saves',json=invalid).status_code==400)
+        changed['data']['roadfury8']['mountClaims']=['owl']
+        invalid=json.loads(json.dumps(changed));invalid['data']['roadfury8']['mountClaims']=['horse'];check('invalid claim rejected',c.post('/api/saves',json=invalid).status_code==400)
+        invalid=json.loads(json.dumps(changed));invalid['data']['roadfury8']['mountClaims']=['eagle'];check('already owned claim rejected',c.post('/api/saves',json=invalid).status_code==400)
         import time
         with patch.object(saves.time,'time',return_value=time.time()+3):
             r=c.put('/api/saves',headers={**auth,'If-Match':'1'},json=changed);check('valid revision increments',r.status_code==200 and r.json()['revision']==2)
