@@ -50,21 +50,53 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
 // RC2: organise the existing controls; never clone or replace their values/listeners.
 (()=>{
  const $=id=>document.getElementById(id),make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;};
+
+ {
  const groups=[['real','现实世界',['road','india','tibet','desert']],['fantasy','奇幻世界',['jungle','heaven','lava','candy']],['future','异次元世界',['rift','cyber','alien','ocean']],['journey','远方旅程',['sakura','egypt','tropical']],['dream','梦幻乐园',['moon','giant','carnival']]];
- const cards=[...$('scenePicker').querySelectorAll('[data-scene]')],tabs=make('div','world-tabs');tabs.setAttribute('aria-label','世界分类');$('scenePicker').before(tabs);
- // Browsing a category must never change the selected race map.
- let category='',selectedMap='rift';
- const picker=$('scenePicker'),hero=$('sceneHero');
- picker.setAttribute('aria-label','手动选择地图');picker.after(hero);
- const hint=make('p','world-selection-hint','点击地图选择 · 切换分类不会改变已选赛道');picker.after(hint);
+ const picker=$('scenePicker'),cards=[...picker.querySelectorAll('[data-scene]')],byId=new Map(cards.map(c=>[c.dataset.scene,c]));
+ let selectedMap=cards.find(c=>c.getAttribute('aria-pressed')==='true')?.dataset.scene||'rift',draft=selectedMap;
+ const heading=$('sceneHero').closest('.world-panel').querySelector('.section-heading');
+ const open=make('button','world-open','选择世界 · 18 张地图 ›');open.type='button';open.id='worldOpen';open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls','worldDialog');
+ heading.after(open);heading.querySelector('span').textContent='5 类世界 · 18 张地图';
+ picker.hidden=true;picker.setAttribute('aria-hidden','true');picker.inert=true;
+ const dialog=make('dialog','world-dialog');dialog.id='worldDialog';dialog.setAttribute('aria-labelledby','worldDialogTitle');
+ const header=make('header','world-dialog-head'),title=make('h2','','世界之门'),cancel=make('button','','取消');title.id='worldDialogTitle';cancel.id='worldCancel';cancel.type='button';header.append(title,cancel);
+ const tabs=make('div','world-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','世界分类');
+ const content=make('div','world-dialog-content'),preview=make('div','world-draft-preview'),image=make('img'),name=make('h3'),code=make('small'),desc=make('p'),info=make('div','world-draft-info'),goal=make('p'),grid=make('div','world-draft-grid'),counter=make('span','world-count');
+ preview.id='worldDraftPreview';image.id='worldDraftArt';image.draggable=false;name.id='worldDraftName';name.setAttribute('aria-live','polite');desc.id='worldDraftDesc';goal.id='worldDraftGoal';counter.id='worldDraftCount';
+ preview.append(image);info.append(code,name,desc,goal,grid);content.append(preview,info);
+ const footer=make('footer','world-dialog-foot'),prev=make('button','','‹ 上一张'),next=make('button','','下一张 ›'),confirm=make('button','','确认世界');
+ for(const [b,id] of [[prev,'worldPrev'],[next,'worldNext'],[confirm,'worldConfirm']]){b.type='button';b.id=id;}
+ footer.append(prev,counter,next,confirm);dialog.append(header,tabs,content,footer);document.body.append(dialog);
+ const groupFor=id=>groups.find(g=>g[2].includes(id));
  function brief(id){const p=worldProfiles[id],o=worldObjective(id,$('raceType').value);$('worldIdentity').textContent=p?p.tag+' · '+p.hint+' · '+worldLifeBrief[id]:'';$('worldGoal').textContent=o?'世界挑战：'+o.goal:worldRideBrief[id]||'自由驾驶 · 无完赛挑战';}
- function showGroup(id){const group=groups.find(g=>g[0]===id);if(!group)return;category=id;for(const card of cards)card.hidden=!group[2].includes(card.dataset.scene);for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===id));hint.textContent=group[2].includes(selectedMap)?'点击地图选择 · '+group[2].length+' 张地图':'当前分类尚未选图 · 比赛仍使用 '+$('sceneName').textContent;}
- for(const [id,name] of groups){const tab=make('button','world-tab',name);tab.type='button';tab.dataset.category=id;tab.onclick=()=>showGroup(id);tabs.append(tab);}
- const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);const g=groups.find(g=>g[2].includes(id));if(g){selectedMap=id;showGroup(g[0]);brief(id);}};
- $('raceType').addEventListener('change',()=>brief(selectedMap));
- const previousModeDescription=syncModeDescription;syncModeDescription=function(){previousModeDescription();brief(selectedMap);};
- const selected=cards.find(c=>c.getAttribute('aria-pressed')==='true');syncSceneCard(selected?.dataset.scene||'rift');
- const heading=$('scenePicker').parentElement.querySelector('.section-heading>span');if(heading)heading.textContent='5 类世界 · 18 张地图';
+ function render(id){
+  const card=byId.get(id),group=groupFor(id);if(!card||!group)return;
+  draft=id;dialog.dataset.draft=id;
+  name.textContent=card.querySelector('.map-name').textContent;code.textContent=card.querySelector('.map-code').textContent;image.src=card.querySelector('img').getAttribute('src');image.alt=name.textContent+' 场景插画';desc.textContent=worldProfiles[id]?.hint||menuDescriptions[id];const o=worldObjective(id,$('raceType').value);goal.textContent=o?'世界挑战：'+o.goal:worldRideBrief[id]||'自由驾驶 · 无完赛挑战';
+  counter.textContent=(group[2].indexOf(id)+1)+' / '+group[2].length;
+  for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.category===group[0]));
+  if(grid.dataset.category!==group[0]){grid.dataset.category=group[0];grid.replaceChildren();for(const map of group[2]){const b=make('button','world-draft-card',byId.get(map).querySelector('.map-name').textContent);b.type='button';b.dataset.worldDraft=map;b.onclick=()=>render(map);grid.append(b);}}
+  for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.worldDraft===id));
+  confirm.textContent=id===selectedMap?'确认当前世界':'确认 · '+name.textContent;
+ }
+ function browse(id){const g=groups.find(g=>g[0]===id);if(g)render(g[2].includes(draft)?draft:g[2].includes(selectedMap)?selectedMap:g[2][0]);}
+ function step(delta){const maps=groupFor(draft)?.[2]||[];if(maps.length)render(maps[(maps.indexOf(draft)+delta+maps.length)%maps.length]);}
+ for(const [id,label] of groups){const tab=make('button','world-tab',label);tab.type='button';tab.dataset.category=id;tab.onclick=()=>browse(id);tabs.append(tab);}
+ open.onclick=()=>{render(selectedMap);if(!dialog.open)dialog.showModal();};
+ cancel.onclick=()=>dialog.close();prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+ confirm.onclick=()=>{if(!dialog.open)return;const id=draft;dialog.close();if(id!==selectedMap)byId.get(id)?.click();};
+ dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();step(e.key==='ArrowLeft'?-1:1);}});
+ let swipe=null;
+ preview.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;const p=roadViewport.point(e.clientX,e.clientY);swipe={id:e.pointerId,x:p.x,y:p.y};preview.setPointerCapture?.(e.pointerId);});
+ preview.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const p=roadViewport.point(e.clientX,e.clientY),dx=p.x-swipe.x,dy=p.y-swipe.y;swipe=null;if(Math.abs(dx)>=36&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1);});
+ for(const type of ['pointercancel','lostpointercapture'])preview.addEventListener(type,e=>{if(swipe?.id===e.pointerId)swipe=null;});
+ dialog.addEventListener('close',()=>{swipe=null;draft=selectedMap;});
+ const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);if(byId.has(id)){selectedMap=id;brief(id);open.textContent='更换世界 · '+byId.get(id).querySelector('.map-name').textContent+' ›';if(dialog.open)render(id);}};
+ $('raceType').addEventListener('change',()=>{brief(selectedMap);if(dialog.open)render(draft);});
+ const previousModeDescription=syncModeDescription;syncModeDescription=function(){previousModeDescription();brief(selectedMap);if(dialog.open)render(draft);};
+ syncSceneCard(selectedMap);
+ }
  const settings=$('settings'),advanced=make('dialog','rc2-settings');advanced.id='advancedSettings';advanced.setAttribute('aria-labelledby','advancedTitle');
  const head=make('header','rc2-dialog-head'),title=make('h2','','高级设置'),close=make('button','','完成');title.id='advancedTitle';close.type='button';close.onclick=()=>advanced.close();head.append(title,close);advanced.append(head);
  const fields=make('div','rc2-fields');fields.id='advancedFields';advanced.append(fields);document.body.append(advanced);

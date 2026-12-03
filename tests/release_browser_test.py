@@ -47,6 +47,30 @@ with sync_playwright() as p:
     assert not any('jungle-soil' in url for url in texture_urls()),texture_urls()
     page.evaluate("document.querySelector('[data-scene=rift]').click()")
     print('PASS per-world texture loading with unchanged source images',flush=True)
+    # Actual world dialog navigation; draft browsing must not load/select a different world.
+    for width,height in ((640,360),(844,390),(1440,900)):
+        page.set_viewport_size({'width':width,'height':height})
+        page.locator('#worldOpen').click()
+        d=page.locator('#worldDialog')
+        d.locator('[data-category=journey]').click()
+        d.locator('[data-world-draft=tropical]').click()
+        assert d.get_attribute('data-draft')=='tropical'
+        assert page.locator('[data-scene=rift]').get_attribute('aria-pressed')=='true'
+        assert d.evaluate("e=>e.scrollHeight<=e.clientHeight+2 && e.offsetWidth>e.offsetHeight")
+        assert d.locator('#worldConfirm').evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
+        world_dir=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+        world_dir.mkdir(parents=True,exist_ok=True)
+        page.screenshot(path=str(world_dir/f'world-door-{width}x{height}.png'))
+        d.locator('#worldCancel').click()
+        assert page.locator('[data-scene=rift]').get_attribute('aria-pressed')=='true'
+    page.set_viewport_size({'width':640,'height':360})
+    page.locator('#worldOpen').click()
+    page.locator('#worldDialog [data-category=real]').click()
+    page.locator('#worldDialog [data-world-draft=road]').click()
+    page.locator('#worldConfirm').click()
+    assert page.locator('[data-scene=road]').get_attribute('aria-pressed')=='true'
+    page.evaluate("document.querySelector('[data-scene=rift]').click()")
+    print('PASS actual world selector, three viewports, draft cancellation and committed map',flush=True)
     # Actual settings DOM and game engine. QA already prevents production storage writes.
     ux_evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
     ux_evidence.mkdir(parents=True,exist_ok=True)
