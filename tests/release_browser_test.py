@@ -558,4 +558,14 @@ with sync_playwright() as p:
         assert clean['contextLost']==0 and not clean['errors'] and not errors and not bad,(clean,errors,bad)
         print('MEMORY p54 cycle',cycle+1,{'liveGeometries':live['geometries'],'menuGeometries':clean['geometries'],'liveTextures':live['textures'],'menuTextures':clean['textures'],'chunks':clean['chunkCount'],'pending':clean['performance']['pendingChunks']},flush=True)
     print('PASS six real rendering lifecycle cycles; zero leftover chunks and no context loss',flush=True)
+    # Actual engine driving audit and screenshots, not a human win-rate test.
+    for difficulty in (0,1,2):
+        page.evaluate("""d=>{document.querySelector('#raceType').value='pure';document.querySelector('#difficulty').value=String(d);syncModeDescription();roadQA.start('road');roadQA.keys('w',true);roadQA.step(180)}""",difficulty)
+        audit=page.evaluate('roadQA.rivalDrivingAudit()')
+        assert audit['active'] and audit['difficulty']==difficulty and len(audit['drivers'])==20,audit
+        assert all(0<=r['v']<=91 and 0<=r['nitro']<=100 and r['look']>0 and r['planned'] for r in audit['drivers']),audit
+        page.evaluate('roadQA.renderEvidence()')
+        page.screenshot(path=str(evidence/f'ai-difficulty-{difficulty}-640x360.png'))
+        page.evaluate('roadQA.menu()')
+    print('PASS live solo AI skill tiers, finite nitro, bounded speed and actual screenshots',flush=True)
     browser.close()
