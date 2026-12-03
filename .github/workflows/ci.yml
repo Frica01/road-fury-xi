@@ -1,5 +1,9 @@
-name: Game CI
-on: [push, pull_request]
+name: FULL CI
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    tags: ['v*', 'release-*', 'candidate-*']
 permissions:
   contents: read
 jobs:

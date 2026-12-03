@@ -1,0 +1,68 @@
+name: SMART CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: smart-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fast:
+    name: FAST CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      groups: ${{ steps.plan.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Classify cumulative diff and check syntax
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .github/ci/release-gate.cjs --self-test
+          node .github/ci/plan.cjs --plan
+  smart:
+    name: SMART ${{ matrix.group }}
+    needs: fast
+    if: ${{ needs.fast.outputs.full == 'false' && needs.fast.outputs.groups != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.fast.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run selected checks
+        env:
+          CI_GROUP: ${{ matrix.group }}
+          RF_UI_EVIDENCE: ${{ runner.temp }}/rf-ui-evidence
+        run: bash .github/ci/smart.sh "$CI_GROUP"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smart-${{ matrix.group }}-evidence
+          path: ${{ runner.temp }}/rf-ui-evidence/
+          if-no-files-found: ignore
+  full:
+    name: FULL fallback
+    needs: fast
+    if: ${{ needs.fast.outputs.full == 'true' }}
+    uses: ./.github/workflows/ci.yml
