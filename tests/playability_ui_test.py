@@ -112,7 +112,7 @@ with sync_playwright() as w:
             assert p.locator('#overlay').evaluate('d=>d.scrollHeight<=d.clientHeight+2')
             assert not p.locator('.drive-action').is_visible()
             p.evaluate("document.body.classList.add('playing')")
-            assert p.evaluate("""()=>{const n=document.querySelector('#nitroBtn'),a=document.querySelector('#attackBtn'),j=document.querySelector('#jumpBtn');return n.offsetWidth>=a.offsetWidth*1.35&&n.offsetWidth>=j.offsetWidth*1.35&&a.offsetTop+a.offsetHeight<n.offsetTop&&j.offsetLeft+j.offsetWidth<n.offsetLeft&&j.offsetTop<n.offsetTop&&Math.abs((a.offsetLeft+a.offsetWidth/2)-(n.offsetLeft+n.offsetWidth/2))<2}""")
+            assert p.evaluate("""()=>{const n=document.querySelector('#nitroBtn'),a=document.querySelector('#attackBtn'),j=document.querySelector('#jumpBtn');return n.offsetWidth>=a.offsetWidth*1.35&&n.offsetWidth>=j.offsetWidth*1.35&&j.offsetTop+j.offsetHeight<n.offsetTop&&a.offsetLeft+a.offsetWidth<n.offsetLeft&&a.offsetTop<n.offsetTop&&Math.abs((j.offsetLeft+j.offsetWidth/2)-(n.offsetLeft+n.offsetWidth/2))<2}""")
             assert p.locator('#touch .top button:visible').count()==2
             assert p.locator('#touch [data-key=v]').is_visible()
             p.evaluate("document.body.classList.remove('playing')")

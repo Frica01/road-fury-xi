@@ -41,7 +41,8 @@ def rules():
         r.advance_bots(104);check('no movement before start',all(x['state']['v']==0 for x in r.bot_states))
         r.phase='race';r.advance_bots(115);check('AI moves without player packets',all(x['state']['d']>0 for x in r.bot_states))
         previous=r.bot_states.copy();clock.return_value=116
-        msg(a,'state',race=r.race,id='ai-1',state={'d':50,'x':0,'v':50,'y':0,'seq':1});check('spoofing cannot control bots',r.bot_states==previous and a.state['d']==50)
+        expected=[bot.snapshot(clock.return_value-r.start_at,r.laps*srv.LAP_LENGTH) for bot in r.bots]
+        msg(a,'state',race=r.race,id='ai-1',state={'d':50,'x':0,'v':50,'y':0,'seq':1});check('spoofing cannot control bots',r.bot_states==expected and r.bot_states!=previous and a.state['d']==50)
         clock.return_value=230.;msg(a,'state',race=r.race,state={'d':12000,'x':0,'v':90,'y':0,'seq':2});clock.return_value=231.;msg(b,'state',race=r.race,state={'d':12000,'x':0,'v':90,'y':0,'seq':1});check('all humans finish without waiting for AI',r.phase=='results' and any(x['finishMs'] is None for x in r.bot_states))
         frozen=r.bot_states.copy();r.advance_bots(500);check('results frozen',r.bot_states==frozen)
         msg(a,'rematch');check('rematch clears AI and retains target',r.phase=='lobby' and not r.bots and not r.bot_states and r.target==21)

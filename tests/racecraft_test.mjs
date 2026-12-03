@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {tactics,planRival,cornerTarget,rivalIntent,resetRivalBoost,rivalBoostStep,rivalTarget,raceSnapshot,racePhase,resetRacePulse,racePulseStep,racePulseText,racePulseSummary,countdownStep,raceKey,ghostFrame,validGhost,ghostAt,updateBest,engineMix} from '../src/racecraft.js';
+import {tactics,planRival,cornerTarget,rivalIntent,resetRivalBoost,rivalBoostStep,rivalTarget,raceSnapshot,racePhase,resetRacePulse,racePulseStep,racePulseText,racePulseSummary,finishWindow,countdownStep,raceKey,ghostFrame,validGhost,ghostAt,updateBest,engineMix} from '../src/racecraft.js';
 let passed=0,failed=0;function test(n,fn){try{fn();console.log('PASS',n);passed++;}catch(e){console.log('FAIL',n,e.message);failed++;}}
 const r={d:0,x:0,v:65},truck={d:30,x:0,v:18,half:1.85};
 test('five distinct AI personalities',()=>{assert.equal(tactics.length,5);for(const key of ['id','look','margin','attack','burst'])assert.equal(new Set(tactics.map(x=>x[key])).size,5);});
@@ -42,4 +42,5 @@ test('countdown freezes simulation and world hazards',()=>{assert(s.includes('if
 test('ghost excluded from traffic and rival collision arrays',()=>{assert(s.includes('ghostModel=new THREE.Group()'));assert(!s.includes('rivals.push(ghost'));assert(!s.includes('traffic.push(ghost'));assert(s.includes('&&ghostPrevious?ghostAt'));});
 test('UI IDs and replay result access wired',()=>{for(const id of ['racePulseHUD','countdownHUD','ghostHUD','ghostToggle','resultBest','resultReplay','climateMode'])assert(h.includes('id="'+id+'"'));assert(s.includes("$('resultReplay').onclick=()=>replayButton.click()"));assert(s.includes('after:20'));});
 test('race rhythm is solo-only and uses existing finish path',()=>{assert(s.includes('racePulse=!onlineRace&&rules.rivals?resetRacePulse'));assert(s.includes('if(pulse?.comeback)markClip(\'末段超越\')'));assert(s.includes('finishSession();if(!wasFinished&&finished&&racePulse?.ended&&!onlineRace)'));assert(s.includes('countdown<=0&&!onlineRace?racePulseText'));assert(s.includes('rivalDriveStep(r,dt,raceObstacles,choice,basePace'));});
+test('first rival finish grace is persistent and player finish takes priority',()=>{assert.deepEqual(finishWindow(null,100,false),{first:null,remaining:null,expired:false});assert.deepEqual(finishWindow(null,100,true),{first:100,remaining:30,expired:false});assert.equal(finishWindow(100,129.99,false).expired,false);assert.equal(finishWindow(100,130,false).expired,true);assert.equal(finishWindow(100,130,false,true).expired,false);assert.equal(finishWindow(100,130,true).first,100);});
 console.log(`${passed}/${passed+failed} racecraft checks passed`);process.exitCode=failed?1:0;

@@ -235,3 +235,11 @@ export function lootPlan(cursor,tracks,finish,random,allowed,choose,capacity=64)
  return {cursor,items};
 }
 export function lootCredit(nitro){return Math.min(100,Math.max(0,nitro)+35);}
+
+// A solo ranked race ends on player finish or 30 active racing seconds after the first rival.
+export const FINISH_GRACE_SECONDS=30;
+export function finishWindow(first,elapsed,rivalFinished,playerFinished=false){
+ const started=first===null&&rivalFinished?elapsed:first;
+ const remaining=started===null?null:Math.max(0,FINISH_GRACE_SECONDS-(elapsed-started));
+ return {first:started,remaining,expired:!playerFinished&&remaining!==null&&remaining<=1e-7};
+}
