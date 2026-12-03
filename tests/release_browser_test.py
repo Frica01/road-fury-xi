@@ -659,7 +659,11 @@ with sync_playwright() as p:
         before=page.evaluate('roadQA.lootAudit()')
         cash=page.evaluate('roadQA.state().cash')
         assert before['remaining']==1 and before['items'][0]['type']==item_type
+        # Keep the physics paused while the relocated camera/road chunks settle.
+        page.evaluate('roadQA.step(60)')
         page.evaluate('roadQA.renderEvidence()')
+        assert page.evaluate('roadQA.diagnostic().performance.pendingChunks')==0
+        assert page.evaluate('roadQA.lootAudit().remaining')==1
         page.screenshot(path=str(ux_evidence/f'shared-loot-{item_type}-before.png'),timeout=90000)
         page.evaluate('roadQA.resume();roadQA.step(30);roadQA.pause()')
         after=page.evaluate('roadQA.lootAudit()')
