@@ -61,7 +61,7 @@ with sync_playwright() as p:
         assert d.locator('#worldConfirm').evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
         world_dir=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
         world_dir.mkdir(parents=True,exist_ok=True)
-        page.screenshot(path=str(world_dir/f'world-door-{width}x{height}.png'))
+        page.screenshot(path=str(world_dir/f'world-door-{width}x{height}.png'),timeout=90000)
         d.locator('#worldCancel').click()
         assert page.locator('[data-scene=rift]').get_attribute('aria-pressed')=='true'
     page.set_viewport_size({'width':640,'height':360})
@@ -75,7 +75,12 @@ with sync_playwright() as p:
     # Actual settings DOM and game engine. QA already prevents production storage writes.
     ux_evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
     ux_evidence.mkdir(parents=True,exist_ok=True)
-    page.locator('#wardrobeOpen').click()
+    # SwiftShader may still be reallocating buffers after three viewport sizes.
+    # Keep the same live page and a real click; never force-click or skip the modal.
+    page.wait_for_function("!document.querySelector('#worldDialog').open && roadViewport.width===640 && roadViewport.height===360",timeout=90000)
+    page.locator('#wardrobeOpen').click(timeout=90000)
+    page.locator('#wardrobe').wait_for(state='visible',timeout=90000)
+    assert page.evaluate("document.querySelector('#wardrobe').open"), 'garage must actually open after world confirmation'
     page.locator('[data-view=upgrade]').click()
     assert page.locator('#engineLevel').inner_text()=='Lv.1 / 6'
     page.screenshot(path=str(ux_evidence/'engine-upgrade-640x360.png'))
