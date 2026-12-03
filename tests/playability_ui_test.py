@@ -17,7 +17,12 @@ with sync_playwright() as w:
     for width,height in [(390,844),(844,390),(1440,900)]:
         p=b.new_page(viewport={'width':width,'height':height},is_mobile=width<1000,has_touch=width<1000,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1' if width<1000 else 'Mozilla/5.0')
         p.set_default_timeout(3000)
-        p.set_content(s)
+        page_errors=[]
+        p.on('pageerror',lambda e:page_errors.append(str(e)))
+        p.route('http://rf-ui.test/**',lambda route:route.fulfill(status=200,content_type='text/html',body=s) if route.request.url=='http://rf-ui.test/' else route.abort())
+        p.goto('http://rf-ui.test/',wait_until='domcontentloaded')
+        p.bring_to_front()
+        p.wait_for_function("document.visibilityState==='visible'")
         # Layout regression holds the physical viewport fixed; fullscreen has a separate test.
         p.evaluate("Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});Object.defineProperty(document,'webkitFullscreenEnabled',{value:false,configurable:true})")
         p.add_script_tag(content=(root/'src/viewport.js').read_text())
@@ -54,12 +59,12 @@ with sync_playwright() as w:
             assert p.locator('#'+key).evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none'")
         assert p.locator('#start').is_visible()
         # Trusted clicks only; native actions still fire, no persistent effect nodes.
-        p.evaluate("window.menuCues=[];window.roadMenuSound=k=>menuCues.push(k)")
+        p.evaluate("window.menuCues=[];window.roadMenuSound=k=>window.menuCues.push(k);window.menuEvents=[];document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.closest('#overlay'))window.menuEvents.push({trusted:e.isTrusted,hidden:document.hidden,button:b.outerHTML.slice(0,400),ink:!!b.querySelector('.rf-menu-ink'),still:b.classList.contains('rf-menu-still')})})")
         chip=p.locator('[role=group][aria-label="难度"] [data-value="2"]')
         chip.click()
         assert p.locator('#difficulty').input_value()=='2'
-        assert p.evaluate("menuCues.join(',')")=='select'
-        assert chip.locator('.rf-menu-ink').count()==1
+        assert p.evaluate("window.menuCues.join(',')")=='select',(width,height,p.evaluate('window.menuEvents'),page_errors)
+        assert p.evaluate('window.menuEvents.at(-1).ink'),(width,height,p.evaluate('window.menuEvents'),page_errors)
         assert chip.locator('.rf-menu-ink').get_attribute('aria-hidden')=='true'
         assert chip.locator('.rf-menu-ink').evaluate("e=>getComputedStyle(e).pointerEvents")=='none'
         p.locator('[role=group][aria-label="难度"] [data-value="0"]').click()
