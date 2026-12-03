@@ -25,41 +25,68 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Install Android build tools
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
       - name: Validate version and signing prerequisites
         env:
           VERSION_CODE: ${{ inputs.version_code }}
-          RF_CERT: ${{ secrets.RF_ANDROID_CERT_SHA256 }}
-        run: |
-          python - <<'PY'
-          import json,os,re,pathlib
-          v=os.environ['VERSION_CODE']; cert=os.environ['RF_CERT'].lower()
-          assert re.fullmatch(r'[0-9]{1,9}',v) and 3<=int(v)<=2100000000
-          assert re.fullmatch(r'[0-9a-f]{64}',cert), 'Configure personal signer first; never substitute a debug key'
-          old=pathlib.Path('downloads/android-update.json')
-          if old.exists():
-              m=json.loads(old.read_text())
-              assert int(v)>m['versionCode'], 'versionCode must increase'
-              assert m['signerSha256']==cert, 'Refuse signer replacement'
-          PY
-      - name: Build with owner-controlled key
-        env:
-          VERSION_CODE: ${{ inputs.version_code }}
-          RF_KEYSTORE_BASE64: ${{ secrets.RF_ANDROID_KEYSTORE }}
-          RF_KEY_PASSWORD: ${{ secrets.RF_ANDROID_KEY_PASSWORD }}
-          RF_CERT: ${{ secrets.RF_ANDROID_CERT_SHA256 }}
+          FRICA_CERT: ${{ vars.FRICA_ANDROID_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          : "${RF_KEYSTORE_BASE64:?Configure RF_ANDROID_KEYSTORE secret}"
-          : "${RF_KEY_PASSWORD:?Configure RF_ANDROID_KEY_PASSWORD secret}"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs downloads/ROAD-FURY-XI.apk > "$RUNNER_TEMP/previous-cert.txt"
+          "$tools/aapt" dump badging downloads/ROAD-FURY-XI.apk > "$RUNNER_TEMP/previous-badging.txt"
+          python - <<'PY'
+          import json,os,re,pathlib
+          v=os.environ['VERSION_CODE']; cert=os.environ['FRICA_CERT']
+          assert re.fullmatch(r'[1-9][0-9]{0,9}',v) and 3<=int(v)<=2100000000
+          assert re.fullmatch(r'[0-9a-f]{64}',cert), 'Configure the Frica signing certificate first'
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          badging=(temp/'previous-badging.txt').read_text()
+          package,code=re.search(r"^package: name='([^']+)' versionCode='(\d+)'",badging,re.M).groups()
+          signers=re.findall(r'Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})',(temp/'previous-cert.txt').read_text())
+          assert len(signers)==1, 'Unexpected number of signers on the published APK'
+          print(f'Previous APK: {package}, versionCode {code}, certificate SHA-256 {signers[0].lower()}')
+          old=pathlib.Path('downloads/android-update.json')
+          if package=='com.frica.roadfuryxi.android':
+              assert int(v)>int(code), 'versionCode must increase'
+              assert signers[0].lower()==cert, 'Published stable APK has a different signing certificate'
+          else:
+              assert not old.exists(), 'Update metadata exists for a non-stable published APK'
+              print('First stable APK: Android installs it alongside the previous package.')
+          if old.exists():
+              m=json.loads(old.read_text())
+              assert int(code)==m['versionCode'] and m['signerSha256']==cert, 'Published APK and metadata disagree'
+          PY
+      - name: Build unsigned release APK
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: gradle -p android --no-daemon -PandroidVersionCode="$VERSION_CODE" :app:assembleRelease
+      - name: Sign with the Frica Android key
+        env:
+          FRICA_KEYSTORE_BASE64: ${{ secrets.FRICA_ANDROID_KEYSTORE }}
+          FRICA_KEY_PASSWORD: ${{ secrets.FRICA_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${FRICA_KEYSTORE_BASE64:?Configure FRICA_ANDROID_KEYSTORE secret}"
+          : "${FRICA_KEY_PASSWORD:?Configure FRICA_ANDROID_KEY_PASSWORD secret}"
           umask 077
-          export RF_KEYSTORE="$RUNNER_TEMP/roadfury-personal.p12"
-          trap 'rm -f "$RF_KEYSTORE"' EXIT
-          printf '%s' "$RF_KEYSTORE_BASE64" | base64 --decode > "$RF_KEYSTORE"
-          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
-          gradle -p android --no-daemon -PandroidVersionCode="$VERSION_CODE" :app:assembleRelease
+          keystore="$(mktemp "$RUNNER_TEMP/frica-android.XXXXXX")"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$FRICA_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           mkdir -p signed
-          cp android/app/build/outputs/apk/release/app-release.apk signed/ROAD-FURY-XI.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$keystore" --ks-type PKCS12 \
+            --ks-key-alias frica-android --ks-pass env:FRICA_KEY_PASSWORD --key-pass env:FRICA_KEY_PASSWORD \
+            --out signed/ROAD-FURY-XI.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Verify signed release and write download metadata
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          FRICA_CERT: ${{ vars.FRICA_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs signed/ROAD-FURY-XI.apk > "$RUNNER_TEMP/apk-cert.txt"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging signed/ROAD-FURY-XI.apk > "$RUNNER_TEMP/apk-badging.txt"
           python - <<'PY'
@@ -67,7 +94,7 @@ jobs:
           p=pathlib.Path('signed/ROAD-FURY-XI.apk'); b=p.read_bytes()
           cert=pathlib.Path(os.environ['RUNNER_TEMP'],'apk-cert.txt').read_text()
           matches=re.findall(r'Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})',cert)
-          assert len(matches)==1 and matches[0].lower()==os.environ['RF_CERT'].lower()
+          assert len(matches)==1 and matches[0].lower()==os.environ['FRICA_CERT']
           assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in cert
           badging=pathlib.Path(os.environ['RUNNER_TEMP'],'apk-badging.txt').read_text()
           v=int(os.environ['VERSION_CODE'])
