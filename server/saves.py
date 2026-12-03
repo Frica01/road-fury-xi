@@ -66,6 +66,10 @@ async def payload(request):
         for k in ('cash','level','stage'):
             if type(data['roadfury8'].get(k)) is not int or not 0 <= data['roadfury8'][k] <= 9007199254740991: raise ValueError()
         if data['roadfury8']['level'] > 5: raise ValueError()
+        if 'mounts' in data['roadfury8']:
+            mounts=data['roadfury8']['mounts']
+            valid={'hover','chair','fish','horse','banana','cart','broom','shuttle','sword','owl','toilet','eagle','dragon','carpet','bath'}
+            if not isinstance(mounts,list) or len(mounts)>15 or any(not isinstance(v,str) or v not in valid for v in mounts) or len(set(mounts))!=len(mounts): raise ValueError()
     except (ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError):
         raise HTTPException(400, '不是有效的 Road Fury 存档')
     return bytes(body)

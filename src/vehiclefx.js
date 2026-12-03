@@ -357,3 +357,42 @@ export const mountBalances=Object.freeze(Object.fromEntries(balanceRows.map(([id
 export function mountBalance(id,online=false){return online?mountBalances.sport:(mountBalances[id]||mountBalances.sport);}
 export function mountNitroStep(value,dt,boost,freeBoost,stats=mountBalances.sport){return clamp(value+(freeBoost?0:boost?-16/stats.efficiency:8)*dt,0,100);}
 export function mountStatLine(stats){return ['极速','加速','操控','氮效','抗撞'].map((name,i)=>name+' '+(stats.delta[i]>0?'+':'')+stats.delta[i]+'%').join(' · ');}
+
+// LEGENDARY GARAGE IV: local collection; explicit field distinguishes migrated saves.
+export const mountCatalog=Object.freeze(Object.fromEntries([["sport","free",0,"初始座驾"],["cruiser","free",0,"初始座驾"],["cloud","free",0,"初始座驾"],["trike","free",0,"初始座驾"],["duck","free",0,"初始座驾"],["hover","coin",900,"900 金币兑换"],["chair","coin",1200,"1200 金币兑换"],["fish","coin",1500,"1500 金币兑换"],["horse","coin",1800,"1800 金币兑换"],["banana","coin",2100,"2100 金币兑换"],["cart","coin",2400,"2400 金币兑换"],["broom","coin",2800,"2800 金币兑换"],["shuttle","challenge",0,"困难或疯狂竞速前三"],["sword","challenge",0,"天界自然腾空3次并完赛"],["owl","challenge",0,"困难或疯狂竞速零碰撞零救援完赛"],["toilet","challenge",0,"道具或经典赛摔车2次仍完赛"],["eagle","challenge",0,"疯狂竞速前三且零碰撞零救援"],["dragon","achievement",0,"收藏6枚世界勋章"],["carpet","achievement",0,"完成6张不同地图"],["bath","achievement",0,"累计5场零碰撞零救援正式完赛"]].map(([id,tier,price,condition])=>[id,Object.freeze({id,tier,price,condition})])));
+export const mountTierNames=Object.freeze({free:'普通',coin:'稀有',challenge:'史诗',achievement:'传说'});
+export const freeMounts=Object.freeze(Object.values(mountCatalog).filter(p=>p.tier==='free').map(p=>p.id));
+export function cleanMountCollection(raw,legacyVehicle){
+ const owned=Array.isArray(raw)?raw:raw===undefined?[legacyVehicle]:[];
+ return [...new Set(owned.filter(id=>typeof id==='string'&&Object.hasOwn(mountCatalog,id)&&mountCatalog[id].tier!=='free'))];
+}
+export function mountOwned(save,id){return Object.hasOwn(mountCatalog,id)&&(freeMounts.includes(id)||Array.isArray(save?.mounts)&&save.mounts.includes(id));}
+export function mountUsable(save,id,trial=false,online=false){return Object.hasOwn(mountCatalog,id)&&(mountOwned(save,id)||trial&&!online);}
+export function mountPurchase(save,id,blocked=false){
+ const entry=Object.hasOwn(mountCatalog,id)?mountCatalog[id]:null;
+ if(blocked)return {ok:false,reason:'blocked'};
+ if(!entry||entry.tier!=='coin')return {ok:false,reason:'condition'};
+ if(mountOwned(save,id))return {ok:false,reason:'owned'};
+ if(!Number.isSafeInteger(save.cash)||save.cash<entry.price)return {ok:false,reason:'cash'};
+ return {ok:true,save:{...save,cash:save.cash-entry.price,mounts:cleanMountCollection([...(save.mounts||[]),id]),vehicle:id}};
+}
+export function mountAchievements(progress={}){
+ const grants=[];
+ if((progress.medals?.length||0)>=6)grants.push('dragon');
+ if((progress.maps?.length||0)>=6)grants.push('carpet');
+ if((progress.glory?.clean||0)>=5)grants.push('bath');
+ return grants;
+}
+export function completeMounts(save,s){
+ const owned=cleanMountCollection(save.mounts),fresh=[];
+ if(s?.completed!==true||s.online||s.tainted||!['item','classic','pure','time','survival'].includes(s.mode)||![3000,6000].includes(s.distance))return {owned,fresh};
+ const eligible=['item','classic','pure','survival'].includes(s.mode),podium=eligible&&Number.isInteger(s.rank)&&s.rank>=1&&s.rank<=3,clean=s.contacts===0&&s.rescues===0;
+ const add=id=>{if(!mountOwned({...save,mounts:owned},id)){owned.push(id);fresh.push(id);}};
+ if(podium&&s.difficulty>=1)add('shuttle');
+ if(s.map==='heaven'&&s.flights>=3)add('sword');
+ if(eligible&&s.difficulty>=1&&clean)add('owl');
+ if(['item','classic'].includes(s.mode)&&s.falls>=2)add('toilet');
+ if(podium&&s.difficulty===2&&clean)add('eagle');
+ for(const id of mountAchievements(save.progress))add(id);
+ return {owned,fresh};
+}

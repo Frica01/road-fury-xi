@@ -790,3 +790,11 @@ body.landscape-ui #worldDialog .world-draft-grid{margin-top:0;gap:3px}
 /* Keep the first card visible on short landscape screens; stats sit with the model. */
 #wardrobe:not([data-garage-view=vehicle]) #mountPerformance{display:none}
 body.landscape-ui #mountPerformance{font-size:10px;padding:3px 5px;margin:2px 0}
+
+/* LEGENDARY GARAGE IV: rarity and explicit exchange; no extra card height. */
+#mountPurchase{min-height:44px;width:100%;font-size:12px;margin:2px 0;color:#16212b;background:#f3cd7c;border:1px solid #ffe4a4;border-radius:8px}
+#mountPurchase[hidden],#wardrobe:not([data-garage-view=vehicle]) #mountPurchase{display:none!important}
+#mountPurchase:disabled{opacity:.65}
+#mountBrowser .mount-cards button[data-locked=true] .mount-status{color:#ffdfa6}
+#mountBrowser .mount-cards button[data-rarity=challenge]{border-color:#b8a2f1}
+#mountBrowser .mount-cards button[data-rarity=achievement]{border-color:#edc36a}
