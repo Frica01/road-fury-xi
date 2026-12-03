@@ -21,7 +21,7 @@ export function rivalIntent(r,player,style,combat,index){
  return side*3.9;
 }
 export function resetRivalBoost(r,index=0){
- r.aiNitro=100;r.aiBurst=0;r.aiRest=index%5*.18;r.aiBoost=false;
+ r.aiNitro=100;r.aiBurst=0;r.aiRest=index%5*.18;r.aiBoost=false;r.passWindow=0;
 }
 // The same -16/+8 per second as the player. Commit a finite burst, release on risk.
 export function rivalBoostStep(r,dt,style,eligible,final,passing,itemBoost=false){
@@ -32,7 +32,7 @@ export function rivalBoostStep(r,dt,style,eligible,final,passing,itemBoost=false
   if(r.aiBurst>0||r.aiBoost)r.aiRest=Math.max(r.aiRest,style.rest);
   r.aiBurst=0;r.aiBoost=false;
  }
- const wanted=final||style.id==='aggressive'||style.id==='technical'&&passing||style.id==='opportunity'&&passing||style.id==='sprint'&&r.aiNitro>=96||style.id==='steady'&&r.aiNitro>=98;
+ const wanted=final||style.id==='aggressive'||style.id==='technical'&&passing||style.id==='opportunity'&&passing||style.id==='sprint'&&r.aiNitro>=96||style.id==='steady'&&r.aiNitro>=98||Number.isFinite(style.cruise)&&r.aiNitro>=style.cruise;
  const threshold=final?Math.max(MIN_BOOST_NITRO+1,style.reserve):style.start;
  if(!r.aiBurst&&eligible&&!itemBoost&&!r.aiRest&&wanted&&r.aiNitro>=threshold){
   r.aiBurst=style.burst;r.aiBoost=true;
@@ -135,3 +135,66 @@ export function racePulseSummary(s){
  else if(s.ahead<=8)parts.push('紧贴前车 '+s.ahead.toFixed(1)+'m');
  return parts.join(' · ');
 }
+
+
+ // PLAYER'S CHOICE II: fixed skill tiers; no input from player rank, gap or save level.
+ export const rivalSkills=Object.freeze([
+  {pace:-3,pack:.10,look:1,margin:1,interval:.36,lateral:1,accel:.72,brake:1.5,cruise:99,rest:1,corner:1.12},
+  {pace:3,pack:.35,look:1.24,margin:1.08,interval:.26,lateral:1.18,accel:.9,brake:1.8,cruise:88,rest:.84,corner:1},
+  {pace:8,pack:.62,look:1.48,margin:1.14,interval:.19,lateral:1.35,accel:1.05,brake:2.1,cruise:76,rest:.72,corner:.92}
+ ].map(Object.freeze));
+ export const rivalSkill=d=>rivalSkills[d]||rivalSkills[1];
+ export function rivalRaceStyle(style,skill){
+  return {...style,look:style.look*skill.look,margin:style.margin*skill.margin,corner:style.corner*skill.corner,rest:style.rest*skill.rest,cruise:skill.cruise};
+ }
+ export function rivalPace(base,skill){return clamp(base+skill.pace+(76-base)*skill.pack,3,84);}
+ export function rivalLaneRate(style,skill,locked,x,air){return (locked||Math.abs(x)>6?7.2:Math.min(6,Math.max(2.4,style.pass*3)*skill.lateral))*(air?.5:1);}
+ // Reuse the lane scorer, adding projected transition and rear-approach safety.
+ export function rivalRoutePlan(r,objects,desired,target,style,skill,bounds,locked=false){
+  const plan=planRival(r,objects,desired,target,style,bounds,locked);
+  const rate=rivalLaneRate(style,skill,locked,r.x,!!r.airY),delta=plan.x-r.x;
+  const travel=Math.abs(delta)/Math.max(.1,rate);
+  let transition=false;
+  for(const o of objects){
+   if(o===r||!Number.isFinite(o.d)||!Number.isFinite(o.x)||Math.abs((o.airY||0)-(r.airY||0))>2)continue;
+   const gap=o.d-r.d,closing=r.v-(o.v||0),width=(o.half||.9)+style.margin;
+   if(Math.abs(delta)<.55||gap>Math.max(28,r.v*2.2)||gap< -32)continue;
+   const t=closing!==0?gap/closing:Infinity;
+   if(t<0||t>travel+.35)continue;
+   const x=r.x+Math.sign(delta)*Math.min(Math.abs(delta),rate*t),ox=o.x+(o.vx||0)*t;
+   if(Math.abs(x-ox)>=width)continue;
+   transition=true;
+   if(gap>=0){plan.cap=Math.min(plan.cap,Math.max(3,(o.v||0)+Math.max(0,gap-6)*.65));plan.blocked=true;}
+   else if(!locked){
+    const hold=planRival(r,objects,r.x,target,style,{min:r.x,max:r.x},true);
+    return {...hold,passing:false,transition:true};
+   }
+  }
+  return {...plan,transition};
+ }
+ // Shared by the live engine and deterministic balance harness.
+ export function rivalDriveStep(r,dt,objects,choice,base,curve,slope,wet,style,skill,finish,index=0){
+  const wasBoost=!!(r.itemBoost>0||r.aiBoost),targetFor=boost=>cornerTarget(rivalTarget(base,0,0,style,false,false,boost,r.itemSlow>0),curve,slope,wet,style);
+  let target=targetFor(wasBoost);
+  r.planClock=(r.planClock||0)-dt;
+  if(!r.plan||r.planClock<=0||r.planLocked!==choice.branch||choice.branch&&Math.abs(r.plan.x-choice.x)>.1){
+   r.plan=rivalRoutePlan(r,objects,choice.x,target,style,skill,choice.branch?{min:choice.x,max:choice.x}:{min:-5.5,max:5.5},choice.branch);
+   r.planClock=skill.interval+index%3*.025;r.planLocked=choice.branch;
+   if(r.plan.passing)r.passWindow=1.4;
+  }
+  r.passWindow=Math.max(0,(r.passWindow||0)-dt);
+  if(!choice.branch)choice.x=r.plan.x;
+  const final=r.d>=finish-500&&r.d<finish,passing=r.passWindow>0;
+  const eligible=r.d>=0&&r.d<finish&&r.v>=35&&!choice.branch&&!r.plan.blocked&&!r.plan.transition&&r.plan.clearance>Math.max(38,r.v*.95)&&Math.abs(choice.x-r.x)<1.6&&curve<(wet?.0008:.002)&&Math.abs(slope)<.12&&!(r.airY>0)&&!(r.itemSlow>0);
+  if(r.plan.blocked||choice.branch)r.passWindow=0;
+  rivalBoostStep(r,dt,style,eligible,final,passing,r.itemBoost>0);
+  const boosting=!!(r.itemBoost>0||r.aiBoost);
+  if(boosting!==wasBoost)target=targetFor(boosting);
+  const desired=Math.min(target,r.plan.blocked?r.plan.cap:Infinity);
+  const speed=clamp(desired*(1-Math.max(-.08,Math.min(.16,slope*.5))),0,91);
+  const response=(r.plan.blocked?skill.brake:skill.accel)*(r.airY>0?.28:1);
+  r.v=clamp(r.v+(speed-r.v)*Math.min(1,dt*response),0,91);
+  const lateral=rivalLaneRate(style,skill,choice.branch,r.x,!!r.airY);
+  r.x+=clamp(choice.x-r.x,-lateral*dt,lateral*dt);
+  return target;
+ }

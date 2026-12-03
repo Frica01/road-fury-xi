@@ -470,3 +470,11 @@
 - 滚动基线 main 43aed0a；Game CI 46949739742 的 regression/container 均 success。下载实际 artifact 15642648319，查看两车库及四模式/金手指截图：现有20款座驾首屏正常，但引擎升级在长列表尾部，确认为可发现性问题；上一轮模式说明与金手指面板无新增阻塞。
 - 车库新增独立引擎强化标签，首页车库明确显示强化与当前等级；原生 upgrade 按钮唯一，保留车辆装备/骑手衣橱和同一预览渲染器。六级进度、持有奖金、费用、平路理论极速（未含氮气/坡度）、基础加速度、余额不足与满级状态；成功短暂金色描边和原创三段上行合成音，尊重减少动态、静音和特效音量，音频失败不影响购买。
 - 保留 save.level 0–5、300×(level+1) 价格、原 persist、单机动力公式、联机统一基础引擎、所有20座驾/18地图、协议6、运行时13.6-RC1；只更新 PWA p74。新增三视口 DOM 回归及实际软件 WebGL 640×360/844×390强化入口、余额不足、单次扣款、QA存档隔离、满级截图测试。提交时新CI和新截图尚未验收；实体手机听感/触控待实测；不主动生产部署。下一阶段 II · 棋逢对手，先滚动复查本阶段CI/实际截图。
+
+
+### PLAYER'S CHOICE II · 棋逢对手
+- 前序 PR35 CI 47043730140 实际 WebGL 断言失败：奖金/费用美元符号缺失，截图未产出。5145806 修复实际失败，前序修复 CI 47043994419 尚待完整验收。滚动分支基于修复提交，不绕过前序门禁。
+- 单机三档固定技能参数、五性格保留；提前预判、换道过渡制动/后车让行、有限超车窗口、有限氮气和弯道策略。基础速度/反应只依赖难度与固定车手配置，无名次/玩家差距加成；91m/s 原AI上限，桥梁强制路线优先。联机协议/服务器AI、玩家物理、20座驾18地图、存档及运行时13.6-RC1不变；PWA p75。
+- 纯逻辑共享 live rivalDriveStep，12固定种子×3难度×3失误档=108场简化21车手模拟，3/6km混合、等级2/5混合、干湿路、移动交通、失误减速；不是实际玩家胜率。实际执行结果（wins/12, meanRank, meanAIBoost秒）：[{"mistakes":0,"difficulty":0,"samples":12,"wins":5,"meanRank":1.75,"meanAIBoost":14.45},{"mistakes":0,"difficulty":1,"samples":12,"wins":2,"meanRank":3.75,"meanAIBoost":14.04},{"mistakes":0,"difficulty":2,"samples":12,"wins":0,"meanRank":9,"meanAIBoost":11.99},{"mistakes":2,"difficulty":0,"samples":12,"wins":0,"meanRank":5.83,"meanAIBoost":16.38},{"mistakes":2,"difficulty":1,"samples":12,"wins":0,"meanRank":13.58,"meanAIBoost":15.36},{"mistakes":2,"difficulty":2,"samples":12,"wins":0,"meanRank":20,"meanAIBoost":12.92},{"mistakes":5,"difficulty":0,"samples":12,"wins":0,"meanRank":16.25,"meanAIBoost":18.08},{"mistakes":5,"difficulty":1,"samples":12,"wins":0,"meanRank":20.75,"meanAIBoost":16.07},{"mistakes":5,"difficulty":2,"samples":12,"wins":0,"meanRank":21,"meanAIBoost":12.84}]。新增真实WebGL三档审计和截图，待CI执行及查看。实体手机及真人难度仍需实测。不主动部署。下一阶段 III · 触手生辉。
+
+- CI 47044538848 npm test 失败：handling_o_test.mjs 仍断言旧 game.js 内联 AI 调用。更新为验证 game.js 调用共享 rivalDriveStep、racecraft.js 内原有氮气与无追赶目标调用；保留原有行为断言，未改玩法。待重新 CI。
