@@ -652,4 +652,25 @@ with sync_playwright() as p:
         assert page.locator('#overlay').is_visible()
         assert not errors and not bad,(errors,bad)
         print('PASS actual compact confirmation and preserved progress',width,height,flush=True)
+    # Actual engine uses the production arbitration in its physics step.
+    page.set_viewport_size({'width':844,'height':390})
+    for item_type in (0,1):
+        page.evaluate("""t=>{roadQA.menu();document.querySelector('#raceType').value='classic';syncModeDescription();roadQA.start('road');roadQA.lootFixture(t);roadQA.pause()}""",item_type)
+        before=page.evaluate('roadQA.lootAudit()')
+        cash=page.evaluate('roadQA.state().cash')
+        assert before['remaining']==1 and before['items'][0]['type']==item_type
+        page.evaluate('roadQA.renderEvidence()')
+        page.screenshot(path=str(ux_evidence/f'shared-loot-{item_type}-before.png'),timeout=90000)
+        page.evaluate('roadQA.resume();roadQA.step(30);roadQA.pause()')
+        after=page.evaluate('roadQA.lootAudit()')
+        assert after['remaining']==0 and after['last']['id']==1 and after['last']['type']==item_type,after
+        assert page.evaluate('roadQA.state().cash')==cash
+        assert (after['aiNitro']==1 and after['last']['gain']>0) if item_type==0 else (after['aiCoins']==1 and after['aiCash']==50),after
+        page.evaluate('roadQA.renderEvidence()')
+        page.screenshot(path=str(ux_evidence/f'shared-loot-{item_type}-after.png'),timeout=90000)
+        page.evaluate('roadQA.menu()')
+    page.evaluate("document.querySelector('#raceType').value='pure';syncModeDescription();roadQA.start('road');roadQA.step(12)")
+    assert not page.evaluate('roadQA.lootAudit().active') and page.evaluate('roadQA.lootAudit().remaining')==0
+    page.evaluate('roadQA.menu()')
+    print('PASS actual shared nitro/coin, no player credit, pure isolation and screenshots',flush=True)
     browser.close()

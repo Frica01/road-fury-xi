@@ -198,3 +198,40 @@ export function racePulseSummary(s){
   r.x+=clamp(choice.x-r.x,-lateral*dt,lateral*dt);
   return target;
  }
+
+// LEGENDARY GARAGE II: pure contact arbitration; shared by live and economic tests.
+export function lootContactTime(item,track){
+ if(!track.eligible||![item.d,item.x,track.d0,track.x0,track.y0,track.d,track.x,track.y].every(Number.isFinite))return Infinity;
+ let lo=0,hi=1;
+ for(const [a,b,min,max] of [[track.d0-item.d,track.d-item.d,-2,2],[track.x0-item.x,track.x-item.x,-1.65,1.65],[track.y0,track.y,0,1.3]]){
+  const delta=b-a;
+  if(Math.abs(delta)<1e-9){if(a<min||a>max)return Infinity;continue;}
+  const t0=(min-a)/delta,t1=(max-a)/delta;
+  lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));
+  if(lo>hi)return Infinity;
+ }
+ return lo;
+}
+export function lootWinner(item,tracks){
+ let best=null,time=Infinity;
+ for(const track of tracks){
+  if(item.type>1&&track.id!==0)continue;
+  const t=lootContactTime(item,track);
+  if(Number.isFinite(t)&&(t<time-1e-9||Math.abs(t-time)<=1e-9&&(!best||track.id<best.id))){best=track;time=t;}
+ }
+ return best;
+}
+export function lootWindow(tracks,finish){
+ const positions=tracks.map(t=>t.d).filter(Number.isFinite);
+ return {ahead:Math.min(finish,Math.max(0,...positions)+220),behind:Math.min(...positions)-20};
+}
+export function lootPlan(cursor,tracks,finish,random,allowed,choose,capacity=64){
+ const {ahead}=lootWindow(tracks,finish),items=[];
+ while(cursor<ahead){
+  const d=cursor;cursor+=100+random()*60;
+  const lanes=[-3.5,0,3.5].filter(x=>allowed(d,x));
+  if(lanes.length&&items.length<capacity)items.push({d,x:lanes[Math.floor(random()*lanes.length)],type:choose(random())});
+ }
+ return {cursor,items};
+}
+export function lootCredit(nitro){return Math.min(100,Math.max(0,nitro)+35);}
