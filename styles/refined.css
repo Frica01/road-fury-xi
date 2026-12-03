@@ -786,3 +786,7 @@ body.landscape-ui #worldDialog .world-draft-grid{margin-top:0;gap:3px}
 
 /* LEGENDARY GARAGE III: selected mount, solo-only relative statistics. */
 #mountPerformance{font-size:11px;line-height:1.35;color:#d7e9f4;background:#172735;border:1px solid #496175;border-radius:8px;padding:6px 8px;overflow-wrap:anywhere;margin:4px 0}
+
+/* Keep the first card visible on short landscape screens; stats sit with the model. */
+#wardrobe:not([data-garage-view=vehicle]) #mountPerformance{display:none}
+body.landscape-ui #mountPerformance{font-size:10px;padding:3px 5px;margin:2px 0}
