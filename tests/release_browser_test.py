@@ -559,6 +559,31 @@ with sync_playwright() as p:
         assert clean['contextLost']==0 and not clean['errors'] and not errors and not bad,(clean,errors,bad)
         print('MEMORY p54 cycle',cycle+1,{'liveGeometries':live['geometries'],'menuGeometries':clean['geometries'],'liveTextures':live['textures'],'menuTextures':clean['textures'],'chunks':clean['chunkCount'],'pending':clean['performance']['pendingChunks']},flush=True)
     print('PASS six real rendering lifecycle cycles; zero leftover chunks and no context loss',flush=True)
+    # Actual menu interaction, not a fabricated screenshot. Pause the short effect at its peak.
+    for width,height in ((640,360),(844,390),(1440,900)):
+        page.set_viewport_size({'width':width,'height':height})
+        page.wait_for_function("roadViewport.width>0")
+        page.evaluate("roadQA.menu();document.querySelector('#raceType').value='item';syncModeDescription()")
+        chip=page.locator('[role=group][aria-label="难度"] [data-value="2"]')
+        page.evaluate("""()=>{window.menuSoundResults=[];if(!window.originalMenuSound)window.originalMenuSound=window.roadMenuSound;window.roadMenuSound=k=>{const result=window.originalMenuSound(k);menuSoundResults.push({k,result});return result;};}""")
+        chip.click()
+        assert page.locator('#difficulty').input_value()=='2'
+        assert page.evaluate("menuSoundResults.length===1 && menuSoundResults[0].k==='select'")
+        # A screenshot of the actual animation state, without changing its CSS.
+        chip.locator('.rf-menu-ink').evaluate("e=>e.getAnimations().forEach(a=>{a.pause();a.currentTime=130})")
+        page.screenshot(path=str(ux_evidence/f'menu-feedback-{width}x{height}.png'))
+        page.wait_for_function("!document.querySelector('.rf-menu-ink')")
+        page.evaluate("document.querySelector('#effectsVolume').value='0';document.querySelector('#effectsVolume').dispatchEvent(new Event('input'))")
+        chip.click()
+        assert page.evaluate("menuSoundResults.at(-1).result===false")
+        page.evaluate("document.querySelector('#effectsVolume').value='80';document.querySelector('#effectsVolume').dispatchEvent(new Event('input'))")
+        page.emulate_media(reduced_motion='reduce')
+        chip.focus();chip.press('Enter')
+        assert chip.locator('.rf-menu-ink').count()==0
+        page.emulate_media(reduced_motion='no-preference')
+    page.evaluate("window.roadMenuSound=window.originalMenuSound;document.querySelector('#difficulty').value='1';syncModeDescription()")
+    print('PASS actual home-menu feedback, effect volume zero, reduced motion and three viewport screenshots',flush=True)
+    page.set_viewport_size({'width':640,'height':360})
     # Actual engine driving audit and screenshots, not a human win-rate test.
     for difficulty in (0,1,2):
         page.evaluate("""d=>{document.querySelector('#raceType').value='pure';document.querySelector('#difficulty').value=String(d);syncModeDescription();roadQA.start('road');roadQA.keys('w',true);roadQA.step(180)}""",difficulty)

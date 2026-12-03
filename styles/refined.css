@@ -719,3 +719,11 @@ body.landscape-ui #advancedSettings #secretPanel{padding:8px}
 body.landscape-ui #wardrobe .engine-upgrade{padding:7px;gap:5px}
 body.landscape-ui #wardrobe .engine-level{font-size:15px}
 body.landscape-ui #wardrobe .engine-note{font-size:10px}
+
+/* PLAYER'S CHOICE III — one short, bounded DOM effect; preserve existing icon pseudo-elements. */
+#overlay button.rf-menu-anchor{position:relative}
+#overlay .rf-menu-ink{position:absolute;inset:0;z-index:2;display:block;pointer-events:none;border-radius:inherit;transform-origin:var(--rf-x) var(--rf-y);--rf-ink:rgba(112,238,220,.40);background:radial-gradient(ellipse at var(--rf-x) var(--rf-y),rgba(255,255,255,.68) 0%,var(--rf-ink) 24%,transparent 70%),repeating-conic-gradient(from 15deg at var(--rf-x) var(--rf-y),transparent 0deg 22deg,rgba(255,255,255,.14) 23deg 25deg,transparent 26deg 45deg)}
+#overlay .rf-menu-ink[data-kind=start]{--rf-ink:rgba(255,184,49,.65)}
+#overlay .rf-menu-ink[data-kind=select]{--rf-ink:rgba(255,215,146,.45)}
+#overlay button.rf-menu-still,#overlay button:active:not(:disabled){outline:2px solid #ffe3a3;outline-offset:-3px}
+@media(prefers-reduced-motion:no-preference){#overlay button:active:not(:disabled){scale:.975}}

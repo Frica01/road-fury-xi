@@ -53,6 +53,29 @@ with sync_playwright() as w:
         for key in ('onlineOpen','careerOpen','wardrobeOpen','achievementOpen'):
             assert p.locator('#'+key).evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none'")
         assert p.locator('#start').is_visible()
+        # Trusted clicks only; native actions still fire, no persistent effect nodes.
+        p.evaluate("window.menuCues=[];window.roadMenuSound=k=>menuCues.push(k)")
+        chip=p.locator('[role=group][aria-label="难度"] [data-value="2"]')
+        chip.click()
+        assert p.locator('#difficulty').input_value()=='2'
+        assert p.evaluate("menuCues.join(',')")=='select'
+        assert chip.locator('.rf-menu-ink').count()==1
+        assert chip.locator('.rf-menu-ink').get_attribute('aria-hidden')=='true'
+        assert chip.locator('.rf-menu-ink').evaluate("e=>getComputedStyle(e).pointerEvents")=='none'
+        p.locator('[role=group][aria-label="难度"] [data-value="0"]').click()
+        assert p.locator('.rf-menu-ink').count()==1
+        p.wait_for_function("!document.querySelector('.rf-menu-ink')")
+        p.evaluate("document.querySelector('[role=group][aria-label=难度] [data-value=\"1\"]').click()")
+        assert p.evaluate('menuCues.length')==2 and p.locator('.rf-menu-ink').count()==0
+        p.emulate_media(reduced_motion='reduce')
+        chip.focus();chip.press('Enter')
+        assert p.locator('#difficulty').input_value()=='2' and p.locator('.rf-menu-ink').count()==0
+        assert chip.evaluate("e=>e.classList.contains('rf-menu-still') && e.getAnimations().length===0")
+        p.wait_for_function("!document.querySelector('.rf-menu-still')")
+        p.emulate_media(reduced_motion='no-preference')
+        p.evaluate("document.querySelector('#difficulty').value='1';syncModeDescription()")
+        p.evaluate("delete window.roadMenuSound")
+        print('PASS trusted home feedback, cleanup, keyboard and reduced motion',width,height,flush=True)
         assert p.evaluate('roadViewport.rotated') == (width<height)
         if width<1000:
             assert p.evaluate('roadViewport.width>roadViewport.height')
