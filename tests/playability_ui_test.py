@@ -99,6 +99,13 @@ with sync_playwright() as w:
             assert p.locator('#landscapeChoice').is_visible() and p.locator('#landscapeChoice').evaluate('d=>d.offsetWidth>d.offsetHeight')
             p.locator('#landscapeChoiceOptions button:not([disabled])').first.click()
             assert not p.locator('#landscapeChoice').is_visible()
+        # Engine upgrade is independent of the long mount list, even before loading.
+        assert p.locator('.garage-tab').count()==3
+        p.locator('.garage-tab[data-view="upgrade"]').click()
+        assert p.locator('#engineUpgrade').is_visible() and not p.locator('#garageFields').is_visible()
+        assert p.locator('#upgrade').is_disabled() and p.locator('#upgrade').count()==1
+        assert p.locator('#engineTrack [aria-hidden=true]').count()==6
+        assert p.locator('#engineTrack').get_attribute('aria-valuenow')=='1'
         p.locator('.garage-tab[data-view="rider"]').click()
         assert p.locator('#skinPicker').is_visible() and not p.locator('#garageFields').is_visible()
         assert p.locator('#skinPicker [data-outfit]:visible').count()==17
