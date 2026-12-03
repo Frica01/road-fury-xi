@@ -12,7 +12,7 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -22,6 +22,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node android/tests/edge-insets.cjs
       - name: Install SDK and build personal debug APK
         run: |
           set -euo pipefail
@@ -29,7 +33,7 @@ jobs:
           SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -x "$SDKMANAGER"
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
-          gradle -p android --no-daemon :app:assembleDebug
+          gradle -p android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Verify Android signature and package
         run: |
           mkdir -p apk
@@ -37,8 +41,46 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs apk/ROAD-FURY-XI-Android-Preview.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging apk/ROAD-FURY-XI-Android-Preview.apk
           (cd apk && sha256sum ROAD-FURY-XI-Android-Preview.apk > SHA256SUMS.txt)
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs downloads/ROAD-FURY-XI.apk > apk/old-signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs apk/ROAD-FURY-XI-Android-Preview.apk > apk/new-signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging apk/ROAD-FURY-XI-Android-Preview.apk | grep "package: name='com.frica.roadfuryxi.edgepreview'"
+          cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/edge-instrumentation.apk
       - uses: actions/upload-artifact@v4
         with:
           name: ROAD-FURY-XI-Android-Preview
           path: apk/
           if-no-files-found: error
+  emulator:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ROAD-FURY-XI-Android-Preview
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.tall
+            adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+            adb install -r apk/ROAD-FURY-XI-Android-Preview.apk
+            adb install -r apk/edge-instrumentation.apk
+            adb shell am instrument -w com.frica.roadfuryxi.edgepreview.test/androidx.test.runner.AndroidJUnitRunner | tee emulator-result.txt
+            grep -F 'OK (1 test)' emulator-result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-edge-emulator-evidence
+          path: emulator-result.txt
+          if-no-files-found: warn

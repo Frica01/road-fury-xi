@@ -10,6 +10,10 @@ import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.DisplayCutout;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -31,6 +35,9 @@ public final class MainActivity extends Activity {
     private AlertDialog exitDialog;
     private ValueCallback<Uri[]> picker;
     private OnBackInvokedCallback modernBack;
+    private int cutL,cutT,cutR,cutB,gestureL,gestureT,gestureR,gestureB;
+    private String edgeScript="";
+    private boolean pageReady;
 
     private static boolean allowed(Uri u) {
         if (u == null || !HOST.equalsIgnoreCase(u.getHost()) || u.getUserInfo() != null) return false;
@@ -46,13 +53,27 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        configureEdgeWindow();
+        try (InputStream in=getAssets().open("edge-insets.js"); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
+            byte[] buffer=new byte[4096]; int n; while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+            edgeScript=new String(out.toByteArray(),StandardCharsets.UTF_8);
+        } catch(java.io.IOException e){throw new IllegalStateException("Missing edge layout asset",e);}
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.rgb(13,24,35));
-        if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener((v,i) -> {
-            android.graphics.Insets safe = i.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
-            android.graphics.Insets ime = i.getInsets(WindowInsets.Type.ime());
-            v.setPadding(safe.left,safe.top,safe.right,Math.max(safe.bottom,ime.bottom));
+        root.setOnApplyWindowInsetsListener((v,i) -> {
+            // The render surface has NO cutout padding. Only UI controls receive insets.
+            cutL=cutT=cutR=cutB=gestureL=gestureT=gestureR=gestureB=0;
+            if(Build.VERSION.SDK_INT>=28){
+                DisplayCutout c=i.getDisplayCutout();
+                if(c!=null){cutL=c.getSafeInsetLeft();cutT=c.getSafeInsetTop();cutR=c.getSafeInsetRight();cutB=c.getSafeInsetBottom();}
+            }
+            if(Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets g=i.getInsets(WindowInsets.Type.mandatorySystemGestures());
+                gestureL=g.left;gestureT=g.top;gestureR=g.right;gestureB=g.bottom;
+                // The keyboard is the only temporary reduction; preserve full game width.
+                v.setPadding(0,0,0,i.isVisible(WindowInsets.Type.ime())?i.getInsets(WindowInsets.Type.ime()).bottom:0);
+            }else v.setPadding(0,0,0,0);
+            pushEdgeInsets();
             return i;
         });
         setContentView(root);
@@ -63,7 +84,7 @@ public final class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(13,24,35));
         WebSettings s = web.getSettings();
-        s.setUserAgentString(s.getUserAgentString()+" RoadFuryXIAndroid/1");
+        s.setUserAgentString(s.getUserAgentString()+" RoadFuryXIAndroid/2");
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
@@ -86,9 +107,13 @@ public final class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon) {
+                pageReady=false;
                 if (!allowed(Uri.parse(url))) {
                     v.stopLoading(); showError("已阻止非游戏页面");
                 } else hideError();
+            }
+            @Override public void onPageFinished(WebView v,String url){
+                if(allowed(Uri.parse(url))){pageReady=true;pushEdgeInsets();root.requestApplyInsets();}
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError err) {
                 if(req.isForMainFrame()) showError("无法连接游戏服务器，请检查网络后重试。");
@@ -111,6 +136,7 @@ public final class MainActivity extends Activity {
             }
         });
         root.addView(web,new FrameLayout.LayoutParams(-1,-1));
+        web.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol||b-t!=ob-ot)pushEdgeInsets();});
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER);panel.setBackgroundColor(Color.rgb(13,24,35));panel.setPadding(24,24,24,24);
         error=new TextView(this);error.setTextColor(Color.WHITE);error.setTextSize(18);error.setGravity(Gravity.CENTER);panel.addView(error);
         retry=new Button(this);retry.setText("重新连接");retry.setOnClickListener(v->{hideError();web.loadUrl(GAME);});panel.addView(retry);
@@ -120,15 +146,32 @@ public final class MainActivity extends Activity {
     }
     private void showError(String text){if(error==null)return;error.setText(text);((View)error.getParent()).setVisibility(View.VISIBLE);}
     private void hideError(){if(error!=null)((View)error.getParent()).setVisibility(View.GONE);}
+    private void configureEdgeWindow(){
+        WindowManager.LayoutParams lp=getWindow().getAttributes();
+        if(Build.VERSION.SDK_INT>=30)lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        else if(Build.VERSION.SDK_INT>=28)lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        getWindow().setAttributes(lp);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if(Build.VERSION.SDK_INT>=29){getWindow().setStatusBarContrastEnforced(false);getWindow().setNavigationBarContrastEnforced(false);}
+        if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
+    }
+    private void pushEdgeInsets(){
+        if(destroyed||!pageReady||web==null||web.getWidth()<=0||web.getHeight()<=0||!allowed(Uri.parse(web.getUrl()==null?"":web.getUrl())))return;
+        // One-way numeric input only: no JavascriptInterface, native callbacks or privileges.
+        String args="("+web.getWidth()+","+web.getHeight()+","+cutL+","+cutT+","+cutR+","+cutB+","+gestureL+","+gestureT+","+gestureR+","+gestureB+")";
+        web.evaluateJavascript(edgeScript+args,null);
+    }
     private void immersive(){
         if(Build.VERSION.SDK_INT>=30){
             WindowInsetsController c=getWindow().getInsetsController();
             if(c!=null){c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);c.hide(WindowInsets.Type.systemBars());}
         }else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
-    @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f)immersive();}
-    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);immersive();}
-    @Override protected void onResume(){super.onResume();getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(web!=null)web.onResume();immersive();}
+    @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f){immersive();if(root!=null)root.requestApplyInsets();}}
+    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);configureEdgeWindow();immersive();if(root!=null)root.requestApplyInsets();}
+    @Override protected void onResume(){super.onResume();getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);if(web!=null)web.onResume();immersive();if(root!=null)root.requestApplyInsets();}
     @Override protected void onPause(){if(web!=null)web.onPause();CookieManager.getInstance().flush();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);super.onPause();}
     private void confirmExit(){
         if(destroyed || isFinishing() || (exitDialog!=null&&exitDialog.isShowing()))return;

@@ -7,3 +7,6 @@ GitHub Actions → Android Preview APK → 对应 android-build/edition-i 的运
 本地：JDK 17、Android SDK platform 35/build-tools 35.0.0、Gradle 8.11.1，运行 gradle -p android :app:assembleDebug。产物 android/app/build/outputs/apk/debug/app-debug.apk。独立构建分支不触发常规 main/PR CI；没有生产发布或部署。合并 main 及更新 CI 路由须在首次 APK 实际验收后另行安排。
 
 网页下载入口通过 RoadFuryXIAndroid/1 UA 识别已安装外壳，避免在 APK 内重复下载。
+
+## 全屏修复 Preview 02
+API30+ ALWAYS 挖孔扩展、API28–29 SHORT_EDGES、旧设备沉浸兼容；原生根容器不加挖孔 padding，仅输入法临时避让。单向 numeric evaluateJavascript 将真实 cutout 与 mandatory gesture insets 换算为 CSS 像素，HUD/菜单/触控避让，WebGL 画布不缩小。旧 Preview 01 采用临时 debug 签名，无法恢复其私钥，本版使用独立 applicationId com.frica.roadfuryxi.edgepreview，可并存安装，绝不要求卸载旧版；新应用本地存档独立，不会自动迁移旧存档。原有游戏 URL、HTTP 限制、游戏版本保持；不承诺厂商强制留白已解除。模拟器验证 API35，荣耀 Android17 实机待用户确认。
