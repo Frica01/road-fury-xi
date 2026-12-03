@@ -1,0 +1,34 @@
+name: Import verified personal APK (one-time)
+on:
+  push:
+    branches: ['android-build/edition-i']
+    paths: ['.github/workflows/android-import-once.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    if: github.ref == 'refs/heads/android-build/edition-i'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: android-build/edition-i
+      - name: Import already verified artifact into this branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p "$RUNNER_TEMP/pinned-apk" downloads
+          gh run download 47089408677 --repo "$GITHUB_REPOSITORY" --name ROAD-FURY-XI-Android-Preview --dir "$RUNNER_TEMP/pinned-apk"
+          cp "$RUNNER_TEMP/pinned-apk/ROAD-FURY-XI-Android-Preview.apk" downloads/ROAD-FURY-XI.apk
+          test "$(wc -c < downloads/ROAD-FURY-XI.apk)" -eq 16824
+          echo '45bbe17b396caf05afdf6e1cbca75acf38cfcb0c21db004bbba4dff19ca09094  ROAD-FURY-XI.apk' > downloads/ROAD-FURY-XI-SHA256.txt
+          (cd downloads && sha256sum -c ROAD-FURY-XI-SHA256.txt)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- downloads/ROAD-FURY-XI.apk downloads/ROAD-FURY-XI-SHA256.txt
+          git commit -m 'chore(android): attach verified personal preview APK from run 47089408677'
+          git push origin HEAD:refs/heads/android-build/edition-i
