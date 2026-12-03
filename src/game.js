@@ -437,14 +437,14 @@ function updatePointSlots(){
 const headlamp=new THREE.SpotLight(0xffefd0,0,100,.40,.5,1);scene.add(headlamp,headlamp.target);
 let save={cash:0,level:0,stage:0};try{Object.assign(save,cleanSave(JSON.parse(localStorage.getItem('roadfury8')||'{}')))}catch{}for(const k of ['cash','level','stage'])save[k]=Number.isFinite(save[k])?Math.max(0,Math.floor(save[k])):0;save.level=Math.min(5,save.level);function persist(){if(qaMode)return;try{localStorage.setItem('roadfury8',JSON.stringify(save));globalThis.roadSaveStatus?.(true)}catch{globalThis.roadSaveStatus?.(false)}}function garage(){
  const level=save.level+1,max=level===6,cost=300*level,affordable=save.cash>=cost,button=$('upgrade');
- $('garage').textContent=`奖金 ${save.cash} · 引擎 Lv.${level} · 赛事 ${save.stage+1}`;
+ $('garage').textContent=`奖金 \u0024${save.cash} · 引擎 Lv.${level} · 赛事 ${save.stage+1}`;
  $('wardrobeLabel').textContent='车库 · 强化 Lv.'+level;
  $('engineLevel').textContent=`Lv.${level} / 6`;$('engineTrack').setAttribute('aria-valuenow',String(level));
  for(const [i,segment] of [...$('engineTrack').children].entries())segment.classList.toggle('filled',i<level);
- $('engineBalance').textContent=`持有奖金 ${save.cash}`+(max?'':` · 升级费用 ${cost}`);
+ $('engineBalance').textContent=`持有奖金 \u0024${save.cash}`+(max?'':` · 升级费用 \u0024${cost}`);
  $('engineStats').textContent=`平路理论极速 ${Math.round((72+save.level*3)*3.6)} km/h · 基础加速度 ${13+save.level} m/s²`;
- button.disabled=!window.roadEngineReady||max||!affordable;button.textContent=max?'已达到最高等级':`强化至 Lv.${level+1} · ${cost}`;
- $('engineStatus').textContent=!window.roadEngineReady?'等待引擎加载':max?'MAX · 引擎已满级':affordable?'强化后极速与加速能力提升':`还需 ${cost-save.cash} 奖金，参加单机比赛赚取`;
+ button.disabled=!window.roadEngineReady||max||!affordable;button.textContent=max?'已达到最高等级':`强化至 Lv.\u0024${level+1} · ${cost}`;
+ $('engineStatus').textContent=!window.roadEngineReady?'等待引擎加载':max?'MAX · 引擎已满级':affordable?'强化后极速与加速能力提升':`还需 \u0024${cost-save.cash} 奖金，参加单机比赛赚取`;
 }
 $('upgrade').onclick=e=>{
  const cost=300*(save.level+1);
