@@ -925,3 +925,8 @@ html body.mobile.playing #joystick.floating-active{visibility:visible}
 html body.mobile.playing #joystickZone::after{content:'滑动转向';position:absolute;left:15px;bottom:12px;font:600 11px system-ui;color:#ffffff70;pointer-events:none;text-shadow:0 1px 3px #000}
 html body.mobile[data-touch-hand=left].playing #joystickZone::after{left:auto;right:15px}
 html body.mobile.playing #joystickZone:has(+ #joystick.floating-active)::after{display:none}
+
+/* Lane semantics stay in the warning text; mobile layout must beat the older lane anchor rules. */
+html body.mobile.playing #dangerHUD[data-lane]{left:50%;right:auto;transform:translateX(-50%);min-width:0;max-width:min(30%,240px)}
+html body.mobile.playing #touch .top{gap:4px}
+html body.mobile.playing #touch .top button{min-width:44px;padding:3px 5px;font-size:11px}
