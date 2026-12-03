@@ -660,6 +660,33 @@ with sync_playwright() as p:
         page.evaluate("""()=>{document.querySelector('#controlMode').value='touch';document.querySelector('#controlMode').dispatchEvent(new Event('change'));document.querySelector('#raceType').value='free';syncModeDescription();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true});roadQA.step(3);roadQA.renderEvidence()}""")
         page.wait_for_function("roadViewport.mobile && roadViewport.width>roadViewport.height")
         assert page.evaluate('roadViewport.rotated')==(width<height)
+        # Shared mobile HUD: exercise real multi-touch on the rendered game via Chromium CDP.
+        if width>=height:
+            edge=(Path(__file__).resolve().parents[1]/'android/app/src/main/assets/edge-insets.js').read_text()
+            page.evaluate(edge+f'({width},{height},36,0,0,0,36,0,14,12)')
+            assert page.evaluate("document.documentElement.classList.contains('rf-native-edge')")
+        page.evaluate("""()=>{const d=document.querySelector('#dangerHUD');d.style.display='block';d.dataset.level='urgent';d.dataset.lane='right';document.querySelector('#dangerTitle').textContent='注意危险！';document.querySelector('#dangerDetail').textContent='前方断桥 · 177m';document.querySelector('#dangerAction').textContent='右侧绕行 → · 减速'}""")
+        assert page.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),a=r('#touch .top'),b=r('#right'),n=r('#nitroBtn'),j=r('#jumpBtn'),t=r('#attackBtn');const overlap=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top);return !overlap(a,b)&&!overlap(n,j)&&!overlap(n,t)&&!overlap(t,j)&&document.querySelector('#nitroBtn').offsetWidth>=document.querySelector('#attackBtn').offsetWidth*1.35}""")
+        page.screenshot(path=str(ux_evidence/f'mobile-control-hud-{width}x{height}.png'),timeout=90000)
+        page.evaluate("document.querySelector('#dangerHUD').style.display='none'")
+        z=page.locator('#joystickZone').bounding_box()
+        n=page.locator('#nitroBtn').bounding_box()
+        x,y=z['x']+z['width']*.5,z['y']+z['height']*.5
+        nx,ny=n['x']+n['width']/2,n['y']+n['height']/2
+        cdp=page.context.new_cdp_session(page)
+        p1={'x':x,'y':y,'id':1}
+        p2={'x':nx,'y':ny,'id':2}
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[p1]})
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[p1,p2]})
+        p1={**p1,**({'x':x+30} if width>=height else {'y':y+30})}
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[p1,p2]})
+        assert page.evaluate("roadQA.touchAudit().joyX>0 && document.querySelector('#nitroBtn').classList.contains('active')")
+        page.screenshot(path=str(ux_evidence/f'mobile-control-dual-touch-{width}x{height}.png'),timeout=90000)
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        assert page.evaluate("roadQA.touchAudit().joyPointer===null && roadQA.touchAudit().joyX===0 && !document.querySelector('#nitroBtn').classList.contains('active')")
+        cdp.detach()
+        page.evaluate("document.getElementById('rf-native-edge-style')?.remove();document.documentElement.classList.remove('rf-native-edge')")
+        print('PASS mobile floating steer plus nitro, safe-area simulation and actual WebGL screenshot',width,height,flush=True)
         page.locator('#touch [data-key=escape]').click(timeout=90000)
         d=page.locator('#racePause')
         assert d.is_visible() and page.evaluate('roadQA.state().paused')
