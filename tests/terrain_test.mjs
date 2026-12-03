@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {HILLS,GRAVITY,TERRAIN_GRAVITY,elevation,grade,curvature,gradePercent,airborneStep} from '../src/terrain.js';
+import {HILLS,GRAVITY,TERRAIN_GRAVITY,terrainProfile,flightZone,elevation,grade,curvature,gradePercent,airborneStep} from '../src/terrain.js';
 import {renderProfile,renderDue} from '../src/performance.js';
 const s=readFileSync(new URL('../src/game.js',import.meta.url),'utf8');
 let n=0;function test(name,fn){fn();console.log('PASS',name);n++;}
@@ -48,3 +48,32 @@ test('online protocol 6 retains both old landing thresholds',()=>{
  }
 });
 console.log(`${n} passed (terrain and performance CPU tests)`);
+
+test('solo additional crests preserve legacy terrain and provide bounded natural flight across all maps',()=>{
+ const maps=['road','rift','jungle','india','tibet','desert','cyber','heaven','lava','alien','candy','ocean','sakura','egypt','moon','giant','tropical','carnival'];
+ const results=[];
+ for(const id of maps){
+  const old=terrainProfile(id),p=terrainProfile(id,true);
+  assert.equal(old.hills.length,6);assert.equal(p.hills.length,10);assert.equal(p.flightHills.length,4);
+  let flights=0,peak=0;
+  for(const [c,w] of p.flightHills){
+   assert(flightZone(p,c));assert(!flightZone(old,c));
+   for(const [a,b] of old.hills)assert(Math.abs(a-c)>b+w,id+' overlapping hill');
+   for(const d of [c-w,c+w])assert(Math.abs(elevation(d,p)-elevation(d,old))<1e-8);
+   for(let d=c-w;d<c+w;d+=2.5){
+    assert(Math.abs(grade(d,p))<.38,id+' grade '+d);
+    assert(Math.abs((elevation(d,p)+elevation(d+2.5,p))/2-elevation(d+1.25,p))<.035,id+' mesh error');
+   }
+   let y=0,vy=0,air=false;const v=80,dt=1/60;
+   for(let d=c-w-30;d<c+w+150;d+=v*dt){
+    const a=airborneStep(d,d+v*dt,y,vy,dt,air?TERRAIN_GRAVITY:GRAVITY,true,p);
+    if(a.launched){flights++;air=true;assert(Math.abs(d-c)<=w,id+' launch outside added hill');}y=a.y;vy=a.vy;
+    peak=Math.max(peak,y);assert(Number.isFinite(y)&&Number.isFinite(vy)&&y>=0);
+    if(a.landing){assert(air);air=false;break;}
+   }
+   assert.equal(y,0,id+' landing');assert.equal(vy,0);assert(!air);
+  }
+  assert(flights===4&&peak<12,id+' flight '+flights+' '+peak);results.push({id,flights,peak});
+ }
+ console.log('SOLO flight profiles',JSON.stringify(results));
+});
