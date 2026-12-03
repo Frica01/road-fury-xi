@@ -222,7 +222,7 @@ with sync_playwright() as w:
                 assert not d.locator('#secretPanel').is_visible()
                 d.locator('[data-settings-category="cheats"]').click()
                 assert d.locator('#secretPanel').is_visible() and not d.locator('#advancedFields').is_visible()
-                assert d.locator('#secretHint').inner_text()=='输入 frica 获得无限氮气（只在单人模式生效）'
+                assert d.locator('#secretHint').inner_text()=='输入 frica 获得无限氮气与全座驾临时试驾（仅单人）'
                 assert d.locator('#secretInput').is_visible() and d.locator('#secretApply').is_visible()
                 assert d.locator('#secretHintButton').count()==0
                 assert d.locator('#secretPanel').evaluate('e=>e.scrollWidth<=e.clientWidth+2')

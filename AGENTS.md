@@ -72,3 +72,5 @@
 - Skill 中文名称：游戏开发；保留兼容的机器标识 game-development-workflow 与现有路径。允许堆叠 PR，已确认修复同步下游；按依赖顺序合并已通过当前 HEAD 完整验收的 PR，重定向后续 PR。不得 force push。
 
 - 用户授权 LEGENDARY GARAGE（2026-12-03）：此前功能冻结仅对本次明确批准的玩家反馈路线开放，按 I确认弹窗、II共享拾取和经济、III座驾独立性能和彩蛋、IV稀有度解锁/frica试驾、FINAL验收顺序开发；保留协议6、旧存档、滚动门禁、不主动部署。详见开发文档。
+
+- LEGENDARY GARAGE IV：正式所有权只在save.mounts，frica试驾绝不保存临时座驾；只允许通过合法兑换/正式完赛/旧存档迁移授权；FINAL只修验收阻塞，不新增玩法。

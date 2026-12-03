@@ -15,6 +15,8 @@ modes=('item','classic','pure','time','free')
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,service_workers='block')
+    # Existing all-model visual/physics regressions operate on a fully collected save, not a cheat run.
+    page.add_init_script("if(location.protocol==='http:' && !localStorage.getItem('roadfury8'))localStorage.setItem('roadfury8',JSON.stringify({cash:0,level:0,stage:0,vehicle:'sport',mounts:['hover','chair','fish','horse','banana','cart','broom','shuttle','sword','owl','toilet','eagle','dragon','carpet','bath']}))")
     page.set_default_timeout(20000)
     errors=[]; bad=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -97,7 +99,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(ux_evidence/'ux-modes-640x360.png'))
     page.evaluate("document.querySelector('#advancedSettings').showModal()")
     page.locator('[data-settings-category=cheats]').click()
-    assert page.locator('#secretHint').is_visible() and page.locator('#secretHint').inner_text()=='输入 frica 获得无限氮气（只在单人模式生效）'
+    assert page.locator('#secretHint').is_visible() and page.locator('#secretHint').inner_text()=='输入 frica 获得无限氮气与全座驾临时试驾（仅单人）'
     assert '正常模式' in page.locator('#secretStatus').inner_text()
     page.screenshot(path=str(ux_evidence/'ux-cheats-640x360.png'))
     page.locator('#secretInput').fill('NITRO999')
@@ -693,4 +695,47 @@ with sync_playwright() as p:
         page.screenshot(path=str(ux_evidence/f'mount-personality-{mount}-boost.png'),timeout=90000)
         page.evaluate('roadQA.menu()')
     print('PASS actual mount selection, performance labels and boost moments',flush=True)
+    # Dedicated fresh collection: actual persistent purchase, locked selection and trial rollback.
+    collection=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,service_workers='block')
+    try:
+        collection.add_init_script("if(location.protocol==='http:' && !localStorage.getItem('roadfury8'))localStorage.setItem('roadfury8',JSON.stringify({cash:1800,level:2,stage:7,vehicle:'sport',mounts:[]}))")
+        collection.goto(base,wait_until='domcontentloaded',timeout=120000)
+        collection.wait_for_function('window.roadEngineReady === true',timeout=120000)
+        collection.locator('#wardrobeOpen').click(timeout=90000)
+        collection.locator('[data-view=vehicle]').click()
+        assert collection.locator('#mountBrowser [data-locked=false]').count()==5
+        collection.locator('[data-mount-id=horse]').click()
+        assert collection.locator('#vehicleChoice').input_value()=='sport'
+        assert '1800 金币' in collection.locator('#mountPurchase').inner_text()
+        collection.screenshot(path=str(ux_evidence/'collection-locked-844x390.png'),timeout=90000)
+        collection.locator('#mountPurchase').click()
+        assert collection.locator('#vehicleChoice').input_value()=='horse'
+        assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).cash")==0
+        assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).mounts")==['horse']
+        collection.locator('[data-mount-id=horse]').click()
+        assert collection.locator('#mountPurchase').is_hidden()
+        collection.screenshot(path=str(ux_evidence/'collection-owned-844x390.png'),timeout=90000)
+        collection.locator('#wardrobeClose').click()
+        collection.evaluate("document.querySelector('#advancedSettings').showModal();document.querySelector('[data-settings-category=cheats]').click()")
+        collection.locator('#secretInput').fill('frica')
+        collection.locator('#secretApply').click()
+        collection.evaluate("document.querySelector('#advancedSettings').close()")
+        collection.locator('#wardrobeOpen').click(timeout=90000)
+        collection.locator('[data-view=vehicle]').click()
+        collection.locator('[data-mount-id=eagle]').click()
+        assert collection.locator('#vehicleChoice').input_value()=='eagle'
+        assert collection.evaluate("JSON.parse(localStorage.getItem('roadfury8')).vehicle")=='horse'
+        collection.screenshot(path=str(ux_evidence/'collection-trial-844x390.png'),timeout=90000)
+        collection.locator('#wardrobeClose').click()
+        collection.evaluate("document.querySelector('#advancedSettings').showModal();document.querySelector('[data-settings-category=cheats]').click()")
+        collection.locator('#secretInput').fill('normal')
+        collection.locator('#secretApply').click()
+        assert collection.locator('#vehicleChoice').input_value()=='horse'
+        collection.reload(wait_until='domcontentloaded',timeout=120000)
+        collection.wait_for_function('window.roadEngineReady === true',timeout=120000)
+        assert collection.locator('#vehicleChoice').input_value()=='horse'
+        assert collection.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('roadfury8'));return s.cash===0&&s.level===2&&s.stage===7&&s.mounts.join(',')==='horse'})()")
+        print('PASS real collection purchase, idempotence, trial isolation and reload',flush=True)
+    finally:
+        collection.close()
     browser.close()
