@@ -654,6 +654,26 @@ with sync_playwright() as p:
         page.screenshot(path=str(evidence/f'ai-difficulty-{difficulty}-640x360.png'))
         page.evaluate('roadQA.menu()')
     print('PASS live solo AI skill tiers, finite nitro, bounded speed and actual screenshots',flush=True)
+    # MOBILE CONTROL II: actual shared scene streaming across a deterministic random portal.
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#raceType').value='classic';document.querySelector('#raceDistance').value='6000';document.querySelector('#randomRifts').checked=true;syncModeDescription();roadQA.start('road');roadQA.scenario({d:1450,x:0,v:72,shield:30,clearTraffic:true});roadQA.portalFixture('jungle',2000);roadQA.keys('w',true)}""")
+    page.evaluate("roadQA.step(20);roadQA.renderEvidence()")
+    page.screenshot(path=str(ux_evidence/'flight-portal-before.png'),timeout=90000)
+    audit=page.evaluate("""()=>{const samples=[];for(let i=0;i<600;i++){const d=roadQA.state().d,t=performance.now();roadQA.step(1);const ms=performance.now()-t,a=roadQA.portalAudit();if(d>1850&&d<2150)samples.push({d,ms,chunkMs:a.chunkMs,builds:a.builds});if(roadQA.state().d>2070&&a.last)break;}return {state:roadQA.state(),audit:roadQA.portalAudit(),samples}}""")
+    assert audit['state']['mode']=='jungle' and audit['audit']['last']['reused']>=30 and audit['audit']['last']['missingCritical']==0,audit
+    assert audit['samples'],audit
+    print('PORTAL real Chromium manual frame CPU ms and chunk timing',audit['audit'],audit['samples'],flush=True)
+    page.evaluate("roadQA.keys('w',false);roadQA.renderEvidence()")
+    page.screenshot(path=str(ux_evidence/'flight-portal-after.png'),timeout=90000)
+    # Actual natural flight on added solo crest; no change to manual jump or landing penalty.
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#raceType').value='free';syncModeDescription();roadQA.start('road');const [c,w]=roadQA.flightHills()[2];roadQA.scenario({d:c-w-12,x:0,v:80,nitro:100,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true)}""")
+    flight=page.evaluate("""()=>{let peak=0,snap=false;for(let i=0;i<240;i++){roadQA.step(1);const s=roadQA.state();peak=Math.max(peak,s.jumpY);if(!snap&&s.jumpY>.6){snap=true;return {peak,state:s};}}return {peak,state:roadQA.state()}}""")
+    assert flight['peak']>.6 and flight['state']['naturalFlights']>0 and not flight['state']['down'],flight
+    page.evaluate("roadQA.renderEvidence()")
+    page.screenshot(path=str(ux_evidence/'flight-added-crest.png'),timeout=90000)
+    page.evaluate("roadQA.step(180);roadQA.keys('w',false);roadQA.keys('shift',false)")
+    assert page.evaluate("roadQA.state().finite && !roadQA.state().down"),page.evaluate('roadQA.state()')
+    page.evaluate("roadQA.menu()")
+    print('PASS added solo crest actual driving and portal staged geometry reuse',flush=True)
     # LEGENDARY GARAGE I: actual game and real pointer input in native and logical landscape.
     for width,height in ((640,360),(844,390),(390,844)):
         page.set_viewport_size({'width':width,'height':height})
@@ -663,7 +683,8 @@ with sync_playwright() as p:
         # Shared mobile HUD: exercise real multi-touch on the rendered game via Chromium CDP.
         if width>=height:
             edge=(Path(__file__).resolve().parents[1]/'android/app/src/main/assets/edge-insets.js').read_text()
-            page.evaluate(edge+f'({width},{height},36,0,0,0,36,0,14,12)')
+            page.evaluate(edge+f'({width},{height},36,0,0,0,36,42,14,12)')
+            assert page.locator('#touch .top').evaluate('e=>e.offsetTop<=5'), 'gesture-only top inset must not push toolbar down'
             assert page.evaluate("document.documentElement.classList.contains('rf-native-edge')")
         page.evaluate("""()=>{const d=document.querySelector('#dangerHUD');d.style.display='block';d.dataset.level='urgent';d.dataset.lane='right';document.querySelector('#dangerTitle').textContent='注意危险！';document.querySelector('#dangerDetail').textContent='前方断桥 · 177m';document.querySelector('#dangerAction').textContent='右侧绕行 → · 减速'}""")
         assert page.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),a=r('#touch .top'),b=r('#right'),n=r('#nitroBtn'),j=r('#jumpBtn'),t=r('#attackBtn');const overlap=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top);return !overlap(a,b)&&!overlap(n,j)&&!overlap(n,t)&&!overlap(t,j)&&document.querySelector('#nitroBtn').offsetWidth>=document.querySelector('#attackBtn').offsetWidth*1.35}""")
