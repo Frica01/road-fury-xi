@@ -11,20 +11,9 @@ android {
         versionName = "13.6-RC1-android-shell.${shellCode}"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
-    signingConfigs {
-        personal {
-            if (System.getenv('RF_KEYSTORE')) {
-                storeFile file(System.getenv('RF_KEYSTORE'))
-                storePassword System.getenv('RF_KEY_PASSWORD')
-                keyAlias 'roadfury'
-                keyPassword System.getenv('RF_KEY_PASSWORD')
-            }
-        }
-    }
     buildTypes {
         debug { applicationIdSuffix '.test' }
         release {
-            if (System.getenv('RF_KEYSTORE')) signingConfig signingConfigs.personal
             minifyEnabled false
         }
     }
