@@ -13,6 +13,7 @@ COPY index.html manifest.webmanifest sw.js web/
 COPY src/ web/src/
 COPY styles/ web/styles/
 COPY assets/ web/assets/
+COPY downloads/ web/downloads/
 COPY --from=three /vendor/three/ web/vendor/three/
 COPY tools/vendorize.py tools/vendorize.py
 RUN python tools/vendorize.py /app/web

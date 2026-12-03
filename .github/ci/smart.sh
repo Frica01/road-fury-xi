@@ -37,6 +37,7 @@ case "${1:-}" in
     python -m playwright install --with-deps chromium
     python tests/launch_test.py
     python tests/guest_save_test.py
+    python tests/android_download_test.py
     for test in tests/online_race_rules_test.py tests/online_ai_test.py tests/online_combat_test.py tests/online_world_test.py tests/online_escape_test.py tests/online_reconnect_test.py tests/online_resilience_ui_test.py tests/online_escape_ui_test.py; do python "$test"; done
     ;;
   docker)
@@ -46,6 +47,7 @@ case "${1:-}" in
     trap 'docker compose -f compose.yaml down' EXIT
     docker compose -f compose.yaml up -d --build --wait
     python tools/smoke.py http://127.0.0.1:18080 --rooms
+    python tests/android_download_test.py http://127.0.0.1:18080
     export RF_COMPOSE_MODE=standard RF_STATE_DIR="$RUNNER_TEMP/road-fury-deploy"
     bash deploy.sh adopt
     bash deploy.sh "$GITHUB_SHA"

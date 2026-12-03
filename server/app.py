@@ -461,3 +461,21 @@ async def index(): return FileResponse(WEB/'index.html',headers={'Cache-Control'
 async def worker(): return FileResponse(WEB/'sw.js',media_type='application/javascript',headers={'Cache-Control':'no-cache'})
 @app.get('/manifest.webmanifest')
 async def manifest(): return FileResponse(WEB/'manifest.webmanifest',media_type='application/manifest+json')
+
+
+# Fixed personal Android preview files; no directory listing or arbitrary paths.
+@app.api_route('/downloads/ROAD-FURY-XI.apk', methods=['GET','HEAD'])
+async def android_preview_apk():
+    path = WEB / 'downloads' / 'ROAD-FURY-XI.apk'
+    if not path.is_file():
+        return JSONResponse({'error':'installer unavailable'},status_code=404,headers={'Cache-Control':'no-store'})
+    return FileResponse(path,media_type='application/vnd.android.package-archive',filename='ROAD-FURY-XI.apk',
+                        headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+
+@app.api_route('/downloads/ROAD-FURY-XI-SHA256.txt', methods=['GET','HEAD'])
+async def android_preview_checksum():
+    path = WEB / 'downloads' / 'ROAD-FURY-XI-SHA256.txt'
+    if not path.is_file():
+        return JSONResponse({'error':'checksum unavailable'},status_code=404,headers={'Cache-Control':'no-store'})
+    return FileResponse(path,media_type='text/plain',filename='ROAD-FURY-XI-SHA256.txt',
+                        headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
