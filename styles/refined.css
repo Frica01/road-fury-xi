@@ -727,3 +727,45 @@ body.landscape-ui #wardrobe .engine-note{font-size:10px}
 #overlay .rf-menu-ink[data-kind=select]{--rf-ink:rgba(255,215,146,.45)}
 #overlay button.rf-menu-still,#overlay button:active:not(:disabled){outline:2px solid #ffe3a3;outline-offset:-3px}
 @media(prefers-reduced-motion:no-preference){#overlay button:active:not(:disabled){scale:.975}}
+
+/* PLAYER'S CHOICE IV — fixed landscape selector, no nested scrolling. */
+#overlay #scenePicker[hidden]{display:none!important}
+#overlay #worldOpen{width:100%;min-height:44px;margin:4px 0 0;padding:8px;border:1px solid #d8b773;background:linear-gradient(135deg,#ebbd77,#f5d99c);color:#172a35;border-radius:9px;font-weight:800}
+#overlay .world-panel #sceneHero{height:clamp(180px,37vh,350px);margin-top:0;touch-action:auto}
+body.landscape-ui #overlay .world-panel #sceneHero{height:clamp(95px,calc(var(--game-h)*.30),190px);touch-action:auto}
+#worldDialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;width:min(860px,94vw);height:min(510px,82dvh);max-height:min(510px,82dvh);padding:14px;border:1px solid #dbbb7b88;border-radius:14px;background:linear-gradient(145deg,#203642,#101f2b);color:#eef5f8;overflow:hidden!important;text-align:left}
+#worldDialog::backdrop{background:#08121cdb}
+#worldDialog .world-dialog-head,#worldDialog .world-dialog-foot{display:flex;align-items:center;gap:8px;min-width:0}
+#worldDialog .world-dialog-head{justify-content:space-between}
+#worldDialog h2,#worldDialog h3,#worldDialog p{margin:0}
+#worldDialog h2{font-size:22px;color:#f5d18b}
+#worldDialog button{min-width:0;margin:0;min-height:44px;padding:6px 9px;border:1px solid #8ba2ac66;border-radius:8px;background:#29404c;color:#edf5f6;font-size:13px;white-space:normal;line-height:1.2;touch-action:manipulation}
+#worldDialog button:focus-visible{outline:2px solid #ffe4a3;outline-offset:2px}
+#worldDialog button[aria-pressed=true],#worldDialog #worldConfirm{background:#ebbd77;color:#13252e;border-color:#f5d492;font-weight:800}
+#worldDialog .world-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0}
+#worldDialog .world-dialog-content{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;min-height:0;overflow:hidden}
+#worldDialog .world-draft-preview{min-height:0;min-width:0;overflow:hidden;border-radius:10px;border:1px solid #8ba2ac66;background:#101f2b;touch-action:none;user-select:none}
+#worldDialog .world-draft-preview img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#worldDialog .world-draft-info{min-height:0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;overflow:hidden}
+#worldDialog .world-draft-info small{letter-spacing:1px;font-size:10px;color:#b9d0d9}
+#worldDialog h3{font-size:24px;color:#fff0ce;line-height:1.15}
+#worldDialog p{font-size:12px;color:#c4d9df;line-height:1.25;overflow-wrap:anywhere}
+#worldDialog #worldDraftGoal{color:#a9e9cb}
+#worldDialog .world-draft-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:3px}
+#worldDialog .world-dialog-foot #worldConfirm{margin-left:auto;min-width:35%}
+#worldDialog .world-count{font-size:12px;color:#e8cf9d;white-space:nowrap}
+body.landscape-ui #worldDialog[open]{height:calc(var(--game-h) - 2*max(8px,var(--safe-t),var(--safe-b)));max-height:calc(var(--game-h) - 2*max(8px,var(--safe-t),var(--safe-b)))!important;gap:5px;padding:8px}
+body.landscape-ui #worldDialog h2{font-size:18px}
+body.landscape-ui #worldDialog h3{font-size:19px}
+body.landscape-ui #worldDialog .world-dialog-content{gap:7px}
+body.landscape-ui #worldDialog .world-draft-info{gap:3px}
+body.landscape-ui #worldDialog p{font-size:11px}
+@media(max-height:450px) and (orientation:landscape){#worldDialog[open]{height:92dvh!important;max-height:92dvh!important;gap:5px;padding:8px}#worldDialog h2,#worldDialog h3{font-size:18px}#worldDialog .world-dialog-content{gap:6px}#worldDialog .world-draft-info{gap:3px}#worldDialog p{font-size:11px}}
+
+/* FINAL screenshot regression: keep draft title and controls inside short landscape content. */
+#worldDialog .world-draft-info{justify-content:flex-start;overflow:visible}
+#worldDialog .world-draft-info>*{flex-shrink:0}
+body.landscape-ui #worldDialog .world-draft-info small{display:none}
+body.landscape-ui #worldDialog .world-draft-info{gap:2px}
+body.landscape-ui #worldDialog .world-draft-grid{margin-top:0;gap:3px}
+@media(max-height:450px) and (orientation:landscape){#worldDialog .world-draft-info small{display:none}#worldDialog .world-draft-info{gap:2px}#worldDialog .world-draft-grid{margin-top:0;gap:3px}}

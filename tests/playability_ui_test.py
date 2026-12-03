@@ -146,27 +146,45 @@ with sync_playwright() as w:
         p.locator('#wardrobeClose').click()
         # Category browsing never commits a new map; explicit card click does.
         selected=p.locator('#sceneName').inner_text()
-        p.locator('.world-tab[data-category="real"]').click()
+        assert p.locator('#scenePicker [data-scene]').count()==18 and not p.locator('#scenePicker').is_visible()
+        p.locator('#worldOpen').click()
+        d=p.locator('#worldDialog')
+        assert d.is_visible() and d.evaluate("e=>e.offsetWidth>e.offsetHeight && e.scrollHeight<=e.clientHeight+2")
+        assert d.locator('.world-tab').count()==5
+        for category,count in [('real',4),('fantasy',4),('future',4),('journey',3),('dream',3)]:
+            d.locator('.world-tab[data-category="'+category+'"]').click()
+            assert d.locator('[data-world-draft]').count()==count
+            assert p.locator('#sceneName').inner_text()==selected
+        d.locator('.world-tab[data-category="real"]').click()
+        d.locator('[data-world-draft="india"]').click()
+        assert d.locator('#worldDraftName').inner_text()=='恒河街市'
+        d.locator('#worldNext').click()
+        assert d.get_attribute('data-draft')=='tibet'
+        d.locator('#worldPrev').click()
+        assert d.get_attribute('data-draft')=='india'
+        d.locator('#worldCancel').click()
         assert p.locator('#sceneName').inner_text()==selected
-        assert p.locator('#scenePicker [data-scene]:visible').count()==4
-        assert p.locator('#scenePicker').evaluate("d=>getComputedStyle(d).display==='grid'&&d.scrollWidth<=d.clientWidth+2")
-        assert p.locator('.map-carousel-nav,.map-dot,.map-swipe-hint').count()==0
-        p.locator('[data-scene="india"]').click()
-        assert p.locator('[data-scene="india"]').get_attribute('aria-pressed')=='true'
-        assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="india"] .map-name').inner_text()
-        assert p.locator('#worldGoal').inner_text().startswith('世界挑战：')
-        for category in ('fantasy','future','real'):
-            p.locator('.world-tab[data-category="'+category+'"]').click()
-            assert p.locator('#scenePicker [data-scene]:visible').count()==4
-            assert p.locator('[data-scene="india"]').get_attribute('aria-pressed')=='true'
-        for category in ('journey','dream'):
-            p.locator('.world-tab[data-category="'+category+'"]').click()
-            assert p.locator('#scenePicker [data-scene]:visible').count()==3
-            assert p.locator('[data-scene="india"]').get_attribute('aria-pressed')=='true'
-        p.locator('.world-tab[data-category="real"]').click()
-        p.locator('[data-scene="road"]').click()
+        p.locator('#worldOpen').click()
+        d.locator('.world-tab[data-category="real"]').click()
+        d.locator('[data-world-draft="road"]').click()
+        d.locator('#worldConfirm').click()
+        assert not d.is_visible() and p.locator('[data-scene="road"]').get_attribute('aria-pressed')=='true'
         assert '现代公路' in p.locator('#driveSummary').inner_text()
-        assert p.locator('#sceneName').inner_text()==p.locator('[data-scene="road"] .map-name').inner_text()
+        assert p.locator('#sceneName').inner_text()=='现代公路'
+        p.locator('#worldOpen').click()
+        assert d.get_attribute('data-draft')=='road'
+        d.locator('#worldNext').focus();d.locator('#worldNext').press('ArrowRight')
+        assert d.get_attribute('data-draft')=='india'
+        # Logical horizontal swipe, including the rotated physical portrait viewport.
+        box=d.locator('#worldDraftPreview').bounding_box()
+        x,y=box['x']+box['width']/2,box['y']+box['height']/2
+        p.mouse.move(x,y);p.mouse.down()
+        p.mouse.move(x,y-50,steps=4) if width<height else p.mouse.move(x-50,y,steps=4)
+        p.mouse.up()
+        assert d.get_attribute('data-draft')=='tibet'
+        d.locator('#worldCancel').click()
+        assert p.locator('#sceneName').inner_text()=='现代公路'
+        print('PASS independent world selector: 18 maps, five categories, confirm/cancel, keyboard and swipe',width,height,flush=True)
         # All static top-layer dialogs fit the logical viewport; settings retain one input per ID.
         for id in ('saveDialog','wardrobe','careerDialog','achievementDialog','accessGuide','pwaDialog','onlineDialog','gpuLabDialog','advancedSettings'):
             p.evaluate("id=>document.getElementById(id).showModal()",id)
