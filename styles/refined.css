@@ -828,3 +828,23 @@ body.landscape-ui #wardrobe[data-garage-view=vehicle] .preview-heading{margin-bo
  #wardrobe[open][data-garage-view=vehicle] #mountPerformance{font-size:10px}
 }
 body.landscape-ui #wardrobe[open][data-garage-view=vehicle] .garage-stage #skinPreview{height:0;max-height:240px}
+
+
+/* MOBILE UX PATCH: vertical race menu inside the logical landscape frame. */
+body.landscape-ui #racePause[open]:not([data-confirm]:not([data-confirm=""])){width:min(410px,calc(var(--game-w)*.86))!important;max-height:calc(var(--game-h) - 16px);padding:10px;overflow:auto}
+body.landscape-ui #racePause .race-pause-body{grid-template-columns:minmax(0,1fr);gap:8px;align-items:stretch}
+body.landscape-ui #racePause .race-pause-copy{text-align:center;border-left:0;border-bottom:1px solid #526174;padding:0 4px 6px}
+body.landscape-ui #racePause .race-pause-kicker{margin-bottom:3px}
+body.landscape-ui #racePause h2{font-size:20px;margin-bottom:4px}
+body.landscape-ui #racePause #racePauseActions{grid-template-columns:minmax(0,1fr);gap:5px}
+body.landscape-ui #racePause #racePauseActions button{min-height:44px;padding:5px}
+#mountPurchase:disabled{background:#394b59;color:#d0d9e0;border-color:#526577;opacity:1}
+#mountBrowser button[data-locked=false] .mount-status{color:#a4e6b2}
+#secretKeyboard{width:min(540px,94vw);text-align:center;padding:10px}
+#secretKeyboardValue{display:block;background:#111e2a;border-radius:6px;padding:6px;font:700 20px monospace;min-height:36px}
+.secret-key-row{display:flex;justify-content:center;gap:4px;margin:4px 0}
+.secret-key-row button{flex:1 1 0;max-width:48px;min-width:0;min-height:44px;padding:4px 0}
+.secret-key-actions{display:flex;justify-content:center;gap:6px;margin-top:5px}
+.secret-key-actions button{flex:1;min-height:44px;padding:5px}
+#secretInput[readonly]{cursor:pointer}
+#mobileExitConfirm{width:min(360px,90vw);text-align:center}

@@ -314,3 +314,38 @@ applyTouchPreferences();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
  window.addEventListener('pagehide',clear);
 })();
+
+
+// MOBILE UX PATCH: local keyboard bypasses native IME in embedded browsers.
+(()=>{
+ const $=id=>document.getElementById(id),input=$('secretInput'),form=$('secretForm'),dialog=document.createElement('dialog');
+ dialog.id='secretKeyboard';dialog.className='rc2-settings';dialog.setAttribute('aria-labelledby','secretKeyboardTitle');
+ dialog.innerHTML='<header class="rc2-dialog-head"><h2 id="secretKeyboardTitle">金手指 · 英文键盘</h2><button type="button" id="secretKeyboardClose">收起</button></header><output id="secretKeyboardValue" aria-live="polite"></output><div id="secretKeyboardKeys"></div><div class="secret-key-actions"><button type="button" id="secretKeyClear">清空</button><button type="button" id="secretKeyDelete">退格</button><button type="button" id="secretKeyConfirm">确认指令</button></div>';
+ document.body.append(dialog);const keys=$('secretKeyboardKeys');
+ function render(){$('secretKeyboardValue').textContent=input.value||'请输入英文指令';}
+ for(const letters of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){const row=document.createElement('div');row.className='secret-key-row';for(const key of letters){const b=document.createElement('button');b.type='button';b.textContent=key;b.dataset.secretKey=key.toLowerCase();b.onclick=()=>{input.value=(input.value+key.toLowerCase()).slice(0,input.maxLength);render();};row.append(b);}keys.append(row);}
+ function open(){if(!roadViewport.handheld||dialog.open)return;input.blur();render();dialog.showModal();}
+ function sync(){input.readOnly=roadViewport.handheld;input.inputMode=roadViewport.handheld?'none':'text';if(!roadViewport.handheld&&dialog.open)dialog.close();}
+ input.addEventListener('click',open);input.addEventListener('keydown',e=>{if(roadViewport.handheld&&['Enter',' '].includes(e.key)){e.preventDefault();open();}});
+ $('secretKeyboardClose').onclick=()=>dialog.close();$('secretKeyClear').onclick=()=>{input.value='';render();};$('secretKeyDelete').onclick=()=>{input.value=input.value.slice(0,-1);render();};
+ $('secretKeyConfirm').onclick=()=>{dialog.close();form.requestSubmit();};window.addEventListener('gamecontrolchange',sync);sync();
+})();
+
+// Same-document guard, only after genuine handheld interaction. Never navigate
+// during race back; native webview dismissal may bypass browser history.
+(()=>{
+ const $=id=>document.getElementById(id),key='rfMobileBack',dialog=document.createElement('dialog');dialog.id='mobileExitConfirm';dialog.className='rc2-settings';dialog.setAttribute('aria-labelledby','mobileExitTitle');dialog.innerHTML='<header class="rc2-dialog-head"><h2 id="mobileExitTitle">退出游戏？</h2></header><p>游戏进度会保留在本机。</p><div class="secret-key-actions"><button type="button" id="mobileExitCancel">继续游戏</button><button type="button" id="mobileExitAccept">确认退出</button></div>';document.body.append(dialog);
+ let armed=history.state?.[key]===true,leaving=false;
+ function arm(){if(!roadViewport.handheld||armed||leaving)return;try{history.pushState({...history.state,[key]:true},'',location.href);armed=true;}catch{}}
+ document.addEventListener('click',e=>{if(e.isTrusted)arm();},true);
+ function back(){
+  for(const id of ['secretKeyboard','landscapeChoice','advancedSettings']){const d=$(id);if(d?.open){d.close();return;}}
+  const race=$('racePause');if(race?.open){if(race.dataset.confirm){$('raceConfirmCancel').click();return;}race.close();return;}
+  if(dialog.open){dialog.close();return;}
+  const others=[...document.querySelectorAll('dialog[open]')];if(others.length){others.at(-1).close();return;}
+  if(window.roadRaceBack?.())return;
+  dialog.showModal();
+ }
+ window.addEventListener('popstate',()=>{if(leaving){leaving=false;armed=false;if(history.state?.[key]!==true)history.back();return;}if(!armed||!roadViewport.handheld)return;armed=false;if(history.state?.[key]===true){armed=true;return;}arm();back();});
+ $('mobileExitCancel').onclick=()=>dialog.close();$('mobileExitAccept').onclick=()=>{dialog.close();if(armed){leaving=true;history.back();}else history.back();};
+})();
