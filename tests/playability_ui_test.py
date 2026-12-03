@@ -59,7 +59,7 @@ with sync_playwright() as w:
             assert p.locator('#'+key).evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none'")
         assert p.locator('#start').is_visible()
         # Trusted clicks only; native actions still fire, no persistent effect nodes.
-        p.evaluate("window.menuCues=[];window.roadMenuSound=k=>window.menuCues.push(k);window.menuEvents=[];document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.closest('#overlay'))window.menuEvents.push({trusted:e.isTrusted,hidden:document.hidden,button:b.outerHTML.slice(0,400),ink:!!b.querySelector('.rf-menu-ink'),still:b.classList.contains('rf-menu-still')})})")
+        p.evaluate("window.menuCues=[];window.roadMenuSound=k=>window.menuCues.push(k);window.menuEvents=[];document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.closest('#overlay'))window.menuEvents.push({trusted:e.isTrusted,hidden:document.hidden,button:b.outerHTML.slice(0,400),ink:!!b.querySelector('.rf-menu-ink'),still:b.classList.contains('rf-menu-still'),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,animations:b.getAnimations().length})})")
         chip=p.locator('[role=group][aria-label="难度"] [data-value="2"]')
         chip.click()
         assert p.locator('#difficulty').input_value()=='2'
@@ -73,9 +73,13 @@ with sync_playwright() as w:
         p.evaluate("document.querySelector('[role=group][aria-label=难度] [data-value=\"1\"]').click()")
         assert p.evaluate('menuCues.length')==2 and p.locator('.rf-menu-ink').count()==0
         p.emulate_media(reduced_motion='reduce')
+        p.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        p.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
         chip.focus();chip.press('Enter')
         assert p.locator('#difficulty').input_value()=='2' and p.locator('.rf-menu-ink').count()==0
-        assert chip.evaluate("e=>e.classList.contains('rf-menu-still') && e.getAnimations().length===0")
+        # Snapshot during the real click, before the 150 ms automatic cleanup.
+        event=p.evaluate('window.menuEvents.at(-1)')
+        assert event['trusted'] and event['reduced'] and event['still'] and not event['ink'] and event['animations']==0,(width,height,event,page_errors)
         p.wait_for_function("!document.querySelector('.rf-menu-still')")
         p.emulate_media(reduced_motion='no-preference')
         p.evaluate("document.querySelector('#difficulty').value='1';syncModeDescription()")
