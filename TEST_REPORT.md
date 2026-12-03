@@ -477,4 +477,18 @@
 - 单机三档固定技能参数、五性格保留；提前预判、换道过渡制动/后车让行、有限超车窗口、有限氮气和弯道策略。基础速度/反应只依赖难度与固定车手配置，无名次/玩家差距加成；91m/s 原AI上限，桥梁强制路线优先。联机协议/服务器AI、玩家物理、20座驾18地图、存档及运行时13.6-RC1不变；PWA p75。
 - 纯逻辑共享 live rivalDriveStep，12固定种子×3难度×3失误档=108场简化21车手模拟，3/6km混合、等级2/5混合、干湿路、移动交通、失误减速；不是实际玩家胜率。实际执行结果（wins/12, meanRank, meanAIBoost秒）：[{"mistakes":0,"difficulty":0,"samples":12,"wins":5,"meanRank":1.75,"meanAIBoost":14.45},{"mistakes":0,"difficulty":1,"samples":12,"wins":2,"meanRank":3.75,"meanAIBoost":14.04},{"mistakes":0,"difficulty":2,"samples":12,"wins":0,"meanRank":9,"meanAIBoost":11.99},{"mistakes":2,"difficulty":0,"samples":12,"wins":0,"meanRank":5.83,"meanAIBoost":16.38},{"mistakes":2,"difficulty":1,"samples":12,"wins":0,"meanRank":13.58,"meanAIBoost":15.36},{"mistakes":2,"difficulty":2,"samples":12,"wins":0,"meanRank":20,"meanAIBoost":12.92},{"mistakes":5,"difficulty":0,"samples":12,"wins":0,"meanRank":16.25,"meanAIBoost":18.08},{"mistakes":5,"difficulty":1,"samples":12,"wins":0,"meanRank":20.75,"meanAIBoost":16.07},{"mistakes":5,"difficulty":2,"samples":12,"wins":0,"meanRank":21,"meanAIBoost":12.84}]。新增真实WebGL三档审计和截图，待CI执行及查看。实体手机及真人难度仍需实测。不主动部署。下一阶段 III · 触手生辉。
 
+
+### PLAYER'S CHOICE III · 触手生辉
+- 滚动基于 PR36 4e214a2；PR35 CI 47044528515 / PR36 CI 47044538848 尚在运行，未取得实际截图，不提前合并。
+- 首页委托式可信 click：按压、触点漫画晕染、220ms 回弹、340ms 光效；全局最多一个临时装饰节点，360ms 清理，键盘居中，旋转屏幕坐标换算，减少动态时仅静态描边，禁用/程序触发/比赛内不触发。保留原按钮、图标、布局和动作。触屏震动仅沿用既有设置且平台支持，8ms，限频。
+- 原创三类短音复用现有 Web Audio effectsBus，静音、零特效音量、隐藏、未加载、比赛内不播放，70ms 限频；不新增音频上下文、素材、WebGL 或依赖。运行时13.6-RC1不变，PWA缓存p76。玩法/数值/存档/联机协议不变，不部署。
+- 新增三视口静态 Chromium 交互回归及实际引擎截图、音量零和减少动态测试；待CI实际执行与截图审查，实体手机触感和听感待验证。下一阶段 IV · 世界之门。
+
 - CI 47044538848 npm test 失败：handling_o_test.mjs 仍断言旧 game.js 内联 AI 调用。更新为验证 game.js 调用共享 rivalDriveStep、racecraft.js 内原有氮气与无追赶目标调用；保留原有行为断言，未改玩法。待重新 CI。
+
+### PLAYER'S CHOICE FINAL · 众望所归（2026-12-03）
+- main CI 47045405028 success；PR36 CI 47045030871 regression/container success，108场模拟重复通过，实际三档AI图 artifact 15690825861 已下载查看，PR36 合并 main 36fde04，PR37 已改 base main。疯狂模拟零夺冠，真人平衡未验证，按冻结要求不改数值。
+- PR37 CI 47045837437 / PR38 CI 47045856398 container success，但 regression 同在 playability_ui_test.py line 61 menuCues 断言失败。实际三张动效图 artifact 15690448909 已查看；将音效调用与可选动画隔离，动画异常静态降级；静态测试明确HTTP源/前台可见状态，记录真实点击和页面异常，不放宽回调断言。根因尚待新CI确认。
+- 最新修复CI待验收，不自动部署，不升级运行时。
+
+- FINAL复验（2026-12-03）：main CI 47047927618 完整通过；PR37 push CI 47048131296 完整通过，但 PR CI 47048140168 的 844×390 reduced-motion 静态反馈断言失败；PR38 CI 47048164534 完整通过（regression/container）。下载实际截图 artifact 15690554276、15691823567、15690873522；核对强化四状态、三档AI、首页三视口及世界三视口，修正后世界标题/说明/确认按钮可见，强化按钮金额位置正确。PR37 失败为150ms短暂状态的跨浏览器调用断言，尚不能确定是时序还是其他原因；仅将原静态类、零动画及无光效断言移到同一次可信点击快照，确认媒体设置已生效，并保留单独清理验证。未修改运行时代码或游戏数值；待最新完整CI，按依赖顺序合并。不主动部署、不升级版本、不新增玩法。

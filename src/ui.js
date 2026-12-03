@@ -230,3 +230,55 @@ applyTouchPreferences();
  document.querySelector('.settings-nav').addEventListener('click',update);window.addEventListener('gamecontrolchange',update);update();
  button.onclick=()=>{for(const [id,value] of Object.entries({quality:'mid',frameLimit:'30',resolutionScale:'1',renderPolicy:'smooth',postAA:'off',sharpenMode:'off',smoothMode:true})){const e=$(id);if(e.type==='checkbox')e.checked=value;else e.value=value;e.dispatchEvent(new Event('change',{bubbles:true}));}window.roadRefreshChoices?.();note.textContent='已应用节能配置：中画质 / 30 FPS / 100% / 流畅优先。';};
 })();
+
+
+// PLAYER'S CHOICE III: delegated, trusted home-menu feedback. No game actions here.
+(()=>{
+ const overlay=document.getElementById('overlay'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let active=null,lastHaptic=-Infinity;
+ const clamp01=n=>Math.max(0,Math.min(1,n));
+ function point(e,button){
+  if(e.detail===0)return [.5,.5]; // Keyboard and assistive activation.
+  const r=button.getBoundingClientRect();
+  if(!r.width||!r.height)return [.5,.5];
+  const x=clamp01((e.clientX-r.left)/r.width),y=clamp01((e.clientY-r.top)/r.height);
+  return window.roadViewport?.rotated?[y,1-x]:[x,y];
+ }
+ function clear(){
+  if(!active)return;
+  const {button,ink,animations,timer,anchor}=active;active=null;
+  clearTimeout(timer);for(const animation of animations)animation.cancel();
+  ink?.remove();button.classList.remove('rf-menu-still');if(anchor)button.classList.remove('rf-menu-anchor');
+ }
+ overlay.addEventListener('click',e=>{
+  const button=e.target.closest?.('button');
+  if(!e.isTrusted||!button||button.disabled||button.getAttribute('aria-disabled')==='true'||button.closest('dialog')||document.body.classList.contains('playing')||document.hidden)return;
+  clear();
+  const kind=button.matches('#start,#quickStart')?'start':button.matches('.rc2-chip,.world-tab,[data-scene],.map-dot')?'select':'open';
+  try{window.roadMenuSound?.(kind);}catch{/* Never block the original action. */}
+  const [x,y]=point(e,button);
+  const state={button,ink:null,animations:[],timer:null,anchor:false};active=state;
+  if(motion.matches||typeof button.animate!=='function'){
+   button.classList.add('rf-menu-still');
+  }else try{
+   state.anchor=getComputedStyle(button).position==='static';
+   if(state.anchor)button.classList.add('rf-menu-anchor');
+   const ink=document.createElement('span');ink.className='rf-menu-ink';ink.setAttribute('aria-hidden','true');ink.dataset.kind=kind;
+   ink.style.setProperty('--rf-x',x*100+'%');ink.style.setProperty('--rf-y',y*100+'%');
+   button.append(ink);state.ink=ink;
+   state.animations.push(ink.animate([{opacity:.9,transform:'scale(.18)'},{opacity:.65,transform:'scale(.78)',offset:.4},{opacity:0,transform:'scale(1)'}],{duration:340,easing:'cubic-bezier(.2,.65,.3,1)',fill:'both'}));
+   state.animations.push(button.animate([{scale:'.975'},{scale:'1.025',offset:.42},{scale:'1'}],{duration:220,easing:'ease-out'}));
+  }catch{
+   for(const animation of state.animations)animation.cancel();state.animations=[];
+   state.ink?.remove();state.ink=null;button.classList.add('rf-menu-still');
+  }
+  state.timer=setTimeout(()=>{if(active===state)clear();},motion.matches?150:360);
+  const now=performance.now();
+  if(e.pointerType==='touch'&&now-lastHaptic>90&&document.getElementById('touchVibration')?.checked&&typeof navigator.vibrate==='function'&&new URLSearchParams(location.search).get('qa')!=='1'){
+   lastHaptic=now;try{navigator.vibrate(8);}catch{}
+  }
+ },true);
+ motion.addEventListener?.('change',clear);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+ window.addEventListener('pagehide',clear);
+})();
