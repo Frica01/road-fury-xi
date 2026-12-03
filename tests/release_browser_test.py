@@ -324,9 +324,13 @@ with sync_playwright() as p:
     page.evaluate("roadQA.menu();document.querySelector('#raceType').value='classic';document.querySelector('#raceDistance').value='3000';roadQA.start('road');roadQA.scenario({d:2400,x:0,v:0,clearTraffic:true});roadQA.finishWindowProbe(100)")
     before=page.evaluate('roadQA.state()')
     assert before['firstFinishAt']==100 and not before['finished'],before
-    page.evaluate('roadQA.finishWindowProbe(129.99);roadQA.renderEvidence()')
+    # renderEvidence advances 12 real simulation frames (~0.2s); render before the exact boundary.
+    page.evaluate('roadQA.finishWindowProbe(129.5);roadQA.renderEvidence()')
     assert not page.evaluate('roadQA.state().finished')
     assert '倒计时' in page.locator('#racePulseHUD').inner_text()
+    page.screenshot(path=str(ux_evidence/'race-grace-countdown.png'))
+    page.evaluate('roadQA.finishWindowProbe(129.99)')
+    assert not page.evaluate('roadQA.state().finished')
     page.evaluate('roadQA.pause();roadQA.step(4)')
     assert not page.evaluate('roadQA.state().finished')
     page.evaluate('roadQA.resume();roadQA.finishWindowProbe(130);roadQA.step(48)')
