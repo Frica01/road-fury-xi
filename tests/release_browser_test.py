@@ -557,6 +557,15 @@ with sync_playwright() as p:
         assert not page.evaluate('roadQA.garageAudit().greeting')
         host.click()
         assert page.evaluate('roadQA.garageAudit().greeting')
+        if mount=='toilet':
+            # A real resize while the greeting is active must not recreate/reset the clone.
+            prior=page.evaluate('roadQA.garageAudit()')
+            original=host.evaluate("(el)=>{const h=el.clientHeight;el.style.maxHeight=Math.max(24,h-24)+'px';return h}")
+            page.wait_for_function("h=>{const el=document.querySelector('#skinPreview'),canvas=el.querySelector('canvas');return el.clientHeight<h&&Math.abs(canvas.height-el.clientHeight*roadQA.garageAudit().pixelRatio)<=2}",arg=original)
+            resized=page.evaluate('roadQA.garageAudit()')
+            assert resized['greeting'] and resized['time']>=prior['time'] and resized['angle']==prior['angle'],(prior,resized)
+            host.evaluate("(el)=>el.style.removeProperty('max-height')")
+            page.wait_for_function("h=>{const el=document.querySelector('#skinPreview'),canvas=el.querySelector('canvas');return el.clientHeight>=h&&Math.abs(canvas.height-el.clientHeight*roadQA.garageAudit().pixelRatio)<=2}",arg=original)
         page.evaluate('roadQA.garageTick(12)')
         reaction=page.evaluate('roadQA.garageAudit()')
         assert reaction['greeting'] and reaction['finite'] and reaction['liveHead']==before['liveHead'] and reaction['liveTail']==before['liveTail'],reaction
