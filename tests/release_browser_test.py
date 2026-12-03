@@ -488,7 +488,16 @@ with sync_playwright() as p:
         assert mobile.locator('#secretInput').evaluate("e=>e.readOnly&&e.inputMode==='none'")
         mobile.locator('#secretInput').click()
         for char in 'frica': mobile.locator(f'[data-secret-key={char}]').click()
-        mobile.screenshot(path=str(evidence/'ux-secret-keyboard-844x390.png'))
+        # Check all 26 keys and every action without Playwright auto-scrolling.
+        # The rotated portrait viewport uses the same logical landscape frame.
+        for kw,kh in ((844,390),(640,360),(390,844)):
+            mobile.set_viewport_size({'width':kw,'height':kh})
+            mobile.wait_for_function("(v)=>roadViewport.width===Math.max(v[0],v[1]) && roadViewport.height===Math.min(v[0],v[1]) && roadViewport.rotated===(v[0]<v[1])",arg=[kw,kh])
+            mobile.screenshot(path=str(ux_evidence/f'ux-secret-keyboard-{kw}x{kh}.png'),timeout=90000)
+            kb=mobile.locator('#secretKeyboard').evaluate("""d=>{const r=d.getBoundingClientRect(),visible=e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.top>=r.top-2&&b.bottom<=r.bottom+2&&b.left>=r.left-2&&b.right<=r.right+2};const buttons=[...d.querySelectorAll('button')];return {scroll:d.scrollTop,overflow:d.scrollHeight-d.clientHeight,wide:d.scrollWidth-d.clientWidth,keys:d.querySelectorAll('[data-secret-key]').length,buttons:buttons.length,all:buttons.every(e=>visible(e)&&e.offsetHeight>=44),output:visible(d.querySelector('#secretKeyboardValue')),frame:r.top>=-2&&r.left>=-2&&r.bottom<=innerHeight+2&&r.right<=innerWidth+2}}""")
+            assert kb['scroll']==0 and kb['overflow']<=2 and kb['wide']<=2 and kb['keys']==26 and kb['buttons']==30 and kb['all'] and kb['output'] and kb['frame'],(kw,kh,kb)
+        mobile.set_viewport_size({'width':844,'height':390})
+        mobile.wait_for_function("roadViewport.width===844 && roadViewport.height===390 && !roadViewport.rotated")
         mobile.locator('#secretKeyConfirm').click()
         assert '无限氮气已启用' in mobile.locator('#secretStatus').inner_text()
         mobile.locator('#secretInput').click()

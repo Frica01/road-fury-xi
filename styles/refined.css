@@ -848,3 +848,16 @@ body.landscape-ui #racePause #racePauseActions button{min-height:44px;padding:5p
 .secret-key-actions button{flex:1;min-height:44px;padding:5px}
 #secretInput[readonly]{cursor:pointer}
 #mobileExitConfirm{width:min(360px,90vw);text-align:center}
+
+
+/* MOBILE UX PATCH: all keyboard actions must fit the logical landscape viewport.
+   Override the inherited global button margins, not the shared dialog rules. */
+body.landscape-ui #secretKeyboard[open]{width:min(600px,calc(var(--game-w) - 2*max(12px,var(--safe-l),var(--safe-r))))!important;padding:8px 10px}
+#secretKeyboard .rc2-dialog-head{margin:0 0 5px;padding:0 0 5px;gap:6px}
+#secretKeyboard .rc2-dialog-head h2{font-size:18px;line-height:1.2}
+#secretKeyboard .rc2-dialog-head button{min-height:44px;margin:0;padding:4px 12px}
+#secretKeyboardValue{padding:4px 6px;min-height:32px;font-size:18px;line-height:24px}
+#secretKeyboard .secret-key-row{gap:4px;margin:4px 0}
+#secretKeyboard .secret-key-row button{margin:0;min-height:44px;max-width:52px;padding:0;font-size:16px;line-height:1.2}
+#secretKeyboard .secret-key-actions{gap:5px;margin:5px 0 0}
+#secretKeyboard .secret-key-actions button{margin:0;min-height:44px;padding:4px;font-size:14px;line-height:1.2}
