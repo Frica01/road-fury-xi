@@ -943,7 +943,7 @@ html body.mobile.playing #touch .actionPad{gap:8px;grid-template-rows:var(--pad-
 html body.mobile.playing #touch #attackBtn{translate:calc(var(--pad-size)*.20) 0}
 html body.mobile.playing #touch #jumpBtn{translate:0 calc(var(--pad-size)*-.09)}
 html body.mobile[data-touch-hand=left].playing #touch #attackBtn{translate:calc(var(--pad-size)*-.20) 0}
-html body.mobile.playing #touch .actionPad #rescueBtn{translate:0 -3px;--rescue-size:clamp(34px,calc(var(--pad-size)*.63),48px)}
+html body.mobile.playing #touch .actionPad #rescueBtn{translate:0 -3px}
 html body.mobile.playing #touch .actionPad :is(#nitroBtn,#jumpBtn) small{font-size:clamp(9px,calc(var(--pad-size)*.18),12px);white-space:nowrap;letter-spacing:0}
 
 /* MOBILE CONTROL III: thumb arc, fixed independent rescue and existing HUD.
