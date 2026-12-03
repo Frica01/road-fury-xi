@@ -38,6 +38,7 @@ public final class MainActivity extends Activity {
     private int cutL,cutT,cutR,cutB,gestureL,gestureT,gestureR,gestureB;
     private String edgeScript="";
     private boolean pageReady;
+    private ApkUpdater updater;
 
     private static boolean allowed(Uri u) {
         if (u == null || !HOST.equalsIgnoreCase(u.getHost()) || u.getUserInfo() != null) return false;
@@ -84,7 +85,7 @@ public final class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(13,24,35));
         WebSettings s = web.getSettings();
-        s.setUserAgentString(s.getUserAgentString()+" RoadFuryXIAndroid/2");
+        s.setUserAgentString(s.getUserAgentString()+" RoadFuryXIAndroid/3");
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
@@ -141,6 +142,7 @@ public final class MainActivity extends Activity {
         error=new TextView(this);error.setTextColor(Color.WHITE);error.setTextSize(18);error.setGravity(Gravity.CENTER);panel.addView(error);
         retry=new Button(this);retry.setText("重新连接");retry.setOnClickListener(v->{hideError();web.loadUrl(GAME);});panel.addView(retry);
         root.addView(panel,new FrameLayout.LayoutParams(-1,-1));panel.setVisibility(View.GONE);
+        updater=new ApkUpdater(this,GAME);
         web.loadUrl(GAME);
         immersive();
     }
@@ -176,6 +178,7 @@ public final class MainActivity extends Activity {
     private void confirmExit(){
         if(destroyed || isFinishing() || (exitDialog!=null&&exitDialog.isShowing()))return;
         exitDialog=new AlertDialog.Builder(this).setTitle("退出 ROAD FURY XI？").setMessage("本地游戏进度将保留。")
+            .setNeutralButton("检查 APK 更新",(d,w)->updater.check())
             .setNegativeButton("继续游戏",(d,w)->immersive()).setPositiveButton("退出",(d,w)->finish()).create();
         exitDialog.setOnDismissListener(d->immersive());exitDialog.show();
     }
@@ -188,6 +191,6 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed(){gameBack();}
     private void cancelPicker(){if(picker!=null){picker.onReceiveValue(null);picker=null;}}
-    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==PICK_SAVE&&picker!=null){ValueCallback<Uri[]> cb=picker;picker=null;cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));}}
-    @Override protected void onDestroy(){destroyed=true;cancelPicker();if(Build.VERSION.SDK_INT>=33&&modernBack!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(modernBack);if(web!=null){root.removeView(web);web.stopLoading();web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(updater!=null&&updater.onActivityResult(req))return;if(req==PICK_SAVE&&picker!=null){ValueCallback<Uri[]> cb=picker;picker=null;cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));}}
+    @Override protected void onDestroy(){destroyed=true;if(updater!=null)updater.close();cancelPicker();if(Build.VERSION.SDK_INT>=33&&modernBack!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(modernBack);if(web!=null){root.removeView(web);web.stopLoading();web.destroy();web=null;}super.onDestroy();}
 }

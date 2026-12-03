@@ -10,3 +10,6 @@ GitHub Actions → Android Preview APK → 对应 android-build/edition-i 的运
 
 ## 全屏修复 Preview 02
 API30+ ALWAYS 挖孔扩展、API28–29 SHORT_EDGES、旧设备沉浸兼容；原生根容器不加挖孔 padding，仅输入法临时避让。单向 numeric evaluateJavascript 将真实 cutout 与 mandatory gesture insets 换算为 CSS 像素，HUD/菜单/触控避让，WebGL 画布不缩小。旧 Preview 01 采用临时 debug 签名，无法恢复其私钥，本版使用独立 applicationId com.frica.roadfuryxi.edgepreview，可并存安装，绝不要求卸载旧版；新应用本地存档独立，不会自动迁移旧存档。原有游戏 URL、HTTP 限制、游戏版本保持；不承诺厂商强制留白已解除。模拟器验证 API35，荣耀 Android17 实机待用户确认。
+
+## 原生更新（Shell 03）
+游戏主页按 Android 返回键，在原生退出菜单选“检查 APK 更新”。仅请求固定同域 downloads/android-update.json 和 ROAD-FURY-XI.apk；无远程原生桥，拒绝重定向、包名错误、降级、超限、SHA256 不符、证书不一致。Android 系统安装器负责最终签名验证，需用户同意安装来源及安装确认，不静默。HTTP 元数据不可信，不能保证更新可用性/新鲜度，不能用其替代签名。正式自用包固定 com.frica.roadfuryxi.android，debug 测试包 .test 独立；旧 preview/edgepreview 仍可并存，不自动迁移。保留旧包，不卸载。必须先配置自己的稳定密钥再生成首个可更新 APK；见下方独立签名构建流程。硬件加速原本已经启用；实际 WebGL 使用手机 GPU，现有动态分辨率/帧率控制保留，不凭封装宣称性能改善。

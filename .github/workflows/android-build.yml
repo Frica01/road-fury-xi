@@ -34,16 +34,20 @@ jobs:
           test -x "$SDKMANAGER"
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
           gradle -p android --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/next.apk"
+          gradle -p android --no-daemon -PandroidVersionCode=2 :app:assembleDebug
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/previous.apk"
       - name: Verify Android signature and package
         run: |
           mkdir -p apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk/ROAD-FURY-XI-Android-Preview.apk
+          cp "$RUNNER_TEMP/next.apk" apk/ROAD-FURY-XI-Android-Preview.apk
+          cp "$RUNNER_TEMP/previous.apk" apk/previous.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs apk/ROAD-FURY-XI-Android-Preview.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging apk/ROAD-FURY-XI-Android-Preview.apk
           (cd apk && sha256sum ROAD-FURY-XI-Android-Preview.apk > SHA256SUMS.txt)
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs downloads/ROAD-FURY-XI.apk > apk/old-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs apk/ROAD-FURY-XI-Android-Preview.apk > apk/new-signature.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging apk/ROAD-FURY-XI-Android-Preview.apk | grep "package: name='com.frica.roadfuryxi.edgepreview'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging apk/ROAD-FURY-XI-Android-Preview.apk | grep "package: name='com.frica.roadfuryxi.android.test'"
           cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/edge-instrumentation.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -74,13 +78,20 @@ jobs:
           script: |
             adb shell cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.tall
             adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+            adb install apk/previous.apk
+            adb shell run-as com.frica.roadfuryxi.android.test mkdir -p files
+            adb shell "run-as com.frica.roadfuryxi.android.test sh -c 'echo preserved > files/update-marker'"
             adb install -r apk/ROAD-FURY-XI-Android-Preview.apk
+            adb shell run-as com.frica.roadfuryxi.android.test cat files/update-marker | grep -F preserved
+            echo "PASS same-certificate Android replacement preserved app data" | tee update-evidence.txt
             adb install -r apk/edge-instrumentation.apk
-            adb shell am instrument -w com.frica.roadfuryxi.edgepreview.test/androidx.test.runner.AndroidJUnitRunner | tee emulator-result.txt
-            grep -F 'OK (1 test)' emulator-result.txt
+            adb shell am instrument -w com.frica.roadfuryxi.android.test.test/androidx.test.runner.AndroidJUnitRunner | tee emulator-result.txt
+            grep -F 'OK (2 tests)' emulator-result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Android-edge-emulator-evidence
-          path: emulator-result.txt
+          path: |
+            emulator-result.txt
+            update-evidence.txt
           if-no-files-found: warn
