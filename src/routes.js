@@ -30,9 +30,9 @@ export function branchChoice(mode,d,index,mainTarget){
  return {x:b.x,branch:true};
 }
 export function constrainRoute(mode,d,x){const {min,max}=roadBounds(mode,d);return Math.max(min,Math.min(max,x));}
-export function surfaceSpeed(v,dt,factor,level,boost){
+export function surfaceSpeed(v,dt,factor,level,boost,speedFactor=1){
  if(factor>=1||v<=0)return v;
- const max=(boost?91+level*3:72+level*3)*factor;
+ const max=(boost?91+level*3:72+level*3)*factor*speedFactor;
  // Smooth but firm speed cap; no instant speed jump at a surface boundary.
  return Math.min(v,Math.max(max,v-32*dt));
 }

@@ -677,4 +677,20 @@ with sync_playwright() as p:
     assert not page.evaluate('roadQA.lootAudit().active') and page.evaluate('roadQA.lootAudit().remaining')==0
     page.evaluate('roadQA.menu()')
     print('PASS actual shared nitro/coin, no player credit, pure isolation and screenshots',flush=True)
+    # Actual selected mount profiles and first-boost moment, no unlocks in this stage.
+    page.set_viewport_size({'width':844,'height':390})
+    for mount in ('sport','shuttle','horse','toilet','broom','bath'):
+        page.evaluate("""id=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));document.querySelector('#raceType').value='free';syncModeDescription()}""",mount)
+        page.locator('#wardrobeOpen').click(timeout=90000)
+        page.locator('[data-view=vehicle]').click(timeout=90000)
+        assert '仅单机生效' in page.locator('#mountPerformance').inner_text()
+        page.screenshot(path=str(ux_evidence/f'mount-personality-{mount}-garage.png'),timeout=90000)
+        page.locator('#wardrobeClose').click()
+        page.evaluate("roadQA.start('road');roadQA.scenario({d:220,x:0,v:35,nitro:100,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12)")
+        audit=page.evaluate('roadQA.mountBalanceAudit()')
+        assert audit['id']==mount and audit['stats']['id']==mount and sum(audit['stats']['delta'])==0 and audit['moment'],audit
+        page.evaluate('roadQA.renderEvidence()')
+        page.screenshot(path=str(ux_evidence/f'mount-personality-{mount}-boost.png'),timeout=90000)
+        page.evaluate('roadQA.menu()')
+    print('PASS actual mount selection, performance labels and boost moments',flush=True)
     browser.close()
