@@ -53,7 +53,8 @@ with sync_playwright() as p:
     page.locator('#wardrobeOpen').click()
     page.locator('[data-view=upgrade]').click()
     assert page.locator('#engineLevel').inner_text()=='Lv.1 / 6'
-    assert page.locator('#engineBalance').inner_text()=='持有奖金 $0 · 升级费用 $300'
+    page.screenshot(path=str(ux_evidence/'engine-upgrade-640x360.png'))
+    assert page.locator('#engineBalance').inner_text()=='持有奖金 $0 · 升级费用 $300',page.locator('#engineBalance').inner_text()
     assert page.locator('#upgrade').is_disabled() and '还需 $300' in page.locator('#engineStatus').inner_text()
     assert not page.locator('#garageFields').is_visible()
     assert page.locator('#upgrade').evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
