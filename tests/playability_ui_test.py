@@ -292,14 +292,18 @@ with sync_playwright() as w:
         p.locator('#raceExit').click()
         assert p.locator('#raceConfirm').is_visible() and not p.locator('#racePauseActions').is_visible()
         assert p.evaluate('paused && running && exits===0')
-        if width<1000:
-            layout=p.locator('#racePause').evaluate("d=>({w:d.offsetWidth,h:d.offsetHeight,rect:d.getBoundingClientRect().toJSON()})")
-            assert layout['w']>layout['h']*1.6 and layout['rect']['x']>=-2 and layout['rect']['y']>=-2,layout
+        def check_confirmation():
+            layout=p.locator('#racePause').evaluate("""d=>{const copy=d.querySelector('.race-pause-copy'),actions=d.querySelector('#raceConfirm'),buttons=[...actions.children];return {w:d.offsetWidth,h:d.offsetHeight,rect:d.getBoundingClientRect().toJSON(),columns:getComputedStyle(d.querySelector('.race-pause-body')).gridTemplateColumns.split(' ').length,actionColumns:getComputedStyle(actions).gridTemplateColumns.split(' ').length,stacked:actions.offsetTop>=copy.offsetTop+copy.offsetHeight,buttons:buttons.map(b=>b.offsetHeight),overflow:d.scrollHeight>d.clientHeight+2||d.scrollWidth>d.clientWidth+2}}""")
+            assert layout['columns']==1 and layout['actionColumns']==2 and layout['stacked'],layout
+            assert layout['w']<=422 and min(layout['buttons'])>=44 and not layout['overflow'],layout
+            assert layout['rect']['x']>=-2 and layout['rect']['y']>=-2,layout
             assert layout['rect']['right']<=width+2 and layout['rect']['bottom']<=height+2,layout
+        check_confirmation()
         p.locator('#raceConfirmCancel').click()
         assert p.locator('#racePauseActions').is_visible() and p.evaluate('paused && running')
         p.locator('#raceRestart').click()
         assert '重新开始' in p.locator('#racePauseTitle').inner_text()
+        check_confirmation()
         p.keyboard.press('Escape')
         assert p.locator('#racePauseActions').is_visible() and p.evaluate('paused && resets===0')
         p.locator('#raceRestart').click()
@@ -309,6 +313,20 @@ with sync_playwright() as w:
         p.locator('#raceExit').click()
         p.locator('#raceConfirmAccept').click()
         assert p.evaluate('exits')==1 and not p.locator('#racePause').is_visible() and not native
+        p.wait_for_function("!document.querySelector('#racePause').open")
+        p.evaluate('running=true;onlineRace={};paused=false;openRaceMenu()')
+        p.locator('#raceExit').click()
+        check_confirmation()
+        assert '彻底退出联机' in p.locator('#racePauseTitle').inner_text()
+        assert '无法恢复当前席位' in p.locator('#racePauseNotice').inner_text()
+        assert p.evaluate('!paused && running && exits===1')
+        p.locator('#raceConfirmCancel').click()
+        assert p.locator('#racePauseActions').is_visible() and not p.locator('#raceRestart').is_visible()
+        p.locator('#raceExit').click()
+        p.locator('#raceConfirmAccept').click()
+        assert p.evaluate('exits===2') and not p.locator('#racePause').is_visible() and not native
+        p.evaluate('onlineRace=null')
+        print('PASS compact stacked exit/restart confirmation, cancel, online semantics',width,height,flush=True)
 
         # Actual comic HUD markup and CSS, no pointer interception or viewport overflow.
         p.add_script_tag(content=game[game.index("const dangerHUD=document.createElement"):game.index("let dangerState=")])

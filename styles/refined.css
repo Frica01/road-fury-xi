@@ -769,3 +769,17 @@ body.landscape-ui #worldDialog .world-draft-info small{display:none}
 body.landscape-ui #worldDialog .world-draft-info{gap:2px}
 body.landscape-ui #worldDialog .world-draft-grid{margin-top:0;gap:3px}
 @media(max-height:450px) and (orientation:landscape){#worldDialog .world-draft-info small{display:none}#worldDialog .world-draft-info{gap:2px}#worldDialog .world-draft-grid{margin-top:0;gap:3px}}
+
+/* LEGENDARY GARAGE I — compact two-tier confirmation, not the normal race menu. */
+#racePause[open][data-confirm]:not([data-confirm=""]){
+ width:min(420px,calc(var(--game-w,100vw) - 2*max(12px,var(--safe-l,0px),var(--safe-r,0px))))!important;
+ padding:clamp(14px,calc(var(--game-h,360px)*.045),22px);
+ max-height:calc(var(--game-h,100dvh) - 2*max(8px,var(--safe-t,0px),var(--safe-b,0px)))!important;
+}
+#racePause[data-confirm]:not([data-confirm=""]) .race-pause-body{grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
+#racePause[data-confirm]:not([data-confirm=""]) .race-pause-copy{text-align:center;border-left:0;padding:0 4px 12px;border-bottom:1px solid #db857766}
+#racePause[data-confirm]:not([data-confirm=""]) .race-pause-kicker{margin-bottom:6px}
+#racePause[data-confirm]:not([data-confirm=""]) h2{font-size:clamp(19px,calc(var(--game-h,360px)*.062),25px);margin-bottom:6px;overflow-wrap:anywhere}
+#racePause[data-confirm]:not([data-confirm=""]) p{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#racePause[data-confirm]:not([data-confirm=""]) #raceConfirm{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#racePause[data-confirm]:not([data-confirm=""]) #raceConfirm button{min-height:44px}

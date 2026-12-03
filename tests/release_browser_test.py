@@ -624,4 +624,32 @@ with sync_playwright() as p:
         page.screenshot(path=str(evidence/f'ai-difficulty-{difficulty}-640x360.png'))
         page.evaluate('roadQA.menu()')
     print('PASS live solo AI skill tiers, finite nitro, bounded speed and actual screenshots',flush=True)
+    # LEGENDARY GARAGE I: actual game and real pointer input in native and logical landscape.
+    for width,height in ((640,360),(844,390),(390,844)):
+        page.set_viewport_size({'width':width,'height':height})
+        page.evaluate("""()=>{document.querySelector('#controlMode').value='touch';document.querySelector('#controlMode').dispatchEvent(new Event('change'));document.querySelector('#raceType').value='free';syncModeDescription();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true});roadQA.step(3);roadQA.renderEvidence()}""")
+        page.wait_for_function("roadViewport.mobile && roadViewport.width>roadViewport.height")
+        assert page.evaluate('roadViewport.rotated')==(width<height)
+        page.locator('#touch [data-key=escape]').click(timeout=90000)
+        d=page.locator('#racePause')
+        assert d.is_visible() and page.evaluate('roadQA.state().paused')
+        assert d.locator('.race-pause-body').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===2")
+        before=page.evaluate('roadQA.state()')
+        for action in ('exit','restart'):
+            page.locator('#raceExit' if action=='exit' else '#raceRestart').click()
+            assert d.get_attribute('data-confirm')==action
+            assert d.locator('#raceConfirm').is_visible() and not d.locator('#racePauseActions').is_visible()
+            assert d.evaluate("""e=>{const r=e.getBoundingClientRect(),c=e.querySelector('.race-pause-copy'),a=e.querySelector('#raceConfirm');return e.offsetWidth<=422&&e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2&&getComputedStyle(e.querySelector('.race-pause-body')).gridTemplateColumns.split(' ').length===1&&a.offsetTop>=c.offsetTop+c.offsetHeight&&[...a.children].every(b=>b.offsetHeight>=44)&&r.left>=-2&&r.top>=-2&&r.right<=innerWidth+2&&r.bottom<=innerHeight+2}""")
+            page.screenshot(path=str(ux_evidence/f'compact-confirm-{action}-{width}x{height}.png'),timeout=90000)
+            page.locator('#raceConfirmCancel').click()
+            assert d.locator('#racePauseActions').is_visible()
+            assert page.evaluate('roadQA.state().paused && roadQA.state().running')
+        after=page.evaluate('roadQA.state()')
+        assert after['d']==before['d'] and after['cash']==before['cash'] and after['stage']==before['stage']
+        page.locator('#raceExit').click()
+        page.locator('#raceConfirmAccept').click(timeout=90000)
+        page.wait_for_function("!roadQA.state().running && !document.querySelector('#racePause').open",timeout=90000)
+        assert page.locator('#overlay').is_visible()
+        assert not errors and not bad,(errors,bad)
+        print('PASS actual compact confirmation and preserved progress',width,height,flush=True)
     browser.close()
