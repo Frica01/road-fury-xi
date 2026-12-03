@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mountProfiles,mountCatalog,mountOwned,mountUsable,mountPurchase,completeMounts,cleanMountCollection} from '../src/vehiclefx.js';
+import {mountProfiles,mountCatalog,mountOwned,mountUsable,mountPurchase,completeMounts,cleanMountCollection,mountClaim,mountAccess} from '../src/vehiclefx.js';
 import {cleanSave,exportBackup,parseBackup,restoreBackup} from '../src/quality.js';
 const tiers={free:5,coin:7,challenge:5,achievement:3};
 assert.equal(mountProfiles.length,20);assert(mountProfiles.every(p=>Object.hasOwn(mountCatalog,p.id)));
@@ -25,3 +25,11 @@ const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(
 const src=storage(),dst=storage();src.setItem('roadfury8',JSON.stringify({...s,mounts:[...s.mounts,...result.owned]}));const data=parseBackup(JSON.stringify(exportBackup(src)));restoreBackup(dst,data);assert.deepEqual(JSON.parse(dst.getItem('roadfury8')),data.roadfury8);assert.equal(data.roadfury8.mounts.length,15);
 const prices=Object.values(mountCatalog).filter(p=>p.tier==='coin').map(p=>p.price);
 console.log('PASS 20 mount migration, 7 transactional exchanges, 8 unlock conditions, online/taint isolation, backup; economy',JSON.stringify({total:spent,rounds:[453,513,926,1048].map(income=>({income,first:Math.ceil(prices[0]/income),last:Math.ceil(prices.at(-1)/income),all:Math.ceil(spent/income)}))}));
+
+const deferred=completeMounts(valid,stats,true);assert.equal(deferred.owned.length,0);assert.equal(deferred.pending.length,8);
+const entitled=cleanSave({...valid,mountClaims:deferred.pending});assert.equal(entitled.mountClaims.length,8);assert(!mountOwned(entitled,'eagle'));assert(mountAccess(entitled,'eagle').enabled);
+assert(!mountClaim(entitled,'eagle',true).ok);const claimed=mountClaim(entitled,'eagle');assert(claimed.ok);assert(mountOwned(claimed.save,'eagle'));assert.equal(claimed.save.mountClaims.length,7);assert.equal(claimed.save.cash,entitled.cash);assert(!mountClaim(claimed.save,'eagle').ok);
+src.setItem('roadfury8',JSON.stringify(entitled));assert.deepEqual(parseBackup(JSON.stringify(exportBackup(src))).roadfury8.mountClaims,entitled.mountClaims);
+assert(!mountAccess(initial,'eagle').enabled);assert(mountAccess(initial,'horse').enabled);
+assert.equal(completeMounts(entitled,{...stats,tainted:true},true).pending.length,8);
+console.log('PASS deferred claim eligibility, persistence, no duplicate grant, no cheat claim');
