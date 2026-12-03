@@ -943,5 +943,43 @@ html body.mobile.playing #touch .actionPad{gap:8px;grid-template-rows:var(--pad-
 html body.mobile.playing #touch #attackBtn{translate:calc(var(--pad-size)*.20) 0}
 html body.mobile.playing #touch #jumpBtn{translate:0 calc(var(--pad-size)*-.09)}
 html body.mobile[data-touch-hand=left].playing #touch #attackBtn{translate:calc(var(--pad-size)*-.20) 0}
-html body.mobile.playing #touch .actionPad #rescueBtn{translate:0 -3px;--rescue-size:clamp(34px,calc(var(--pad-size)*.63),48px)}
+html body.mobile.playing #touch .actionPad #rescueBtn{translate:0 -3px}
 html body.mobile.playing #touch .actionPad :is(#nitroBtn,#jumpBtn) small{font-size:clamp(9px,calc(var(--pad-size)*.18),12px);white-space:nowrap;letter-spacing:0}
+
+/* MOBILE CONTROL III: thumb arc, fixed independent rescue and existing HUD.
+   Positions use the existing size preference and safe-area anchored container. */
+html body.mobile.playing #touch .top #autoGasQuick{display:none}
+#racePause #autoGasQuick{display:none}
+body.mobile #racePause #autoGasQuick{display:block}
+#racePause #autoGasQuick[aria-pressed=true]{background:#315d50;color:#e3fff2;border-color:#9cddd5}
+html body.mobile.playing #touch .actionPad{
+ display:block;width:calc(var(--pad-size) + var(--boost-size) + 10px);
+ height:calc(var(--pad-size) + var(--boost-size) + 8px);
+ --rescue-size:clamp(40px,calc(var(--pad-size)*.76),55px);
+}
+html body.mobile.playing #touch .actionPad :is(#nitroBtn,#attackBtn,#jumpBtn,#rescueBtn){
+ position:absolute;top:auto;left:auto;translate:none;aspect-ratio:1;margin:0;
+}
+html body.mobile.playing #touch #nitroBtn{right:0;bottom:0;width:var(--boost-size);height:var(--boost-size)}
+html body.mobile.playing #touch #attackBtn{right:calc((var(--boost-size) - var(--pad-size))/2);bottom:calc(var(--boost-size) + 8px);width:var(--pad-size);height:var(--pad-size)}
+html body.mobile.playing #touch #jumpBtn{right:calc(var(--boost-size) + 10px);bottom:calc(var(--rescue-size) + 8px);width:var(--pad-size);height:var(--pad-size)}
+html body.mobile.playing #touch .actionPad #rescueBtn{right:calc(var(--boost-size) + 10px + (var(--pad-size) - var(--rescue-size))/2);bottom:0;width:var(--rescue-size);height:var(--rescue-size);min-height:0;min-width:0}
+html body.mobile[data-touch-hand=left].playing #touch .actionPad :is(#nitroBtn,#attackBtn,#jumpBtn,#rescueBtn){right:auto;translate:none}
+html body.mobile[data-touch-hand=left].playing #touch #nitroBtn{left:0}
+html body.mobile[data-touch-hand=left].playing #touch #attackBtn{left:calc((var(--boost-size) - var(--pad-size))/2)}
+html body.mobile[data-touch-hand=left].playing #touch #jumpBtn{left:calc(var(--boost-size) + 10px)}
+html body.mobile[data-touch-hand=left].playing #touch .actionPad #rescueBtn{left:calc(var(--boost-size) + 10px + (var(--pad-size) - var(--rescue-size))/2)}
+html body.mobile.playing #touch .actionPad button{
+ transition:transform 80ms ease,box-shadow 100ms ease,filter 100ms ease;
+}
+html body.mobile.playing #touch #nitroBtn{background:radial-gradient(circle at 42% 30%,#247cabbf,#123f67df);border-color:#83dbff;box-shadow:0 0 0 3px #75d5ff30 inset,0 2px 8px #07131966}
+html body.mobile.playing #touch #attackBtn{background:linear-gradient(150deg,#9d453cce,#652c32dc);border-color:#ffad927f}
+html body.mobile.playing #touch #jumpBtn{background:linear-gradient(150deg,#6558a5ce,#383567dc);border-color:#c9b3ff80}
+html body.mobile[data-touch-opacity=solid].playing #touch #nitroBtn{background:#164f7e}
+html body.mobile[data-touch-opacity=solid].playing #touch #attackBtn{background:#843934}
+html body.mobile[data-touch-opacity=solid].playing #touch #jumpBtn{background:#514181}
+html body.mobile.playing #touch .actionPad button:is(.active,:active):not(:disabled){transform:scale(.94);filter:brightness(1.2);box-shadow:0 0 0 3px #ffffff38 inset,0 0 9px #b5e7ff55}
+@media(prefers-reduced-motion:reduce){
+ html body.mobile.playing #touch .actionPad button{transition:none}
+ html body.mobile.playing #touch .actionPad button:is(.active,:active){transform:none}
+}

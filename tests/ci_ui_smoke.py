@@ -30,8 +30,16 @@ with sync_playwright() as p:
         page.locator('#secretKeyConfirm').click()
         assert '无限氮气已启用' in page.locator('#secretStatus').inner_text()
         page.evaluate("document.querySelector('#advancedSettings').close();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true});roadQA.step(3);roadQA.renderEvidence()")
+        assert page.locator('#touch .top button:visible').count()==2
+        assert page.locator('#touch [data-key=v]').is_visible()
         page.locator('#touch [data-key=escape]').click(timeout=90000)
         assert page.evaluate('roadQA.state().paused')
+        assert page.locator('#racePause #autoGasQuick').is_visible()
+        before_gas=page.locator('#autoGas').is_checked()
+        page.locator('#autoGasQuick').click()
+        assert page.locator('#autoGas').is_checked()!=before_gas
+        page.locator('#autoGasQuick').click()
+        assert page.locator('#autoGas').is_checked()==before_gas
         page.screenshot(path=str(out/f'smart-race-menu-{w}x{h}.png'))
         assert page.locator('#racePause').evaluate("d=>d.scrollHeight<=d.clientHeight+2 && getComputedStyle(d.querySelector('#racePauseActions')).gridTemplateColumns.split(' ').length===1")
         page.close()
