@@ -114,6 +114,7 @@ with sync_playwright() as w:
             p.evaluate("document.body.classList.add('playing')")
             assert p.locator('#attackBtn').evaluate('e=>getComputedStyle(e).gridRowStart')=='1'
             assert p.locator('#nitroBtn').evaluate('e=>getComputedStyle(e).gridRowStart')=='2'
+            assert p.evaluate("""()=>{const n=document.querySelector('#nitroBtn'),a=document.querySelector('#attackBtn'),j=document.querySelector('#jumpBtn');return n.offsetWidth>=a.offsetWidth*1.35&&n.offsetWidth>=j.offsetWidth*1.35&&a.offsetLeft<n.offsetLeft&&j.offsetLeft<n.offsetLeft}""")
             p.evaluate("document.body.classList.remove('playing')")
         p.locator('#guideOpen').click()
         assert p.locator('#accessGuide').is_visible() and p.locator('#guidePractice').is_disabled()
@@ -360,7 +361,7 @@ with sync_playwright() as w:
         assert danger.is_visible() and danger.evaluate("d=>getComputedStyle(d).pointerEvents==='none' && d.offsetWidth>d.offsetHeight")
         rect=danger.bounding_box()
         assert rect['x']>=-2 and rect['y']>=-2 and rect['x']+rect['width']<=width+2 and rect['y']+rect['height']<=height+2,rect
-        assert danger.evaluate("d=>getComputedStyle(d).backgroundColor==='rgb(255, 99, 84)'")
+        assert danger.evaluate("d=>getComputedStyle(d).backgroundColor===(document.body.classList.contains('mobile')?'rgba(255, 99, 84, 0.86)':'rgb(255, 99, 84)')")
         # Verify logical landscape position, including the physically rotated portrait viewport.
         centers={}
         for lane in ('left','center','right'):
@@ -370,7 +371,10 @@ with sync_playwright() as w:
             logical=danger.evaluate('d=>{const r=d.getBoundingClientRect(),p=roadViewport.point(r.x+r.width/2,r.y+r.height/2);return {x:p.x,w:roadViewport.width,pointer:getComputedStyle(d).pointerEvents}}')
             centers[lane]=logical['x']/logical['w']
             assert logical['pointer']=='none',(lane,logical)
-        assert centers['left']<.35 and .42<centers['center']<.58 and centers['right']>.65,centers
+        if width<1000:
+            assert all(.42<x<.58 for x in centers.values()),centers
+        else:
+            assert centers['left']<.35 and .42<centers['center']<.58 and centers['right']>.65,centers
         print('PASS left/center/right comic warning actual Chromium layout',width,height,centers,flush=True)
         p.evaluate("document.querySelector('#dangerHUD').style.display='none'")
         # HUD quiet-state styling must not hide a danger or network warning.

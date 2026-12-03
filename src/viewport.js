@@ -48,7 +48,7 @@
  }
  // Race surface only: native gestures must not steal repeated or simultaneous input.
  function raceSurface(){return handheld&&active&&b.classList.contains('playing')&&!document.querySelector('dialog[open]');}
- function controlTarget(e){return !!e.target.closest?.('#touch [data-key],#joystick');}
+ function controlTarget(e){return !!e.target.closest?.('#touch [data-key],#joystick,#joystickZone');}
  function cancelGesture(e){if(e.cancelable)e.preventDefault();}
  for(const type of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(type,e=>{if(raceSurface())cancelGesture(e);},{capture:true,passive:false});
  for(const type of ['touchstart','touchmove'])document.addEventListener(type,e=>{if(raceSurface()&&e.touches.length>1)cancelGesture(e);},{capture:true,passive:false});
