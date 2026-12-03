@@ -1,4 +1,5 @@
 plugins { id 'com.android.application' }
+def shellCode = (project.findProperty('androidVersionCode') ?: '3').toString().toInteger()
 android {
     namespace 'com.frica.roadfuryxi'
     compileSdk 35
@@ -6,8 +7,8 @@ android {
         applicationId 'com.frica.roadfuryxi.android'
         minSdk 26
         targetSdk 34
-        versionCode (project.findProperty('androidVersionCode') ?: '3').toInteger()
-        versionName '13.6-RC1-android-shell.' + versionCode
+        versionCode = shellCode
+        versionName = "13.6-RC1-android-shell.${shellCode}"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     signingConfigs {
