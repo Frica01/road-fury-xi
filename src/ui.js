@@ -38,7 +38,7 @@ function syncPortrait(f){const url='assets/portraits/'+f.id+'.svg';for(const id 
 const menuDescriptions={road:'滨海高速 · 山体隧道 · 海湾长桥',jungle:'层叠雨林、湿润土路与霸王龙追逐',rift:'1250 米处穿越时空裂隙',india:'河畔集市、三轮车与积水',tibet:'雪山、经幡、高原盘山公路',desert:'沙丘、岩柱、沙尘与绿洲',cyber:'霓虹高楼、悬浮无人机',heaven:'云海、金顶宫殿、浮空山',lava:'岩浆河、火山、黑曜石',alien:'异星晶体、巨型行星、飞碟',candy:'棒棒糖、糖果城堡、巧克力河',ocean:'透明隧道、珊瑚、游鱼',sakura:"樱花、朱红鸟居与山间弯道",egypt:"金字塔、方尖碑与砂岩神殿",moon:"月面基地、陨石坑与远方行星",giant:"巨型蘑菇、发光孢子与幽深森林",tropical:"椰林、碧海、沙滩与海上栈道",carnival:"摩天轮、彩色过山车与游园街"};
 let pendingScene=null,pendingOutfit=null;
 for(const card of document.querySelectorAll('[data-scene]'))card.addEventListener('click',()=>{if(window.roadEngineReady)return;pendingScene=card.dataset.scene;syncSceneCard(pendingScene);document.getElementById('sceneDesc').textContent=menuDescriptions[pendingScene];for(const b of document.querySelectorAll('[data-scene]'))b.setAttribute('aria-pressed',String(b===card));});
-for(const card of document.querySelectorAll('[data-outfit]'))card.addEventListener('click',()=>{if(window.roadEngineReady)return;pendingOutfit=card.dataset.outfit;const name=card.querySelector('.avatarName').textContent;syncPortrait({id:pendingOutfit,name});document.getElementById('wardrobeLabel').textContent='换装 · '+name;document.getElementById('skinDesc').textContent=name+' · 专属氮气与战斗光效 · 不影响性能';for(const b of document.querySelectorAll('[data-outfit]'))b.setAttribute('aria-pressed',String(b===card));});
+for(const card of document.querySelectorAll('[data-outfit]'))card.addEventListener('click',()=>{if(window.roadEngineReady)return;pendingOutfit=card.dataset.outfit;const name=card.querySelector('.avatarName').textContent;syncPortrait({id:pendingOutfit,name});document.getElementById('wardrobeLabel').textContent='车库 · 座驾 / 强化';document.getElementById('skinDesc').textContent=name+' · 专属氮气与战斗光效 · 不影响性能';for(const b of document.querySelectorAll('[data-outfit]'))b.setAttribute('aria-pressed',String(b===card));});
 document.getElementById('wardrobeOpen').addEventListener('click',()=>{if(!window.roadEngineReady&&!document.getElementById('wardrobe').open)document.getElementById('wardrobe').showModal();});
 document.getElementById('wardrobeClose').addEventListener('click',()=>{if(!window.roadEngineReady)document.getElementById('wardrobe').close();});
 
@@ -82,7 +82,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  new MutationObserver(()=>chooseSettings(settingsCategory)).observe(fields,{childList:true});chooseSettings('graphics');
  advanced.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
  const advancedOpen=make('button','rc2-open','⚙ 高级设置 · 画质 / 操作 / 声音 / 金手指 ›');advancedOpen.type='button';advancedOpen.id='advancedOpen';advancedOpen.onclick=()=>{if(!advanced.open)advanced.showModal();};settings.after(advancedOpen);
- const garage=make('section','rc2-garage'),garageTitle=make('h3','','车辆与装备'),garageFields=make('div','rc2-fields');garageFields.id='garageFields';garage.append(garageTitle,garageFields,$('upgrade'));
+ const garage=make('section','rc2-garage'),garageTitle=make('h3','','车辆与装备'),garageFields=make('div','rc2-fields');garageFields.id='garageFields';garage.append(garageTitle,garageFields);
  for(const id of ['weaponChoice','paintChoice','rimChoice','flameChoice'])garageFields.append($(id).closest('label'));
  $('wardrobe').querySelector('.wardrobe-header h2').textContent='骑手车库';$('wardrobe').append(garage);
  const riderHeading=document.querySelector('.rider-heading h2');if(riderHeading)riderHeading.textContent='车库';
@@ -138,7 +138,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  const action=make('div','drive-action'),copy=make('div','drive-action-copy'),label=make('strong','','准备出发'),summary=make('span','drive-summary');summary.id='driveSummary';copy.append(label,summary);action.append(copy,$('quickStart'));header.after(action);
  $('quickStart').textContent='开始比赛 →';
  const nav=make('nav','play-nav');nav.setAttribute('aria-label','游戏玩法');action.after(nav);nav.append($('onlineOpen'),$('careerOpen'),$('wardrobeOpen'),$('achievementOpen'));
- $('wardrobeLabel').textContent=$('wardrobeLabel').textContent.replace('换装 · ','车库 · ');
+ $('wardrobeLabel').textContent='车库 · 座驾 / 强化';
  const riderHeading=setup.querySelector('.rider-heading');if(riderHeading)riderHeading.hidden=true;
  const management=setup.querySelector('.rc2-management');if(management){management.append($('pwaOpen'),$('guestSaveOpen'));management.querySelector('summary').textContent='游戏管理 · 存档 / 安装';}
  setup.querySelector('.section-heading').after($('start'));
@@ -155,15 +155,19 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  layout.prepend(stage);stage.append(previewHeading,$('skinPreview'),portrait);
  const tabs=make('div','garage-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','车库分类');wardrobe.querySelector('.wardrobe-header').after(tabs);
  const tip=make('p','garage-preview-tip','拖动模型查看不同角度');tip.id='garagePreviewTip';tip.setAttribute('aria-live','polite');stage.append(tip);
- const choices=[['vehicle','车辆装备'],['rider','骑手衣橱']];
+ const engine=make('section','engine-upgrade'),engineHead=make('header','engine-head'),engineTitle=make('h3','','引擎强化'),level=make('strong','engine-level','Lv.1 / 6'),track=make('div','engine-track'),balance=make('p','engine-balance','奖金读取中…'),stats=make('p','engine-stats','单机动力强化'),note=make('p','engine-note','所有座驾共享引擎等级；联机使用统一基础引擎。'),status=make('p','engine-status','等待引擎加载');
+ engine.id='engineUpgrade';level.id='engineLevel';track.id='engineTrack';track.setAttribute('role','progressbar');track.setAttribute('aria-label','引擎强化等级');track.setAttribute('aria-valuemin','1');track.setAttribute('aria-valuemax','6');track.setAttribute('aria-valuenow','1');
+ for(let i=0;i<6;i++){const segment=make('span','engine-segment');segment.setAttribute('aria-hidden','true');segment.classList.toggle('filled',i===0);track.append(segment);}
+ balance.id='engineBalance';stats.id='engineStats';status.id='engineStatus';status.setAttribute('role','status');$('upgrade').setAttribute('aria-describedby','engineBalance engineStatus');engineHead.append(engineTitle,level);engine.append(engineHead,track,balance,stats,$('upgrade'),status,note);
+ const choices=[['vehicle','车辆装备'],['upgrade','引擎强化'],['rider','骑手衣橱']];
  function choose(id){
-  wardrobe.dataset.garageView=id;side.hidden=id!=='rider';portrait.hidden=id!=='rider';garage.hidden=id!=='vehicle';
+  wardrobe.dataset.garageView=id;side.hidden=id!=='rider';portrait.hidden=id!=='rider';garage.hidden=id!=='vehicle';engine.hidden=id!=='upgrade';
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.view===id));
-  previewHeading.firstElementChild.textContent=id==='vehicle'?'整车实战预览':'骑手实战预览';
-  wardrobe.dispatchEvent(new Event('garageviewchange'));
+  previewHeading.firstElementChild.textContent=id==='rider'?'骑手实战预览':'整车实战预览';
+  wardrobe.scrollTop=0;wardrobe.dispatchEvent(new Event('garageviewchange'));
  }
  for(const [id,name] of choices){const b=make('button','garage-tab',name);b.type='button';b.dataset.view=id;b.onclick=()=>choose(id);tabs.append(b);}
- layout.append(garage);choose('vehicle');
+ layout.append(garage,engine);choose('vehicle');
 })();
 
 // ACCESSIBILITY I: optional quick guide, no mandatory tutorial or extra game state.

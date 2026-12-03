@@ -50,6 +50,17 @@ with sync_playwright() as p:
     # Actual settings DOM and game engine. QA already prevents production storage writes.
     ux_evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
     ux_evidence.mkdir(parents=True,exist_ok=True)
+    page.locator('#wardrobeOpen').click()
+    page.locator('[data-view=upgrade]').click()
+    assert page.locator('#engineLevel').inner_text()=='Lv.1 / 6'
+    page.screenshot(path=str(ux_evidence/'engine-upgrade-640x360.png'))
+    assert page.locator('#engineBalance').inner_text()=='持有奖金 $0 · 升级费用 $300',page.locator('#engineBalance').inner_text()
+    assert page.locator('#upgrade').is_disabled() and '还需 $300' in page.locator('#engineStatus').inner_text()
+    assert not page.locator('#garageFields').is_visible()
+    assert page.locator('#upgrade').evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
+    page.screenshot(path=str(ux_evidence/'engine-upgrade-640x360.png'))
+    page.locator('[data-view=vehicle]').click()
+    page.locator('#wardrobeClose').click()
     page.evaluate("document.querySelector('#raceType').value='item';syncModeDescription()")
     page.locator('#modeDescription').scroll_into_view_if_needed()
     assert '随机道具' in page.locator('#modeDescription').inner_text()
@@ -419,6 +430,7 @@ with sync_playwright() as p:
     # Additional real mobile landscape layout; same live WebGL model pipeline.
     mobile=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1')
     try:
+        mobile.add_init_script("if(location.protocol==='http:' && !localStorage.getItem('roadfury8'))localStorage.setItem('roadfury8',JSON.stringify({cash:300,level:0,stage:0}))")
         mobile.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
         mobile.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
         mobile.evaluate("document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'))")
@@ -449,6 +461,34 @@ with sync_playwright() as p:
         assert mobile.locator('#mountBrowser [data-mount-id]').first.evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
         mobile.screenshot(path=str(evidence/'garage-mobile-844x390.png'))
         print('PASS mobile landscape action icons, 20 model thumbnails and no card overflow',flush=True)
+        mobile.locator('[data-view=upgrade]').click()
+        assert mobile.locator('#upgrade').is_enabled() and mobile.locator('#engineLevel').inner_text()=='Lv.1 / 6'
+        assert mobile.locator('#upgrade').evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
+        mobile.screenshot(path=str(evidence/'engine-upgrade-mobile-ready.png'))
+        mobile.locator('#upgrade').click()
+        assert mobile.locator('#engineLevel').inner_text()=='Lv.2 / 6'
+        assert mobile.locator('#engineTrack .filled').count()==2
+        assert mobile.locator('#engineBalance').inner_text()=='持有奖金 $0 · 升级费用 $600'
+        assert '强化成功' in mobile.locator('#engineStatus').inner_text() and mobile.locator('#upgrade').is_disabled()
+        assert mobile.locator('#wardrobeLabel').inner_text()=='车库 · 强化 Lv.2'
+        mobile.screenshot(path=str(evidence/'engine-upgrade-mobile-success.png'),animations='disabled')
+        mobile.locator('[data-view=vehicle]').click()
+        assert mobile.locator('#vehicleChoice').input_value()=='sport' and mobile.locator('#mountBrowser [data-mount-id]').count()==20
+        mobile.locator('[data-view=upgrade]').click()
+        assert mobile.locator('#upgrade').is_disabled() and mobile.locator('#engineLevel').inner_text()=='Lv.2 / 6'
+        # Fresh seeded max-level save; QA purchases never write persistent state.
+        assert mobile.evaluate("JSON.parse(localStorage.getItem('roadfury8')).level")==0
+        mobile.evaluate("localStorage.setItem('roadfury8',JSON.stringify({cash:9999,level:5,stage:0}))")
+        mobile.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
+        mobile.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+        mobile.locator('#wardrobeOpen').click()
+        mobile.locator('[data-view=upgrade]').click()
+        assert mobile.locator('#engineLevel').inner_text()=='Lv.6 / 6'
+        assert mobile.locator('#engineTrack .filled').count()==6
+        assert mobile.locator('#upgrade').is_disabled() and 'MAX' in mobile.locator('#engineStatus').inner_text()
+        assert '费用' not in mobile.locator('#engineBalance').inner_text()
+        mobile.screenshot(path=str(evidence/'engine-upgrade-mobile-max.png'))
+        print('PASS independent engine entry, exact deduction, six levels, disabled insufficient/max, QA storage isolation',flush=True)
     finally:
         mobile.close()
     # Showroom clones animate without mutating live race head/tail transforms.
