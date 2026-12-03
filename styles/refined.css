@@ -1005,4 +1005,5 @@ html.rf-native-edge body.mobile.playing{
  --native-hud-edge:max(12px,var(--rf-l,0px),var(--rf-r,0px),var(--safe-l,0px),var(--safe-r,0px));
 }
 html.rf-native-edge body.mobile.playing #hud{padding-left:var(--native-hud-edge)!important;padding-right:var(--native-hud-edge)!important}
-html.rf-native-edge body.mobile.playing #right,html.rf-native-edge body.mobile.playing #touch .top{right:var(--native-hud-edge)}
+/* The installed shell injects an equal-specificity toolbar right rule after the stylesheet. */
+html.rf-native-edge body.mobile.playing #right,html.rf-native-edge body.mobile.playing #touch .top{right:var(--native-hud-edge)!important}
