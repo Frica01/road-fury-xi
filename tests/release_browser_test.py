@@ -57,6 +57,7 @@ with sync_playwright() as p:
         assert d.get_attribute('data-draft')=='tropical'
         assert page.locator('[data-scene=rift]').get_attribute('aria-pressed')=='true'
         assert d.evaluate("e=>e.scrollHeight<=e.clientHeight+2 && e.offsetWidth>e.offsetHeight")
+        assert d.locator('.world-draft-info').evaluate("e=>{const r=e.getBoundingClientRect();return [...e.querySelectorAll('h3,p,button')].every(n=>{const q=n.getBoundingClientRect();return q.top>=r.top-1 && q.bottom<=r.bottom+1})}"), 'world information clipped'
         assert d.locator('#worldConfirm').evaluate("e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.top>=d.top && r.bottom<=d.bottom && r.bottom<=innerHeight}")
         world_dir=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
         world_dir.mkdir(parents=True,exist_ok=True)

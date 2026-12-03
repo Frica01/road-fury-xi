@@ -761,3 +761,11 @@ body.landscape-ui #worldDialog .world-dialog-content{gap:7px}
 body.landscape-ui #worldDialog .world-draft-info{gap:3px}
 body.landscape-ui #worldDialog p{font-size:11px}
 @media(max-height:450px) and (orientation:landscape){#worldDialog[open]{height:92dvh!important;max-height:92dvh!important;gap:5px;padding:8px}#worldDialog h2,#worldDialog h3{font-size:18px}#worldDialog .world-dialog-content{gap:6px}#worldDialog .world-draft-info{gap:3px}#worldDialog p{font-size:11px}}
+
+/* FINAL screenshot regression: keep draft title and controls inside short landscape content. */
+#worldDialog .world-draft-info{justify-content:flex-start;overflow:visible}
+#worldDialog .world-draft-info>*{flex-shrink:0}
+body.landscape-ui #worldDialog .world-draft-info small{display:none}
+body.landscape-ui #worldDialog .world-draft-info{gap:2px}
+body.landscape-ui #worldDialog .world-draft-grid{margin-top:0;gap:3px}
+@media(max-height:450px) and (orientation:landscape){#worldDialog .world-draft-info small{display:none}#worldDialog .world-draft-info{gap:2px}#worldDialog .world-draft-grid{margin-top:0;gap:3px}}
