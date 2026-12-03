@@ -3,7 +3,7 @@
 Real Three.js and WebGL via Chromium SwiftShader; not a real phone/GPU benchmark.
 Use a fresh browser context and QA mode. Never run against production.
 """
-import sys, os, base64
+import sys, os, base64, re
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -17,6 +17,13 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,service_workers='block')
     # Existing all-model visual/physics regressions operate on a fully collected save, not a cheat run.
     page.add_init_script("if(location.protocol==='http:' && !localStorage.getItem('roadfury8'))localStorage.setItem('roadfury8',JSON.stringify({cash:0,level:0,stage:0,vehicle:'sport',mounts:['hover','chair','fish','horse','banana','cart','broom','shuttle','sword','owl','toilet','eagle','dragon','carpet','bath']}))")
+    # Simulate a mobile browser that cannot resolve Import Maps. Every existing
+    # WebGL regression on this page must still start with real local Three.js.
+    def without_import_map(route):
+        response=route.fetch()
+        html=re.sub(r'<script type="importmap">.*?</script>', '', response.text(), flags=re.S)
+        route.fulfill(response=response, body=html)
+    page.route(base+'/?qa=1', without_import_map)
     page.set_default_timeout(20000)
     errors=[]; bad=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -29,7 +36,8 @@ with sync_playwright() as p:
     assert not page.evaluate('roadQA.artAudit().preview'), 'garage must not allocate a second WebGL renderer on startup'
     assert page.locator('#skinPreview canvas').count()==0
     assert page.locator('#skinPicker img[loading=lazy][decoding=async]').count()==17
-    print('PASS startup defers optional garage WebGL and portrait decoding',flush=True)
+    assert page.locator('script[type=importmap]').count()==0
+    print('PASS actual WebGL startup without Import Map; optional garage WebGL and portrait decoding deferred',flush=True)
     texture_urls=lambda: page.evaluate("performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.includes('/assets/textures/'))")
     optional=('coastal-asphalt','cyber-asphalt','jungle-soil')
     assert not any(key in url for key in optional for url in texture_urls()),texture_urls()
