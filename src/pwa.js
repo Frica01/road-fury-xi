@@ -1,11 +1,12 @@
 // RC3: progressive enhancement; no forced navigation or reload.
 (()=>{
- const cacheVersion='v136rc1p95';
- const ua=navigator.userAgent||'',iphone=/iPhone|iPod/i.test(ua),ios=iphone||/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1),wechat=/MicroMessenger/i.test(ua),standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+ const cacheVersion='v136rc1p97';
+ const ua=navigator.userAgent||'',native=/RoadFuryXIAndroid\//.test(ua),iphone=/iPhone|iPod/i.test(ua),ios=iphone||/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1),wechat=/MicroMessenger/i.test(ua),standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
  const $=id=>document.getElementById(id),open=$('pwaOpen'),dialog=$('pwaDialog'),hint=$('pwaHint'),install=$('pwaInstall'),prepare=$('pwaPrepare'),status=$('pwaStatus'),onlineFull=$('onlineFull');
  let prompt=null,registration=null;
  function fullscreenRequest(){
   const root=document.documentElement;
+  if(native||standalone())return null;
   if(typeof root.requestFullscreen==='function'&&document.fullscreenEnabled!==false)return ()=>root.requestFullscreen();
   if(typeof root.webkitRequestFullscreen==='function'&&document.webkitFullscreenEnabled!==false)return ()=>root.webkitRequestFullscreen();
   return null;
@@ -13,7 +14,7 @@
  function hintUpdate(){
   const app=standalone(),phoneTab=iphone&&!app;
   open.textContent=phoneTab?'iPhone 全屏游玩说明 ›':'添加到主屏幕 / 离线游戏 ›';
-  onlineFull.hidden=app;
+  onlineFull.hidden=app||native;
   onlineFull.textContent=fullscreenRequest()?'申请全屏':phoneTab?'iPhone 全屏说明':'全屏游玩说明';
   if(app){
    hint.textContent='已在独立应用中运行。请横持手机，系统状态栏和手势区域可能仍然可见。';
@@ -28,6 +29,7 @@
  function showHelp(){hintUpdate();if(!dialog.open)dialog.showModal();}
  open.onclick=showHelp;
  onlineFull.onclick=async()=>{
+  if(native||standalone())return;
   const request=fullscreenRequest();
   if(!request){showHelp();return;}
   try{await request();}catch(_){showHelp();}

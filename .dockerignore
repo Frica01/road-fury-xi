@@ -1,10 +1,52 @@
-.git
-__pycache__
-**/__pycache__
-.venv
-node_modules
-tests
-*.zip
-.env
+# Deny by default. Both production Dockerfiles use these same COPY inputs.
+**
+!Dockerfile
+!Dockerfile.ecr
+!requirements.txt
+!index.html
+!manifest.webmanifest
+!sw.js
+!src/
+!src/**
+!server/
+!server/**
+!styles/
+!styles/**
+!assets/
+!assets/**
+!downloads/
+!downloads/**
+# Re-include parent for traversal, then deny its children except the build helper.
+!tools/
+tools/**
+!tools/vendorize.py
 
-data
+# Defense in depth: local secrets/state/output are never build inputs,
+# even if someone accidentally places them inside an allowed directory.
+**/.git
+**/.env
+**/.env.*
+**/__pycache__
+**/__pycache__/**
+**/*.pyc
+**/node_modules
+**/node_modules/**
+**/.venv
+**/.venv/**
+**/.pytest_cache
+**/.pytest_cache/**
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite-wal
+**/*.sqlite-shm
+**/*.sqlite3-wal
+**/*.sqlite3-shm
+**/*.log
+**/.DS_Store
+**/Thumbs.db

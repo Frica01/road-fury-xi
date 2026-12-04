@@ -68,6 +68,7 @@ case "${1:-}" in
   docker)
     bash -n deploy.sh rollback.sh
     python -m py_compile tools/deploy.py
+    python tests/deploy_cleanup_test.py
     python -m pip install websockets==16.0
     trap 'docker compose -f compose.yaml down' EXIT
     docker compose -f compose.yaml up -d --build --wait
@@ -75,11 +76,16 @@ case "${1:-}" in
     python tests/android_download_test.py http://127.0.0.1:18080
     export RF_COMPOSE_MODE=standard RF_STATE_DIR="$RUNNER_TEMP/road-fury-deploy"
     bash deploy.sh adopt
+    docker image tag road-fury:latest road-fury:git-000000000000-20261204T000000Z-00000000
+    docker image tag road-fury:latest rf-unrelated-ci:keep
     bash deploy.sh "$GITHUB_SHA"
     python tools/smoke.py http://127.0.0.1:18080 --rooms
     bash rollback.sh
+    test "$(docker image ls road-fury --format '{{.Repository}}:{{.Tag}}')" = road-fury:latest
+    docker image inspect rf-unrelated-ci:keep >/dev/null
     python tools/smoke.py http://127.0.0.1:18080 --rooms
     find "$RF_STATE_DIR/backups" -name '*.sqlite3' -type f | grep .
+    python tests/deploy_slim_test.py
     ;;
   *) echo 'Unknown SMART group' >&2; exit 2 ;;
 esac

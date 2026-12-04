@@ -19,10 +19,15 @@ with sync_playwright() as p:
         assert page.evaluate('calls')==0
         if mobile:
             page.locator('#outside').tap()
+            page.locator('#map').tap()
         else:
             page.locator('#outside').click()
-            assert page.evaluate('calls')==0
             page.locator('#map').click()
+        page.locator('#garage').focus()
+        page.keyboard.press('Enter')
+        page.evaluate("roadViewport.enter();roadViewport.leave()")
+        assert page.evaluate('calls===0 && !document.fullscreenElement')
+        page.locator('#menuFull').click()
         page.wait_for_function("calls===1 && document.querySelector('#menuFull').getAttribute('aria-pressed')==='true'")
         page.evaluate("roadViewport.enter();roadViewport.leave();document.querySelector('#controlMode').value='keyboard';document.querySelector('#controlMode').dispatchEvent(new Event('change'))")
         assert page.evaluate('!!document.fullscreenElement && calls===1')
@@ -36,12 +41,21 @@ with sync_playwright() as p:
     page=b.new_page()
     page.set_content(HTML);page.evaluate(STUB);page.evaluate('window.fail=true');page.add_script_tag(content=SOURCE)
     page.locator('#map').click()
+    assert page.evaluate('calls')==0
+    page.locator('#menuFull').click()
     page.wait_for_function("calls===1 && !document.querySelector('#menuFull').disabled")
     page.locator('#garage').click()
     assert page.evaluate('calls')==1 and not page.evaluate('!!document.fullscreenElement')
     page.evaluate('window.fail=false')
     page.locator('#menuFull').click()
     page.wait_for_function("calls===2 && !!document.fullscreenElement")
+    page.close()
+    # Native shell owns fullscreen: even explicit web requests do not compete.
+    page=b.new_page(user_agent='Android Mobile RoadFuryXIAndroid/3')
+    page.set_content(HTML);page.evaluate(STUB);page.add_script_tag(content=SOURCE)
+    page.locator('#map').click()
+    page.evaluate('roadViewport.fullscreen()')
+    assert page.evaluate('calls')==0 and not page.locator('#menuFull').is_visible()
     page.close()
     # Unsupported browser and installed PWA stay usable without a request.
     for installed in (False,True):
@@ -56,6 +70,8 @@ with sync_playwright() as p:
     page.set_content(HTML);page.add_script_tag(content=SOURCE)
     assert not page.evaluate('!!document.fullscreenElement')
     page.locator('#map').click()
+    assert not page.evaluate('!!document.fullscreenElement')
+    page.locator('#menuFull').click()
     page.wait_for_function("document.fullscreenElement===document.documentElement")
     page.evaluate("roadViewport.enter();roadViewport.leave()")
     assert page.evaluate('!!document.fullscreenElement')
@@ -97,4 +113,4 @@ with sync_playwright() as p:
     page.close()
     print('PASS scoped race gesture cancellation and zoomed portrait fit / recovery; simulated visualViewport, not iPhone',flush=True)
     b.close()
-print('PASS menu-first fullscreen, trusted gestures, denied fallback, voluntary exit, native Chromium')
+print('PASS opt-in fullscreen, ordinary trusted gestures stay windowed, denied fallback, voluntary exit, native Chromium')

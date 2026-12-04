@@ -15,20 +15,20 @@
 ## 常规升级
 
 1. 通知玩家维护窗口，结束正在进行的比赛；先确认目标提交已验收。
-2. git fetch origin --tags；git checkout --detach <批准的 SHA 或 tag>；保留原 .env，不修改 Nginx。
-3. bash deploy.sh <批准的 SHA 或 tag>
+2. git fetch origin --tags；git checkout --detach <批准的 SHA 或 tag>；保留原 .env，不修改 Caddy / Nginx 配置或证书。
+3. RF_PUBLIC_HEALTH_URL=https://road.frica01.cn/healthz bash deploy.sh <批准的 SHA 或 tag>（生产须经下方 release-gate；隔离 CI 不设该变量）
 4. bash deploy.sh status；bash deploy.sh logs
-5. 使用已安装依赖的环境执行 python tools/smoke.py https://实际游戏域名 --rooms；真实手机与联机验收。
+5. 使用已安装依赖的环境执行 python tools/smoke.py https://road.frica01.cn --rooms；真实手机与联机验收。
 
-脚本要求干净 checkout 与目标 SHA 相同，检查现有镜像和固定卷，执行 SQLite 一致性备份及 SHA256，先构建唯一镜像标签，再记录 pending 后更新容器，等待健康检查并验证镜像 ID。失败尝试使用保留镜像和冻结配置恢复；中断后可手工执行 rollback。构建失败不会替换正在运行的容器。恢复失败保留 pending 供排查。不会自动覆盖数据库、删除卷或修改 Git 历史。
+脚本要求干净 checkout 与目标 SHA 相同，检查现有镜像和固定卷，执行 SQLite 一致性备份及 SHA256，先构建临时候选，固定旧镜像并持久化 pending，再将 road-fury:latest 切换至新镜像，更新容器、核验镜像 ID、本地 healthz，生产按上面的环境变量追加真实 HTTPS healthz。成功写入 journal 后精准删除本项目已知旧标签（历史 git-/retained-/临时候选/回滚及原13.6-rc1）；保护其他容器引用的镜像，拒绝全局 prune、强制删除、按ID删除。失败立即恢复旧镜像和冻结配置，不清理；中断后 rollback 恢复 pending。清理失败只告警、不回滚已健康服务。构建缓存另行人工检查，不自动清理。不会删除卷、备份或其他应用镜像。
 
 ## 回滚
 
     bash rollback.sh
 
-回滚到保留的上一镜像与配置；正常手动回滚前再次备份，pending 恢复使用升级前备份保护，不自动还原数据库。仅支持当前 schema 兼容的代码回滚。不要删除旧镜像标签、状态文件或备份。定期将备份复制到受保护的异地位置；保留策略由部署者管理。禁止 docker compose down -v 或 volume prune。
+pending 时使用保留的旧镜像立即恢复；成功部署后旧镜像已清理，正常回滚从 journal 的上一 Git SHA 与已记录构建配置在独立临时 worktree 重建，再按相同事务切换；基镜像/依赖可能更新，不保证字节完全一致。回滚前再次备份、不自动还原数据库。旧版 journal 未记录 build 时若历史镜像已清理，须在独立批准的历史 SHA checkout 中按原发布门禁重新部署，不能猜测旧构建参数。仅支持当前 schema 兼容代码回滚。不要删除状态文件或备份。定期将备份复制到受保护的异地位置；保留策略由部署者管理。禁止 docker compose down -v 或 volume prune。
 
-首次上生产前必须在隔离环境演练。脚本不验证公网证书、玩家手感或是否所有玩家已经离开；这些仍由 Codex 和部署者验收。
+首次上生产前必须在隔离环境演练。配置 RF_PUBLIC_HEALTH_URL 后脚本使用系统信任库校验证书并读取 HTTPS healthz；不配置仅为本地/CI。HTTPS域名为用户报告，真实生产拓扑及线上验收仍由 Codex 核查。脚本不验证玩家手感或是否所有玩家已经离开；这些仍由 Codex 和部署者验收。
 
 
 ## CI REVOLUTION · 极速交付（2026-12-03，当前有效）
@@ -40,4 +40,9 @@
 - 本节替代历史每次完整 CI 才能合并、main 再全量、反复验收规则；不解除既有冻结、独立实验或正式发布约束。报告已执行、失败和未执行项，不为例行排队要求用户反复点击。
 
 SMART 分组：logic、audio、pwa、ui、visual、server、docker。规则 .github/ci/policy.json，命令 smart.sh。原 FULL jobs 原样保留。首次无成功 SMART 基线保守回退一次 FULL。本轮工程/测试工具，不改运行时、版本、缓存、玩法。原 main 24805f5 CI 47083513678 成功；新工作流首次运行待核验。
-生产门禁示例：`node .github/ci/release-gate.cjs -- bash deploy.sh $(git rev-parse HEAD)`（手动批准及原部署约束仍有效）。
+生产门禁示例：`RF_PUBLIC_HEALTH_URL=https://road.frica01.cn/healthz node .github/ci/release-gate.cjs -- bash deploy.sh $(git rev-parse HEAD)`（手动批准及原部署约束仍有效）。
+
+## DEPLOY SLIM · 极致精简（候选）
+`.dockerignore` 默认拒绝，标准 Dockerfile 与 ECR 共用生产 COPY 白名单；仅运行源码/素材/下载三件套/入口/requirements/vendorize，排除开发文档、测试、Android工程、Git、CI以及允许目录中的密钥/数据库/本地缓存。`.gitignore` 扩展本地密钥、存档、构建输出；不删除已跟踪文件或历史，保留 `.env.example`、正式 APK、开发档案及服务器 checkout 的 `.git`（历史SHA回滚依赖）。图标SVG源稿移到 docs/art，实际ICO仍在assets并由PWA缓存。Docker context不等于服务器源码或镜像占用；不全局prune，不删除数据卷。CI 新增实际 BuildKit context export、标准/ECR容器HTTP、固定历史候选SHA重建及真实云存档/SQLite备份验证；只在GitHub-hosted runner执行，生产不自动运行。
+
+历史重建的 Git worktree 位于权限0700的私有状态目录中；仅检出源码时临时使用umask022，以匹配镜像非root进程读取源码所需模式。检出结束恢复077，备份、journal保持私有。不要用 `docker compose down --rmi all` 先删旧服务/镜像再构建，失败时将失去即时回退能力。

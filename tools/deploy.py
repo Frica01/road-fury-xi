@@ -9,10 +9,14 @@ import subprocess
 import sys
 import tempfile
 import uuid
+import re
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTAINER = 'road-fury-server'
 VOLUME = 'road-fury-saves'
+ACTIVE = 'road-fury:latest'
+PUBLIC_HEALTH = 'https://road.frica01.cn/healthz'
 STATE = Path(os.environ.get('RF_STATE_DIR', str(Path.home()/'.local/state/road-fury-xi'))).expanduser().resolve()
 
 
@@ -88,6 +92,115 @@ def runtime_config(config, image):
 
 def image_id(image):
     return read('docker','image','inspect','--format','{{.Id}}',image)
+
+
+def build_spec(config):
+    spec = json.loads(json.dumps(config['services']['game']['build']))
+    if Path(spec['context']).resolve() != ROOT or spec.get('dockerfile','Dockerfile') not in ('Dockerfile','Dockerfile.ecr'):
+        raise RuntimeError('Unsupported build context or Dockerfile')
+    return spec
+
+
+def other_containers():
+    ids = read('docker','ps','-aq').splitlines()
+    if not ids:
+        return []
+    return [c for c in json.loads(read('docker','inspect','--type','container',*ids))
+            if c['Name'] != '/'+CONTAINER]
+
+
+def owned_old_tag(tag):
+    return bool(re.fullmatch(r'road-fury:(?:13\.6-rc1|(?:git-[0-9a-f]{12}-|retained-|candidate-|rollback-)[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8})',tag))
+
+
+def tag_active(source):
+    # Never overwrite a shared tag that another container explicitly references.
+    if any(c['Config']['Image'] in (ACTIVE,'road-fury') for c in other_containers()):
+        raise RuntimeError('Fixed image tag referenced by another container')
+    run('docker','image','tag',source,ACTIVE)
+
+
+def active_record(record):
+    return dict(record,image=ACTIVE,config=runtime_config(record['config'],ACTIVE))
+
+
+def public_health():
+    url = os.environ.get('RF_PUBLIC_HEALTH_URL','')
+    if not url:
+        print('Public HTTPS check not configured (local/CI mode)',flush=True)
+        return
+    if url != PUBLIC_HEALTH:
+        raise RuntimeError('Unexpected RF_PUBLIC_HEALTH_URL')
+    with urllib.request.urlopen(url,timeout=15) as response:
+        if response.geturl() != url or not json.load(response)['ok']:
+            raise RuntimeError('Public HTTPS health check failed')
+    print('Public HTTPS healthy:',url,flush=True)
+
+
+def cleanup(state):
+    # Only after a durable successful journal and health check. No global prune,
+    # force removal, image-ID removal, or data-volume/cache mutation.
+    try:
+        verify_live(state)
+        protected = {c['Image'] for c in other_containers()}
+        tags = set(read('docker','image','ls','road-fury','--format','{{.Repository}}:{{.Tag}}').splitlines())
+        for tag in sorted(tags):
+            if not owned_old_tag(tag):
+                continue
+            if image_id(tag) in protected:
+                print('Retaining image used by another container:',tag,flush=True)
+                continue
+            try:
+                run('docker','image','rm',tag)
+            except subprocess.CalledProcessError:
+                print('Cleanup deferred:',tag,file=sys.stderr,flush=True)
+    except (RuntimeError,OSError,subprocess.CalledProcessError,ValueError,KeyError) as error:
+        print('Cleanup deferred; healthy deployment retained:',error,file=sys.stderr,flush=True)
+
+
+def checkout_historical(source,commit):
+    # The journal/backup directory remains 0700 under umask 077. Only Git's
+    # source checkout uses normal modes, so Docker COPY produces files readable
+    # by the image's non-root game user (not 0700 directories / 0600 files).
+    previous_mask = os.umask(0o022)
+    try:
+        run('git','worktree','add','--detach',str(source),commit)
+    finally:
+        os.umask(previous_mask)
+
+
+def rebuild_previous(record,project):
+    # Reconstruct the recorded source and build settings without switching the
+    # active deployment checkout or touching the data volume.
+    if 'build' not in record:
+        # Legacy journals did not capture resolved build arguments. If the
+        # image still exists it is safe; otherwise require an approved checkout.
+        try:
+            if image_id(record['image_id']) == record['image_id']:
+                return record
+        except subprocess.CalledProcessError:
+            pass
+        raise RuntimeError('Legacy rollback image removed; checkout previous approved SHA and deploy through release gate')
+    commit = git_head(record['commit'])
+    if commit != record['commit']:
+        raise RuntimeError('Historical commit mismatch')
+    image = 'road-fury:candidate-'+stamp()
+    with tempfile.TemporaryDirectory(dir=STATE,prefix='historical-') as directory:
+        source = Path(directory)/'source'
+        checkout_historical(source,commit)
+        try:
+            config = runtime_config(record['config'],image)
+            spec = json.loads(json.dumps(record['build']))
+            if spec.get('dockerfile','Dockerfile') not in ('Dockerfile','Dockerfile.ecr'):
+                raise RuntimeError('Unsupported historical Dockerfile')
+            spec['context'] = str(source)
+            config['services']['game']['build'] = spec
+            path = Path(directory)/'build.json'
+            path.write_text(json.dumps(config))
+            run('docker','compose','--project-directory',str(source),'-p',project,'-f',str(path),'build','game')
+            return dict(record,image=image,image_id=image_id(image),config=runtime_config(config,image))
+        finally:
+            run('git','worktree','remove',str(source))
 
 
 def write_state(state):
@@ -177,7 +290,7 @@ def adopt():
         raise RuntimeError('Live Compose config differs from checkout; adopt the actual deployed configuration or manage manually')
     image = 'road-fury:retained-'+stamp()
     run('docker','image','tag',live['Image'],image)
-    current = dict(commit=git_head(),image=image,image_id=live['Image'],config=runtime_config(config,image))
+    current = dict(commit=git_head(),image=image,image_id=live['Image'],config=runtime_config(config,image),build=build_spec(config))
     write_state(dict(project=project,mode=mode,current=current,previous=None,pending=None))
     print('Adopted running image:',image,'commit:',current['commit'],flush=True)
 
@@ -195,7 +308,7 @@ def deploy(ref):
     if os.environ.get('RF_COMPOSE_MODE',mode) != mode:
         raise RuntimeError('Compose mode changed; use manual migration')
     project = state['project']
-    image = 'road-fury:git-'+commit[:12]+'-'+stamp()
+    image = 'road-fury:candidate-'+stamp()
     with tempfile.NamedTemporaryFile(mode='w',suffix='.json',dir=STATE) as override:
         json.dump({'services':{'game':{'image':image}}},override)
         override.flush()
@@ -203,36 +316,68 @@ def deploy(ref):
         config = validate_config(json.loads(read(*args,'config','--format','json')))
         backup_path = backup()
         run(*args,'build','game')
-    candidate = dict(commit=commit,image=image,image_id=image_id(image),config=runtime_config(config,image))
+    candidate = dict(commit=commit,image=image,image_id=image_id(image),
+                     config=runtime_config(config,image),build=build_spec(config))
+    switch(state,candidate,backup_path)
+
+
+def restore_pending(state):
+    old = state['current']
+    if image_id(old['image']) != old['image_id']:
+        raise RuntimeError('Pending rollback image no longer matches journal')
+    tag_active(old['image_id'])
+    restored = active_record(old)
+    start(restored,state['project'])
+    state['current'],state['pending'] = restored,None
+    write_state(state)
+
+
+def switch(state,candidate,backup_path):
+    # The old running image is pinned and the journal is durable BEFORE the
+    # fixed tag is moved. Any interruption afterwards is recoverable.
+    old = state['current']
+    pin = 'road-fury:rollback-'+stamp()
+    run('docker','image','tag',old['image_id'],pin)
+    state['current'] = dict(old,image=pin,config=runtime_config(old['config'],pin))
     state['pending'] = dict(candidate=candidate,backup=backup_path)
     write_state(state)
     try:
-        start(candidate,project)
-    except Exception:
+        tag_active(candidate['image_id'])
+        current = active_record(candidate)
+        start(current,state['project'])
+        public_health()
+    except Exception as error:
         print('Deployment failed; reverting to retained image/config',file=sys.stderr,flush=True)
-        start(state['current'],project)
-        state['pending'] = None
-        write_state(state)
+        print('Candidate failure:',type(error).__name__,file=sys.stderr,flush=True)
+        # Preserve failed-container evidence before replacement on synthetic CI
+        # only; do not dump live player/application logs on production hosts.
+        if os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted':
+            try:
+                run('docker','inspect','--format','{{json .State.Health}}',CONTAINER)
+                run('docker','logs','--tail','80',CONTAINER)
+            except (OSError,subprocess.CalledProcessError):
+                pass
+        restore_pending(state)
+        # Failed deployments never clean images; preserve diagnostic evidence.
         raise RuntimeError('Deployment failed; previous service restored')
-    state['previous'],state['current'],state['pending'] = state['current'],candidate,None
+    state['previous'],state['current'],state['pending'] = old,current,None
     write_state(state)
+    cleanup(state)
 
 
 def rollback():
     state = load_state()
     if state['pending']:
-        target = state['current']
-    else:
-        target = state['previous']
-        if not target:
-            raise RuntimeError('No previous deployment recorded')
-        verify_live(state)
-        backup()
-        state['pending'] = dict(candidate=target,rollback=True)
-        write_state(state)
-    start(target,state['project'])
-    state['current'],state['previous'],state['pending'] = target,None,None
-    write_state(state)
+        restore_pending(state)
+        return
+    target = state['previous']
+    if not target:
+        raise RuntimeError('No previous deployment recorded')
+    clean_checkout()
+    verify_live(state)
+    backup_path = backup()
+    candidate = rebuild_previous(target,state['project'])
+    switch(state,candidate,backup_path)
 
 
 def main():

@@ -8,36 +8,25 @@
  const modeSelect=document.getElementById('controlMode'),b=document.body;
  const rescue=document.getElementById('rescueBtn'),toolbar=document.querySelector('#touch .actionPad');
  const home=rescue.parentNode,next=rescue.nextSibling;
- let mobile=false,handheld=false,active=false,w=0,h=0,rotated=false,physicalW=0,left=0,top=0,pending=false,autoAttempted=false;
+ let mobile=false,handheld=false,active=false,w=0,h=0,rotated=false,physicalW=0,left=0,top=0,pending=false;
  const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
  const fullButton=document.getElementById('menuFull'),root=document.documentElement;
- const qa=new URLSearchParams(location.search).get('qa')==='1';
+ const qa=new URLSearchParams(location.search).get('qa')==='1',native=/RoadFuryXIAndroid\//.test(navigator.userAgent||'');
  const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||(!fullElement()&&matchMedia('(display-mode: fullscreen)').matches);
  const request=()=>typeof root.requestFullscreen==='function'&&document.fullscreenEnabled!==false?root.requestFullscreen:typeof root.webkitRequestFullscreen==='function'&&document.webkitFullscreenEnabled!==false?root.webkitRequestFullscreen:null;
- function updateFullButton(){if(!fullButton)return;const full=!!fullElement();fullButton.hidden=standalone()||!request();fullButton.textContent=full?'退出全屏':'全屏';fullButton.setAttribute('aria-pressed',String(full));fullButton.disabled=pending;}
+ function updateFullButton(){if(!fullButton)return;const full=!!fullElement();fullButton.hidden=native||standalone()||!request();const guide=document.getElementById('guideFull');if(guide)guide.hidden=native||standalone();fullButton.textContent=full?'退出全屏':'全屏';fullButton.setAttribute('aria-pressed',String(full));fullButton.disabled=pending;}
  function unlock(){try{screen.orientation?.unlock?.();}catch(_){}}
  function lock(){if(!handheld||!fullElement())return;try{screen.orientation?.lock?.('landscape')?.catch?.(()=>{});}catch(_){}}
  function fullscreen(){
-  if(pending||fullElement()||qa||standalone()||navigator.userActivation?.isActive===false)return;
+  if(pending||fullElement()||qa||native||standalone()||navigator.userActivation?.isActive===false)return;
   const fn=request();if(!fn)return;
-  autoAttempted=true;pending=true;updateFullButton();
+  pending=true;updateFullButton();
   const done=ok=>{pending=false;updateFullButton();layout();if(ok)lock();};
   try{Promise.resolve(fn.call(root)).then(()=>done(true),()=>done(false));}
   catch(_){done(false);}
  }
- // First trusted page click on handheld, menu on desktop; never request on page load.
- // Do not hijack scrolling,
- // text entry, native select menus, or repeatedly request after a voluntary exit.
- function firstMenuGesture(e){
-  if(autoAttempted||qa||active||e.isTrusted!==true||standalone()||!request())return;
-  if(!handheld&&!e.target.closest?.('#overlay'))return;
-  if(!e.target.closest||e.target.closest('input,select,textarea,label,[contenteditable],#menuFull,#guideFull,#pwaInstall,#onlineCopy,#cloudCopy,#onlineFull,[data-no-auto-fullscreen]'))return;
-  if(e.type==='keydown'&&(e.repeat||!['Enter',' '].includes(e.key)))return;
-  if(navigator.userActivation?.isActive===false)return;
-  autoAttempted=true;fullscreen();
- }
- fullButton?.addEventListener('click',()=>{autoAttempted=true;if(fullElement()){const exit=document.exitFullscreen||document.webkitExitFullscreen;try{Promise.resolve(exit?.call(document)).catch(()=>{});}catch{}return;}fullscreen();});
- document.addEventListener('click',firstMenuGesture,true);document.addEventListener('keydown',firstMenuGesture,true);
+ // System fullscreen is opt-in only. Native APK owns its immersive window.
+ fullButton?.addEventListener('click',()=>{if(native||standalone())return;if(fullElement()){const exit=document.exitFullscreen||document.webkitExitFullscreen;try{Promise.resolve(exit?.call(document)).catch(()=>{});}catch{}return;}fullscreen();});
  function syncMode(){
   const choice=modeSelect.value;
   handheld=detectMobile()||choice==='touch';mobile=choice==='touch'||(choice==='auto'&&handheld);b.classList.toggle('landscape-ui',handheld);
@@ -72,12 +61,12 @@
   b.style.setProperty('--game-center-x',(x+pw/2)+'px');b.style.setProperty('--game-center-y',(y+ph/2)+'px');
   window.dispatchEvent(new Event('gameviewportchange'));
  }
- function enter(){active=true;layout();if(fullElement())lock();}
+ function enter(){active=true;window.dispatchEvent(new Event('gameraceenter'));layout();if(fullElement())lock();}
  function leave(){active=false;layout();}
  function point(x,y){return rotated?{x:y-top,y:physicalW-(x-left)}:{x:x-left,y:y-top};}
  window.roadViewport={enter,leave,layout,point,fullscreen,get handheld(){return handheld},get width(){return w||innerWidth},get height(){return h||innerHeight},get rotated(){return rotated},get mobile(){return mobile}};
  function refresh(){layout();setTimeout(layout,180);setTimeout(layout,600);}
- function fullChanged(){if(!fullElement()&&!pending){unlock();}else if(fullElement()){autoAttempted=true;if(handheld)lock();}updateFullButton();refresh();}
+ function fullChanged(){if(!fullElement()&&!pending){unlock();}else if(fullElement()){if(handheld&&!native)lock();}updateFullButton();refresh();}
  modeSelect.addEventListener('change',syncMode);syncMode();updateFullButton();
  ['resize','orientationchange','pageshow'].forEach(e=>window.addEventListener(e,refresh));
  ['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,fullChanged));

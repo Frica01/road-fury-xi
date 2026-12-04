@@ -9,13 +9,13 @@
 
 ## 1. 目标、冻结、版本
 - 3D卡通公路格斗街机：速度、打击、随机冒险、创意座驾、好友联机；手机第一、好上手、“再来一局”，避免低龄和堆功能。frozen：UX HOTFIX FINAL已收官，本轮仅明确授权的文档迁移，之后仅明确授权实际故障/发布阻塞修复。不新增玩法、不改运行时、不升级版本、不重打APK、不自动部署。
-- runtime 13.6-RC1 / package 13.6.0-rc.1 / protocol 6 / SW v136rc1p95（实际package.json/sw.js核对），备份 road-fury-save v1、save.mounts可选兼容；非RC2正式发布。网页升级与原生壳正式签名分离。
+- runtime 13.6-RC1 / package 13.6.0-rc.1 / protocol 6 / SW v136rc1p97（仅缓存失效键，运行时版本不变）（实际package.json/sw.js核对），备份 road-fury-save v1、save.mounts可选兼容；非RC2正式发布。网页升级与原生壳正式签名分离。
 - APK归档 downloads/ROAD-FURY-XI.apk（blob 6f4239c441e0f70cb61111cb73419d60986e0ef0）、ROAD-FURY-XI-SHA256.txt、android-update.json。实际元数据 com.frica.roadfuryxi.android / versionCode 3 / 1680210 bytes / SHA256 dfa95b26acd6421d8f6bc3fb4f3d6725569ba29e1324420c4191a8ccc746ef06 / signer SHA256 83621d808df986c94d846dd80dc14ffd47d8defdfd04bccf30e54b72cfeaba23；两摘要文本一致，本轮未重新验证二进制。历史正式签名构建47114088095、FULL47115486839成功；旧preview/edgepreview与正式包独立，临时密钥不可恢复，不保证跨包迁移。实际线上版本、地址、安装状态unknown，无生产操作。
 
 ## 2. 现行决策及替代关系
 - DEC-01 active 18单机地图/54岔路、17骑手统一衣橱、20座驾；六模式item/classic/pure/time/free/survival，3/6km、自由无终点、生涯6场18星。经典/道具/生存共享道路资源（AI金币不写玩家现金），纯竞速/计时/自由/联机隔离。随机天气、加减速地板、危险前置漫画提醒、断桥惩罚；单机72新增坡每图4，联机/计时保留旧6坡；腾空不因高度/落地冲击摔车，真实碰撞/缺口惩罚保留。五类AI性格，难度及固定配置驱动，不按名次/差距给速度或位置。依据 FUN REVOLUTION/AIRBORNE/PLAYER'S CHOICE/MOBILE CONTROL II。
 - DEC-02 active 20车五维差异（极速/加速/操控/氮效/抗轻中撞；百分比预算和0、无全面支配），不改严重碰撞/攻击范围；联机sport中性，趣味AI造型不改AI性能。5初始/7金币(900/1200/1500/1800/2100/2400/2800)/5单局挑战/3长期成就。正式save.mounts仅合法兑换、条件达成、旧存档迁移；重复扣费/失败回滚保护，保留cash/level/stage/历史/幽灵/已装备权益。frica大小写不敏感仅单机无限氮气+全车临时试驾，NORMAL恢复合法座驾；娱乐局污点整局锁存，联机强制禁用，试驾不授所有权/正式奖励。独立引擎强化标签，level0–5费用300×(level+1)。旧NITRO999、全免费/同质座驾均superseded（SECRET MODE/LEGENDARY GARAGE III/IV）。自愿纯收藏荣誉，不强制签到/体力。模拟经济/720场性能不是实战。
-- DEC-03 active 手机首页起逻辑横屏、旋转坐标映射；浏览器首次有效交互全屏而非开赛，不抢用户退出；PWA不重复申请。原生WebView edge-to-edge、挖孔/手势分别避让控件，整画布无挖孔padding，IME临时底部避让，单向数字注入、无JSInterface；API30+ ALWAYS、28–29 SHORT_EDGES；系统栏可临时显示，原生回调传网页，不争夺全屏。旧根容器padding/扇形布局superseded。网页能修则不重打APK。
+- DEC-03 active 手机首页起逻辑横屏、旋转坐标映射；浏览器仅显式全屏按钮请求（用户2026-12-04撤销自动全屏），普通点击/开赛不请求；PWA不重复申请。原生WebView edge-to-edge、挖孔/手势分别避让控件，整画布无挖孔padding，IME临时底部避让，单向数字注入、无JSInterface；API30+ ALWAYS、28–29 SHORT_EDGES；系统栏可临时显示，原生回调传网页，不争夺全屏。旧根容器padding/扇形布局superseded。网页能修则不重打APK。
 - DEC-04 active 右手攻击左上、飞跃右上、复位左下、氮气右下，左手镜像，三档大小/透明度，隐藏攻击不重排；844×390标准88/64/64/50px（氮气/飞跃/攻击/复位），横纵中心86px，内移16–26px；原生HUD两侧最大安全距对称，浮动摇杆、双指独立输入、长按攻击遵守冷却。保留视角键、速度/排名/雷达/漫画警报，顶部仅视角/暂停，自动油门移入暂停；统一横屏弹窗，禁用触控手势只限比赛。系统输入法调整提案已撤销（玩家满意）。首页单一开始、整卡世界选择/草稿确认、底部联机/生涯/车库/成就，更多单列11入口、标题关闭固定、44px行/64×44更多；子层关闭恢复父层/滚动/焦点，练习开赛不恢复；src/ui.js task-level setTimeout(0)防止捕获微任务提前恢复；APK隐藏网页下载。依据 HUD/HOME/UX FINAL。
 - DEC-05 active 联机protocol6，2–8真人/6–12数字房号保留前导0，pure/combat/item 2/3圈每圈6km、5秒同步倒计时、11图排除rift、标准摩托基础引擎晴天、10Hz快照/客户端插值；AI补位0/8/12/21总车手默认12，AI不格斗/碰撞/拾取；combat服务器裁决，item唯一共享道具/护盾及软接触；非权威物理/完整反作弊。escape固定侏罗纪1圈6km/5分钟、无AI/真人攻防、全员成功与救援独立。仅全员opt-in pure：120秒席位、原身份/seq、AI代驾简化轨迹、暂离/重返，sessionStorage私有ticket不进URL/云存档/日志；永久离房/超时移除席位他人继续、房主移交，重连不夺权，重赛清票，结算冻结名单、恢复氮气清零；其他模式旧退出规则。旧完全无续赛superseded。安卓攻击SVG居中；21人名单单滚动区/固定头尾，房主下一场、非房主等待，不强制离房。单机竞速首名冲线30秒截止或玩家完赛立即结算（暂停不计时）；联机竞速首名真人/AI完赛30秒截止或全体真人提前完赛、拒迟到包。未完赛无完赛奖励/纪录/荣誉/座驾解锁，已入账金币保留，生存末位淘汰优先且未兑现不发；联机未完赛/代驾不计友谊积分；计时/自由/逃亡不改。
 - DEC-06 active 原创声音，默认BGM/座驾/特效65/65/80保留用户值含0；专属拟声、5主题配乐、危险优先、按需PCM/有界缓存/静音生命周期。画质/帧率/分辨率可选、减少动态、自适应/流式chunk；WebGPU仅实验未迁移主场景，WebP试验未替换原PNG；裂隙650m预取、每帧最多1离屏区块、复用/分帧回收。真机温度/FPS待验。
@@ -65,3 +65,24 @@
 - HIST-03 L452–654 移动/ONLINE/PLAYABILITY/音频/彩蛋/联机触控；HIST-04 L655–833 DOPAMINE/FUN/PLAYER'S CHOICE/LEGENDARY GARAGE及反馈。
 - HIST-05 L834–918 CI/Android Download/Shell03/手机启动/MOBILE CONTROL II–IV；HIST-06 L919–991 CI III组合/HUD/HOME/UX最终完整SHA/证据。
 - HIST-07 [原AGENTS全文](docs/history/AGENTS-pre-memory-v4.4.md)；独有阶段授权完整归档，不自动解冻。迁移清单/校验见开发档案末尾。
+
+## DEPLOY REVOLUTION · 轻装上阵 / WEB opt-in fullscreen（独立main候选）
+- 用户报告已部署 HTTPS https://road.frica01.cn；服务器、证书及实际拓扑未在本轮实测。main基线 310667944dcbb9960c284cc9a08a71530cbe4988；GPU PR66及长样本QA分支不动。
+- 固定 road-fury:latest，先构建临时标签、旧镜像固定/pending持久化、健康后清理项目已知标签；失败即时恢复、其他容器引用保护、不强制删/全局prune/删数据卷/备份/Caddy；历史SHA及构建配置重建回滚，旧journal缺构建信息且镜像已删需批准历史SHA重部署。生产明确设置 RF_PUBLIC_HEALTH_URL，通过原release-gate，实际HTTPS和生产验收待执行。
+- 浏览器普通点击/键盘/开赛不主动请求全屏；保留显式手动全屏、逻辑横屏、触摸、PWA和APK原生沉浸；APK UA禁止网页全屏竞争。缓存键p96非游戏版本升级。新增反向浏览器测试及部署安全专项，累计FULL待验。未自动部署、未重打APK、未合并main；候选HEAD/PR/CI待回读。
+
+- SITE ICON（独立接力提交，基于PR67原候选8160906）：用户追加网站标签页ICO；原创橙金赛车头盔/青色护目镜，assets/favicon.ico 16/32/48px，SVG源稿，HTML显式链接与PWA缓存、HTTP smoke及ICO格式断言；仅站点图标，不改变APK图标、游戏版本或原生壳。缓存键p97。原PR67独立FULL仍保留，新候选待验。
+
+- DEPLOY FINAL PATCH：PR67 HEAD 816090628c6c3dae59683a9ffd6ff796d4e17518 CI47291592049 FAST/regression通过（包含deploy_cleanup和fullscreen真实浏览器）；container真实WebGL在resultRetry点击时被homeMoreDialog遮挡，真实Docker部署步骤跳过。保留原断言；仅当More真正打开才记录子层返回，race enter事件清除过期状态并关闭More，新增GPU实验室程序化入口关闭后不恢复More及结算无遮挡断言；实际根因修复待CI复核。用户另授权ICO已并入新候选（先前独立图标提交），不改GPU实验、不重打APK、不部署。
+
+## DEPLOY SLIM · 极致精简（累计候选）
+- 前序PR67 HEAD e2f0f56d03553d0e7553a69057f0a27a209908f3 / CI47292456243：FAST、部署安全mock成功；regression静态资源检查明确失败 assets/favicon.svg 未进入PWA清单，已将SVG源稿移至docs/art/favicon.svg（ICO不变），原检查保留；container查询时仍运行，不取消。独立分支 deploy-revolution/slim-context 继承PR67，累计FULL通过后按最新候选合并main，避免重复合并旧PR。原GPU PR66不改。
+- 实施 .gitignore 密钥/本地数据/构建输出、.dockerignore 默认拒绝与双Dockerfile COPY输入白名单（保留正式APK/ICO）；不删Git历史和开发档案、不变游戏版本/缓存键。新增真实BuildKit过滤导出（合成隐私/开发文件）、ECR实际构建启动/HTTP/WS/APK/ICO、不同历史SHA重建回滚及真实云存档/SQLite备份专项，保留原全部门禁。执行状态待新CI，未生产部署/未重打APK/未合并main。
+
+## DEPLOY SLIM FINAL · 回滚权限边界
+- PR67 CI47292456243 与 PR68 CI47293334076 的真实日志均显示首次构建/切换健康、4类项目旧标签清理、HTTP/WS及两次SQLite备份成功，随后历史worktree构建成功但容器unhealthy，失败即时恢复原健康服务，新增BuildKit/ECR/不同SHA专项跳过。PR68 FAST/regression（静态资源、手动全屏、存档等）成功，WebGL/移动UI/性能冒烟成功；未目视当轮截图。确切失败容器日志在旧候选恢复前未保存，不断言唯一根因。
+- 本地真实Git隔离复现：umask077 checkout目录0700/文件0600，umask022为0755/0644；非root读前者失败后者成功。只对历史源码worktree检出临时022且finally恢复077，状态目录/备份仍私有；新增真实Git权限回归、CI失败容器健康/日志现场保留（非生产）。原健康检查及回滚门禁不变，实际容器修复待新CI。用户给出down --rmi all简化参考；不提前停止/删旧镜像以保留失败即时回退。无main合并、GPU改动、版本升级、APK重打或部署。
+
+- CI47295298768 regression：新增真实Git权限测试通过，失败为旧mock断言只允许1条命令，实际隔离CI多两条只读健康/日志诊断。按普通服务器/hosted CI两个分支精确断言命令顺序，原恢复/禁止清理断言保留。仅测试与记录变更，运行代码不改；原容器作业不提前判通过。
+
+- CI47295298768 container已结束：原真实Docker部署、镜像清理、同SHA历史重建回滚、HTTP/WS、两次备份全部成功（历史检出权限修复有效）。新增BuildKit实际导出无缺失但意外放行tools/SLIM_PROBE及9个非生产脚本，原因是!tools/递归允许子文件。保留目录穿越后增加tools/**排除，仅重新放行tools/vendorize.py；原精确集合断言不变。ECR/不同SHA真实存档专项因该失败未执行。合并前序独立诊断mock修复fc319aad，最新完整CI待验。未改游戏、部署运行代码或GPU，不升级、不重打APK、不部署。

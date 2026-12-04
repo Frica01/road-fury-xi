@@ -155,7 +155,10 @@ with sync_playwright() as p:
     lab=page.locator('#gpuLabResult').inner_text()
     assert 'WEBGL2' in lab and 'measured' in lab and '像素验证通过' in lab and 'WEBGPU' in lab,lab
     assert page.locator('#gpuLabExport').is_enabled()
+    page.evaluate("window.qaLabClosed=false;document.querySelector('#gpuLabDialog').addEventListener('close',()=>{window.qaLabClosed=true},{once:true})")
     page.locator('#gpuLabClose').click()
+    page.wait_for_function('window.qaLabClosed')
+    assert not page.evaluate("document.querySelector('#homeMoreDialog').open"), 'hidden programmatic entry must not restore More'
     assert page.evaluate('roadQA.diagnostic().capture.backend') in ('WebGL 1','WebGL 2')
     print('PASS isolated native GPU lab WebGL draw/readback and WebGPU capability result',flush=True)
     # Real render loop telemetry, not a manually stepped synthetic FPS measurement.
@@ -320,6 +323,7 @@ with sync_playwright() as p:
         page.evaluate('roadQA.step(8)')
         state=page.evaluate('roadQA.state()')
         assert (state['cash'],state['stage'])==saved,(race_mode,state)
+        assert not page.evaluate("document.querySelector('#homeMoreDialog').open"), 'stale home tools must not cover race results'
         page.locator('#resultRetry').click()
         state=page.evaluate('roadQA.state()')
         assert state['running'] and not state['finished'] and state['d']==0 and not state['result'],state
