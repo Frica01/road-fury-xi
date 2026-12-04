@@ -250,3 +250,39 @@ export function padStep(pads,state,from,to,speed,dt,blocked=false){
  // collisions resume normally on subsequent steps. High speeds are not cut by boost.
  return {speed:hit.kind==='boost'?Math.max(speed,Math.min(105,speed*1.25)):speed*.70,hit};
 }
+
+// REBIRTH II: ephemeral, experimental solo-only handling. No persistence or speed bonus.
+// Signed slip is lateral velocity in m/s, not a second steering input.
+export const driftState=()=>({phase:'grip',slip:0,turn:0});
+export function resetDrift(s){s.phase='grip';s.slip=0;s.turn=0;return s;}
+const driftClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function driftStep(s,dt,{input=0,speed=0,curve={drift:0},grip=1,boost=false,blocked=false}={}){
+ if(blocked||!Number.isFinite(speed)||speed<12||!Number.isFinite(s.slip)||!Number.isFinite(input)||!Number.isFinite(curve.drift))return resetDrift(s);
+ const t=driftClamp(Number.isFinite(dt)?dt:0,0,.12);if(!t)return s;
+ const turn= Math.abs(input)>=.18?Math.sign(input):0, demand=Math.abs(curve.drift);
+ const eligible=speed>=32&&demand>=.12&&turn!==0&&turn*curve.drift<0;
+ // Opposite steering or a reversed bend releases the previous slide before a new one.
+ if(!s.turn&&eligible)s.turn=turn;
+ const counter=!!s.turn&&!!turn&&turn!==s.turn;
+ const sustain=!!s.turn&&eligible&&!counter&&turn===s.turn&&(!s.slip||s.slip*curve.drift>=0);
+ const mountGrip=driftClamp(Number.isFinite(grip)?grip:1,.75,1.25);
+ const target=sustain?Math.sign(curve.drift)*Math.min(1.45,demand*(.78+.24*Math.min(1,Math.abs(input))+(boost?.08:0))/mountGrip):0;
+ const tau=counter?.10:sustain?.18:.23;
+ s.slip+=(target-s.slip)*(-Math.expm1(-t/tau));
+ if(!sustain&&Math.abs(s.slip)<.025)return resetDrift(s);
+ s.phase=counter?'counter':sustain?(Math.abs(s.slip)<.35?'entry':'slide'):'recover';
+ return s;
+}
+export function driftVisual(s,reduced=false){
+ const strength=driftClamp(Math.abs(s.slip)/1.45,0,1);
+ return {strength,lean:Math.sign(s.slip)*strength*.12,roll:reduced?0:Math.sign(s.slip)*strength*.025};
+}
+export function driftGroundPlan(plan,s,reduced=false){
+ const strength=driftVisual(s).strength;if(strength<.12)return plan;
+ // Reuse existing pool and surface colour. No extra burst, mesh or draw call.
+ return {...plan,kind:plan.kind==='none'?'rubber':plan.kind,rate:Math.max(plan.rate,(reduced?8:24)*strength)};
+}
+export function driftTireMix(mix,s,active){
+ const strength=active?driftVisual(s).strength:0;
+ return strength?{...mix,gain:Math.min(.13,mix.gain+.065*strength),hz:mix.hz+520*strength}:mix;
+}
