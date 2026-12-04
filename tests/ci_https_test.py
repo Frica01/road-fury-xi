@@ -53,6 +53,24 @@ with tempfile.TemporaryDirectory() as temp:
             assert page.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(m=>new URL(m.scope,location.href).href)")==BASE
             assert page.evaluate("fetch('assets/favicon.ico').then(r=>r.ok)")
             print('PASS actual Chromium /road/ PWA scope, manifest, relative WS/save/ICO; leaf SPKI only, separate CA-verified TLS smoke',flush=True)
+            # Simulate only a rejected HEAD; GET still traverses real Caddy and Docker.
+            # The UI must allow a trusted click and produce the exact signed APK.
+            apk_url=BASE+'downloads/ROAD-FURY-XI.apk'
+            page.route(apk_url,lambda route:route.abort() if route.request.method=='HEAD' else route.continue_())
+            page.locator('#homeMoreOpen').click()
+            entry=page.locator('#androidDownload')
+            entry.scroll_into_view_if_needed()
+            entry.click()
+            page.wait_for_function("document.querySelector('#androidDownloadStatus').textContent.includes('检查未完成')")
+            link=page.locator('#androidDownloadLink')
+            assert link.is_visible() and link.evaluate('e=>e.href')==apk_url
+            with page.expect_download(timeout=20000) as event:
+                link.click()
+            download=event.value
+            assert download.suggested_filename=='ROAD-FURY-XI.apk'
+            actual=download.path().read_bytes()
+            assert len(actual)==expected['size'] and hashlib.sha256(actual).hexdigest()==expected['sha256']
+            print('PASS actual Chromium direct APK GET through CA-verified Caddy prefix after failed HEAD',flush=True)
             browser.close()
     finally:
         run('docker','stop',NAME)
