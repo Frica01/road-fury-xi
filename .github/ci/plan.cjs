@@ -26,7 +26,7 @@ function checkFiles(paths){
 function plan(){
  const head=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}'),event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),repo=process.env.GITHUB_REPOSITORY,kind=process.env.GITHUB_EVENT_NAME,target=kind==='pull_request'?event.pull_request.base.sha:head,id=Number(process.env.GITHUB_RUN_ID),attempt=Number(process.env.GITHUB_RUN_ATTEMPT);
  if(repo!==cfg.repository)throw Error('Unexpected repository');
- let base=null,baseRun=null,why='No proven baseline; FULL',paths=[],required=['full'],reuse=null,scoped={},environment=null;
+ let base=null,baseRun=null,why='No proven baseline; FULL',paths=[],required=['full'],reuse=null,scoped={},environment={};
  try{
   if(!ancestor(target,head))throw Error('Target not ancestor');
   const ad=E.adapter(),runs=api(root+'/actions/workflows/smart-ci.yml/runs?branch=main&event=push&status=success&per_page=100').workflow_runs;
@@ -49,8 +49,8 @@ function plan(){
     }catch(e){console.warn('PR reuse rejected',r.id,e.message)}
    }
   }
-  if(base&&!reuse&&required.includes('balance')&&!required.includes('full')){
-   try{environment=scope.environment();const s=scope.findBalance(E,ad,ad.run(baseRun.id),head,id,environment);if(s){scoped.balance=s;why+='; Balance inputs/environment matched actual job '+s.jobId;}}catch(e){console.warn('Balance must execute',e.message)}
+  if(base&&!reuse&&!required.includes('full'))for(const g of required.filter(x=>scope.eligible.includes(x))){
+   try{environment[g]=scope.environment(g);const s=scope.findScope(E,ad,ad.run(baseRun.id),head,id,environment[g],g);if(s){scoped[g]=s;why+='; '+g+' inputs/environment matched actual job '+s.jobId;}}catch(e){console.warn(g+' must execute',e.message)}
   }
  }catch(e){console.warn('Evidence unavailable; planned gates retained',e.message)}
  if(!base)paths=git('ls-files').split('\n').filter(Boolean);

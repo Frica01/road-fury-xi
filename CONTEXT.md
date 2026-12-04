@@ -96,3 +96,7 @@
 - 直接读取插件发布4.7.0（pluginrel_6b12940dbc488191820beecd10714baf）的SKILL与专项/迁移合同。前序PR70 ac299f7 CI47313347388 attempt1 FAST、regression、container、https、Android build/emulator全部真实成功；保留，不取消。PR69 d93c4b3、GPU PR66 17fac0a不动。
 - 实际源码核对：Balance四个原测试仅Node builtin及src/racecraft、online-race、vehiclefx、drive-feel、game.js文本（VM截取），package.json模块类型；隔离临时目录执行，不安装未使用的three。SHA256记录输入路径/模式/字节、完整CI/锁配置、实际Node二进制/版本、runner image/arch/kernel；复用仅先验证Balance，浏览器/Docker/Android工具链可变不宣称等价。增加独立实际Balance workflow（FULL与SMART），保留原全量门禁，固定已观察的Node/action版本。新候选待CI。
 - 在原证据链上扩展scope artifact/源run attempt job ID、复算Git输入和目标环境，最新相关失败/取消/缺收据或分页不全阻断；累计未验组保留，旧FULL失败不拆成任意成功组。发布检查器与planner共享验证。初次迁移必须真实FULL及主线/跨SHA/部分失败/负例演练；本轮仅试点代码，其他组跨SHA未实现，尚未全面生效、不合并、不签名、不升级、不部署。
+
+## CI REVOLUTION IV · 各司其职（接力候选）
+前序c24f2ae CI47316187339 attempt1 FAST、regression、https、Android构建/模拟器、独立Balance通过；container查询时仍运行，不取消。实际下载artifact15831037152 ZIP SHA256 ae7c307e5c8cd1b3defe2f5994185e59fe229ad8b34778ea3f72e6d5fe5e688c匹配，JSON checkout2106696332c80efbd575e5d11f518079c6b95b22 tree9d358d3 fingerprint d424cbd1edc04638c7d6f7823dcad3a958fff869209898b6f097ef97b5f5a7bc复算一致。跨SHA实测仍待验。
+新增12组scope-contracts.json，Balance/PWA静态组真实隔离命令与文件/资源/CI/锁/Node及Python环境指纹，PWA原真实浏览器仍HTTPS。其他组完整tracked输入观察合同，SMART实际成功后独立观察收据（Android复用原实际构建/模拟器证据）；可变浏览器/SDK/Docker等不开放跨SHA。修正PWA受Dockerfile/smoke影响、Balance受racecraft/drive-feel影响，原生Java/Manifest/XML信任边界保守FULL。新增真实Git临时index负例：文档不同树、共享、增删、模式、CI变更。接力分支保留原CI，待完整迁移、真实跨SHA及失败/取消/主线演练，不合并、不改PR69/GPU、不部署。

@@ -6,9 +6,16 @@
     "android / apk",
     "android / emulator",
     "https",
-    "balance / balance"
+    "balance / balance",
+    "pwa"
   ],
   "rules": [
+    [
+      "^android/app/src/main/(?:AndroidManifest\\.xml$|java/|res/xml/)",
+      [
+        "full"
+      ]
+    ],
     [
       "^(?:src/(?:game|online|online-race|quality|cloud-save|secret-mode|vehiclefx)\\.js|server/app\\.py|requirements\\.txt|package\\.json|tests/run\\.cjs)$",
       [
@@ -149,6 +156,18 @@
       [
         "https"
       ]
+    ],
+    [
+      "^(?:tools/smoke\\.py|Dockerfile(?:\\.ecr)?)$",
+      [
+        "pwa"
+      ]
+    ],
+    [
+      "^src/(?:racecraft|drive-feel)\\.js$",
+      [
+        "balance"
+      ]
     ]
   ],
   "examples": [
@@ -257,8 +276,7 @@
     [
       "android/app/src/main/java/com/frica/roadfuryxi/MainActivity.java",
       [
-        "android",
-        "https"
+        "full"
       ]
     ],
     [
@@ -271,7 +289,8 @@
       "tools/smoke.py",
       [
         "docker",
-        "https"
+        "https",
+        "pwa"
       ]
     ],
     [
@@ -284,6 +303,28 @@
       "tests/ci_https_test.py",
       [
         "https"
+      ]
+    ],
+    [
+      "src/racecraft.js",
+      [
+        "balance",
+        "logic",
+        "pwa",
+        "visual"
+      ]
+    ],
+    [
+      "Dockerfile",
+      [
+        "docker",
+        "pwa"
+      ]
+    ],
+    [
+      "android/app/src/main/AndroidManifest.xml",
+      [
+        "full"
       ]
     ]
   ],
@@ -302,8 +343,9 @@
     "https"
   ],
   "formalBaseline": "fa866f2c15ca9edfad136f20ab394848f3e94451",
-  "scopeContract": "v4.7-balance-pilot-1",
+  "scopeContract": "v4.7-scopes-2",
   "scopeGroups": [
-    "balance"
+    "balance",
+    "pwa"
   ]
 }

@@ -114,3 +114,5 @@ PR/main累计成功main可证明祖先差异；FAST实际checkout tree收据、S
 
 ## V4.7 独立专项证据试点（候选）
 按AGENTS/CONTEXT及.github/ci/scoped.cjs实际合同；Balance先独立真实测试，其他组不假定跨SHA等价。首次完整FULL和真实主线/失败/跨SHA场景验收后才启用，签名/安全/未知及原未关闭FULL不降级。
+
+V4.7各司其职候选：Balance/PWA真实隔离组、其他组全tracked观察合同，FAST真实Git负例；不把未证明隔离或外部环境的观察收据当复用凭证。正式签名不降级。

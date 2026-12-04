@@ -45,7 +45,7 @@ function shape(receipt,run,tree,event){
 function verifyPlan(receipt,expected){
  requireEvidence(same(receipt.required,expected),'Receipt required groups differ from recomputed diff');
  const scoped=receipt.scoped||{};
- requireEvidence(Object.keys(scoped).every(g=>g==='balance'&&expected.includes(g))&&(!Object.keys(scoped).length||!receipt.reuse&&!expected.includes('full')),'Unexpected scoped reuse');
+ requireEvidence(Object.keys(scoped).every(g=>scope.eligible.includes(g)&&expected.includes(g))&&(!Object.keys(scoped).length||!receipt.reuse&&!expected.includes('full')),'Unexpected scoped reuse');
  const selected=receipt.reuse?[]:expected.includes('full')?[]:expected.filter(g=>!scoped[g]);
  requireEvidence(same(receipt.groups,selected)&&receipt.full===(!receipt.reuse&&expected.includes('full')),'Receipt selection differs from required groups');
 }
@@ -89,10 +89,10 @@ function verifyEvidence(run,tree,adapter,depth=0,seen=new Set()){
   return {covered:result.covered,anchor:result.anchor};
  }
  const scoped=receipt.scoped||{};
- if(scoped.balance){
+ for(const g of Object.keys(scoped)){
   requireEvidence(receipt.scopeContract===cfg.scopeContract&&baseRun,'Missing scope contract or baseline');
-  const actualScope=scope.findBalance(module.exports,adapter,baseRun,receipt.head,run.id,receipt.environment);
-  requireEvidence(actualScope&&same(actualScope,scoped.balance),'Scoped balance evidence cannot be reproduced');
+  const actualScope=scope.findScope(module.exports,adapter,baseRun,receipt.head,run.id,receipt.environment?.[g],g);
+  requireEvidence(actualScope&&same(actualScope,scoped[g]),'Scoped '+g+' evidence cannot be reproduced');
  }
  requireEvidence(goodJobs(jobs,requiredJobs(expected.filter(g=>!scoped[g])),run.run_attempt),'Missing, failed, skipped or wrong-attempt required job');
  if(expected.includes('full'))return {covered:['full'],anchor:run.id};
