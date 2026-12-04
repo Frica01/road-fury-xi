@@ -57,7 +57,7 @@
 
 ## 6. REBIRTH实验及下一步
 - 01–04及DRIFT FINAL历次证据见docs/rebirth。PR64 04883067baa926120e41e873fa554c9e7819bb39 tree 67f6dfb126a6494a0d7a85e4c19728c422f6d91e CI47275878352 FAST/FULL完整成功；PR63 regression历史失败已覆盖，63/64同帧正常，旧QA截图近黑是manual不提交渲染；两轮75步真实同车技术驾驶57.14m/零碰撞 vs 莽冲46.29m/一次摔车；PCM六组通过。DRIFT累计实验自动化收官；完整赛程/同场多车/实体设备风险保留。详[DRIFT FINAL](docs/rebirth/DRIFT-FINAL.md)追加证据。
-- GPU I [报告](docs/rebirth/GPU-01.md)：实际V4.5，PR64 artifact15814445363短软件基线24/24、3–5帧/GPU null。仅QA三图free+gpu=1实验30m相邻地面sector合批，保留原画质/物理/碰撞/LOD；V8 60chunk fixture及300滚动生命周期通过，真实6组固定A/B/A（低/高、PNG、draw/tri/像素、cleanup）、Node/FULL待CI。新增长样本rebirth-gpu工具，未实测硬件。RISK-05：扩大裁剪、CPU buffers、真实GPU/P95/P99及设备待验，不虚报。候选自身HEAD/PR/CI待回读。main保持310667944dcbb9960c284cc9a08a71530cbe4988。
+- GPU I [报告](docs/rebirth/GPU-01.md)：实际V4.5，PR64 artifact15814445363短软件基线24/24、3–5帧/GPU null。仅QA三图free+gpu=1实验30m相邻地面sector合批，保留原画质/物理/碰撞/LOD；V8 60chunk fixture及300滚动生命周期、旧60/80/100chunk 100km ownership-double通过，真实6组固定A/B/A（低/高、PNG、draw/tri/像素、cleanup）、Node/FULL待CI。新增长样本rebirth-gpu工具，未实测硬件。RISK-05：扩大裁剪、CPU buffers、真实GPU/P95/P99及设备待验，不虚报。候选自身HEAD/PR/CI待回读。main保持310667944dcbb9960c284cc9a08a71530cbe4988。
 - 下一步GPU II · 高清丝滑：复查GPU I累计FULL、6组实际截图/JSON、性能及资源，修确认失败；以实测热点再调整LOD、阴影/后处理/区块资源，固定同配置重复3×20s且>=120帧，软件/真实GPU分开；不降画质、原门禁、保持独立实验，不提前合并main、不升级版本、不重打APK、不部署。
 
 ## 7. 历史索引

@@ -3,7 +3,7 @@
 Real Three.js and WebGL via Chromium SwiftShader; not a real phone/GPU benchmark.
 Use a fresh browser context and QA mode. Never run against production.
 """
-import sys, os, base64, re
+import sys, os, base64, re, json
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
