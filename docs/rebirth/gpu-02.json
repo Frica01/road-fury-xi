@@ -95,5 +95,58 @@
     "roadshape": "import boundary",
     "crossings": "ReferenceError: createSectorBatches is not defined"
   },
-  "crossingRepaired": true
+  "crossingRepaired": true,
+  "pr65FixedSceneFailure": {
+    "artifact": 15815047012,
+    "sha256": "ed643ce8a8f46fce4e9825555a91faf03664e01d5c977d08bc834c39d188c566",
+    "pngCount": 118,
+    "availableCases": 1,
+    "expectedCases": 6,
+    "map": "road",
+    "quality": "low",
+    "buffer": [
+      480,
+      270
+    ],
+    "drawCalls": [
+      561,
+      365,
+      561
+    ],
+    "triangles": [
+      51787,
+      51867,
+      51787
+    ],
+    "geometries": [
+      1955,
+      1759,
+      1955
+    ],
+    "textures": [
+      9,
+      11,
+      11
+    ],
+    "cpuCaptureMs": [
+      2375.7,
+      300.1,
+      232.2
+    ],
+    "lit": [
+      0.7413194444,
+      0.9986979167,
+      0.9986979167
+    ],
+    "pixelMAE": 31.26533564814815,
+    "restoredMAE": 31.26533564814815,
+    "fullResolutionBatchVsRestoredRGBMAE": 0,
+    "fullResolutionLegacyVsBatchRGBMAE": [
+      28.778341049382718,
+      31.973371913580248,
+      32.65280092592592
+    ],
+    "stateUnchanged": true,
+    "gate": "failed"
+  }
 }

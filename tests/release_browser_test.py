@@ -1034,6 +1034,12 @@ with sync_playwright() as p:
         for m in ('road','jungle','cyber'):
             for q in ('low','high'):
                 gpu.evaluate("""([m,q])=>{roadQA.menu();const set=(id,v)=>{const e=document.getElementById(id);if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('change'));};set('quality',q);set('resolutionScale',q==='low'?'0.75':'1.25');set('renderPolicy','fixed');set('smoothMode',false);set('raceType','free');set('climateMode','day');set('randomRifts',false);set('autoGas',false);set('cameraMode','chase');set('vehicleChoice','sport');document.querySelector('[data-outfit=classic]').click();roadQA.start(m);roadQA.scenario({d:240,x:0,v:0,clearTraffic:true});roadQA.step(4)}""",[m,q])
+                # Real async texture readiness is part of same-scene comparability.
+                # PR65's first road frame was cold (9 vs 11 GPU textures); both later
+                # frames were pixel-identical. Wait without advancing simulation.
+                gpu.wait_for_function('roadQA.gpuTextureAudit().ready',polling=100,timeout=60000)
+                warm=gpu.evaluate('roadQA.gpuSectorFixedEvidence(false)')
+                assert warm['textureAudit']['ready'] and warm['unchanged'],warm
                 # A/B/A, same state, exact drawing buffer. Third frame verifies restoration.
                 samples=[]
                 for name,enabled in (('legacy',False),('batch',True),('restored',False)):
@@ -1046,6 +1052,7 @@ with sync_playwright() as p:
                 for s in samples: s.pop('pixels')
                 assert all(s['unchanged'] and s['colors']>12 and s['lit']>.1 and s['pending']==0 for s in samples),samples
                 assert a['state']==b['state']==c['state'] and a['drawingBuffer']==b['drawingBuffer']==c['drawingBuffer'] and a['chunks']==b['chunks']==c['chunks'],samples
+                assert all(s['textureAudit']['ready'] for s in samples) and a['textureAudit']==b['textureAudit']==c['textureAudit'] and a['textures']==b['textures']==c['textures'],samples
                 assert b['sector']['avoided']>0 and b['drawCalls']<a['drawCalls'] and b['triangles']<=a['triangles']*1.2, samples
                 assert delta<=2 and restore<=2 and c['sector']['sectors']==0 and c['drawCalls']==a['drawCalls'],(delta,restore,samples)
                 rows.append({'map':m,'quality':q,'before':a,'after':b,'restored':c,'pixelMAE':delta,'restoredMAE':restore})

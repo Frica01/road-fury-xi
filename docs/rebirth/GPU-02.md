@@ -17,3 +17,6 @@ roadshape_test.mjs按import {renderProfile前缀提取relativeAltitude，GPU I�
 
 ## 下一阶段
 GPU FINAL · 流光如电：仅复查PR65及本候选累计FULL、六组实际PNG/JSON及分项CPU/提交/三角数据、资源回收、固定视图及移动负载长样本；仅修确认失败，实测支持才继续优化LOD/阴影/后处理，若样本不足不改画质，不称真实GPU通过。完成后再依据既定路线授权DOPAMINE I，不提前合并main、不升级、不重打APK、不部署。候选自身SHA/PR/CI待回读。
+
+## PR65 容器结果补记与已确认取证故障修复
+CI47279646917 container144861894470实际失败，原三图/双指/飞跃/桥/复位及真实75步交通对照再次PASS；进入新增GPU A/B/A的首组road/low时失败，后5组未执行。实际下载artifact15815047012 ZIP SHA256 ed643ce8a8f46fce4e9825555a91faf03664e01d5c977d08bc834c39d188c566 CRC正常118PNG；仅3张GPU图（480×270），逐张目视：legacy道路近黑、batch与restored纹理正常；全分辨率batch/restored RGB逐像素完全相同，legacy/batch RGB通道MAE 28.78/31.97/32.65。日志draw 561/365/561（该组提交-34.94%），tri 51787/51867/51787（+0.15%），geometry 1955/1759/1955，GPU已上传textures 9/11/11；原64×36像素MAE 31.2653/31.2653 >2，门禁失败。CPU capture 2375.7/300.1/232.2ms包含冷启动/同步读回/PNG，非GPU/帧耗时，不当加速比。源码surfacePack使用异步TextureLoader lazy地图贴图，首帧与后两帧资产状态不同，A/B无效；batch/restored相同支持加载时机解释，但尚未通过受控新CI确认。仅修QA取证：按真实已加载descriptor检查当前地图和通用纹理的image尺寸/version及environment已绑定，不触发其他地图lazy getter；异步等待不推进物理、热身一次原渲染，再原A/B/A；强制三帧纹理签名和GPU纹理计数一致、保留原MAE<=2/tri<=120%/draw下降/恢复一致/清理阈值；长样本同样先纹理ready。未修改正式素材、加载流程或画质。原六组结果及新增分项仍待新CI，不宣称六组通过。PR65历史证据保留。

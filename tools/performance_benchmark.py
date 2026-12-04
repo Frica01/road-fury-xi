@@ -108,6 +108,7 @@ def main():
                     }""",[map_id,q,cap,scale,policy,mode,args.fixed_view])
                     page.wait_for_function('roadQA.diagnostic().capture.frame.count>=2',polling=250,timeout=60000)
                     if args.suite=='rebirth-gpu':
+                        page.wait_for_function('roadQA.gpuTextureAudit().ready',polling=100,timeout=60000)
                         page.wait_for_function('roadQA.diagnostic().capture.frame.count>=10 && roadQA.diagnostic().performance.pendingChunks===0',polling=250,timeout=120000)
                     start_state=page.evaluate('roadQA.state()')
                     page.evaluate('roadQA.perfReset()')

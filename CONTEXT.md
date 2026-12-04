@@ -56,8 +56,8 @@
 - RISK-04 OPEN（非阻塞）：Node20 action弃用/缓存路径警告，未授权CI优化；迁移FAST已通过。不得以摘要消除历史失败。
 
 ## 6. REBIRTH实验及下一步
-- 01–04及DRIFT FINAL证据见docs/rebirth；PR64 04883067baa926120e41e873fa554c9e7819bb39 CI47275878352完整FAST/FULL，63/64同帧正常、真实局部碰撞技术57.14m vs 莽冲46.29m、轮胎PCM通过；完整赛程/同场多车/实体风险保留。GPU I [报告](docs/rebirth/GPU-01.md)，PR65 7764574c38de0a333f182397ef14b029e5d0c3df tree 2f6d7d592a558f46540f007fd8c21d86fb50d871 CI47279646917 FAST成功、regression两实际失败、container运行，只有收据；六组真实A/B/A未取得。
-- GPU II [报告](docs/rebirth/GPU-02.md)：实际V4.5，恢复relativeAltitude导入提取边界、移GPU初始化到build后，原断言未改；V8原断桥测试复现/通过、原片段一致。稳定拓扑快速路径10000次零完整扫描、同key替换及原300滚动通过；V8微基准详JSON，不是FPS。新增同帧实际pass/嵌套shadow CPU提交诊断、设备识别、fixed-view real-rAF长样本工具；未调LOD/阴影/post/画质，真实六组截图及分项、长样本、硬件/FULL待验。main保持310667944dcbb9960c284cc9a08a71530cbe4988；候选自身HEAD/PR/CI待回读。
+- 01–04及DRIFT FINAL证据见docs/rebirth；PR64 04883067baa926120e41e873fa554c9e7819bb39 CI47275878352完整FAST/FULL，63/64同帧正常、真实局部碰撞技术57.14m vs 莽冲46.29m、轮胎PCM通过；完整赛程/同场多车/实体风险保留。GPU I [报告](docs/rebirth/GPU-01.md)，PR65 7764574c38de0a333f182397ef14b029e5d0c3df tree 2f6d7d592a558f46540f007fd8c21d86fb50d871 CI47279646917 FAST成功、regression两实际失败、container失败，artifact15815047012已目视首组三图；road/low 561→365 draw但纹理冷帧导致MAE31.2653失败，batch/restored逐像素相同，其他5组未执行。
+- GPU II [报告](docs/rebirth/GPU-02.md)：实际V4.5，恢复relativeAltitude导入提取边界、移GPU初始化到build后，原断言未改；V8原断桥测试复现/通过、原片段一致。稳定拓扑快速路径10000次零完整扫描、同key替换及原300滚动通过；V8微基准详JSON，不是FPS。新增同帧实际pass/嵌套shadow CPU提交诊断、设备识别、fixed-view real-rAF长样本工具；未调LOD/阴影/post/画质，新增QA纹理ready/热身/相同纹理签名与GPU计数，不改原阈值；真实六组截图及分项、长样本、硬件/FULL待验。main保持310667944dcbb9960c284cc9a08a71530cbe4988；候选自身HEAD/PR/CI待回读。
 - 下一步GPU FINAL · 流光如电：核查累计FULL、真实A/B/A与分项证据、固定/移动长样本及资源，仅修确认失败；若无充分证据不降画质或承诺手机FPS，独立实验。通过后才按路线进入DOPAMINE I。禁止提前合并main、不升级版本、不重打APK、不部署。
 
 ## 7. 历史索引
