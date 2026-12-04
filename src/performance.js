@@ -233,3 +233,24 @@ export function createResourceTrend(limit=120,intervalMs=5000){
   report(){return {intervalMs:period,limit:cap,total,first:first?{...first}:null,last:last?{...last}:null,peaks:{...peaks},points:points.map(p=>({...p})),delta:first&&last?Object.fromEntries(keys.map(k=>[k,first[k]===null||last[k]===null?null:last[k]-first[k]])):null};}
  };
 }
+
+// REBIRTH GPU I: fixed, nonoverlapping visual sectors. Never owns collision chunks.
+// An incomplete sector stays in its original representation. The adapter owns
+// merged resources; release restores originals before any source chunk is evicted.
+export function createSectorBatches({step=10,width=3,assemble,release}){
+ if(!Number.isFinite(step)||step<=0||!Number.isInteger(width)||width<2||width>4||typeof assemble!=='function'||typeof release!=='function')throw Error('invalid sector adapter');
+ const span=step*width,entries=new Map();let built=0,released=0,failed=0;
+ const key=z=>Math.floor(z/span)*span;
+ function invalidate(z){const k=key(z);if(!entries.has(k))return;const e=entries.get(k);entries.delete(k);if(e){release(e);released++;}}
+ function clear(){for(const k of [...entries.keys()])invalidate(k);}
+ function sync(chunks,budget=1){
+  // Invalidation is immediate even if the build budget is zero.
+  for(const [k,e] of entries)if(!Array.from({length:width},(_,i)=>chunks.has(k+i*step)).every(Boolean))invalidate(k);
+  let n=0;for(const k of [...new Set([...chunks.keys()].map(key))].sort((a,b)=>a-b)){
+   if(n>=budget)break;if(entries.has(k))continue;
+   const members=Array.from({length:width},(_,i)=>chunks.get(k+i*step));if(members.some(x=>!x))continue;
+   const e=assemble(members,k);entries.set(k,e||null);n++;if(e)built++;else failed++;
+  }return n;
+ }
+ return {sync,invalidate,clear,report(){const active=[...entries.values()].filter(Boolean);return {sectors:active.length,attempted:entries.size,built,released,failed,sources:active.reduce((s,e)=>s+e.sources,0),meshes:active.reduce((s,e)=>s+e.meshes,0),avoided:active.reduce((s,e)=>s+e.sources-e.meshes,0)};}};
+}

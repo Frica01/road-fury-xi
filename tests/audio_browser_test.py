@@ -33,4 +33,25 @@ with sync_playwright() as w:
         assert all(0.005<layer['rms']<0.5 and layer['peak']<1 for layer in m['layers']),m
     print('PASS real offline Web Audio score rendering',metrics,flush=True)
 
+    # Actual drift tire PCM using the source functions and live filter/envelope.
+    drive=(root/'src/drive-feel.js').read_text()
+    drift=re.sub(r'^export ', '', drive[drive.index('const driftClamp='):drive.index('// REBIRTH III:')], flags=re.M)
+    landmarks=(root/'src/landmarks.js').read_text()
+    tires=re.sub(r'^export ', '', landmarks[landmarks.index('export function tireMix'):], flags=re.M)
+    drift_pcm=p.evaluate('async()=>{'+drift+tires+"""
+        const values=[];
+        for(const wet of [false,true])for(const [name,slip,active] of [['grip',0,true],['slide',1.45,true],['paused',1.45,false]]){
+            const rate=22050,n=rate,ctx=new OfflineAudioContext(1,n,rate),b=ctx.createBuffer(1,n,rate),a=b.getChannelData(0);
+            let seed=17;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;a[i]=seed/2147483648-1;}
+            const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),mix=driftTireMix(tireMix({id:'main'},wet,65,false,active),{slip},active);
+            s.buffer=b;f.type='bandpass';f.Q.value=.9;g.gain.value=0;g.gain.setTargetAtTime(mix.gain,0,.10);f.frequency.setTargetAtTime(mix.hz,0,.12);s.connect(f).connect(g).connect(ctx.destination);s.start();
+            const pcm=(await ctx.startRendering()).getChannelData(0);let sum=0,peak=0;
+            for(let i=rate/2|0;i<n;i++){if(!Number.isFinite(pcm[i]))throw Error('nonfinite');sum+=pcm[i]**2;peak=Math.max(peak,Math.abs(pcm[i]));}
+            values.push({wet,name,...mix,rms:Math.sqrt(sum/(n-(rate/2|0))),peak});
+        }return values;
+    }""")
+    for wet in (False,True):
+        a=[x for x in drift_pcm if x['wet']==wet]
+        assert a[1]['rms']>a[0]['rms']>0 and a[2]['rms']==0 and all(x['peak']<1 for x in a),a
+    print('PASS REBIRTH drift tire OfflineAudioContext PCM',drift_pcm,flush=True)
     b.close()

@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-MAPS = ('road','india','tibet','desert','jungle','heaven','lava','candy','rift','cyber','alien','ocean')
+MAPS = ('road','india','tibet','desert','jungle','heaven','lava','candy','rift','cyber','alien','ocean','sakura','egypt','moon','giant','tropical','carnival')
 PRESETS = {
     'eco': ('low','30','0.75','smooth'),
     'balanced30': ('mid','30','1','clarity'),
@@ -24,6 +24,10 @@ def matrix(suite):
         return [(m,'eco','free') for m in MAPS]+[('road',p,'pure' if p=='hd60' else 'free') for p in PRESETS if p!='eco']
     if suite == 'full':
         return [(m,p,'pure' if p=='hd60' else 'free') for m in MAPS for p in PRESETS]
+    if suite == 'rebirth-gpu':
+        return [(m,p,'free') for m in ('road','jungle','cyber') for p in ('eco','hd60')]
+    if suite == 'rebirth':
+        return [(m,p,'pure') for m in ('road','jungle','cyber') for p in ('eco','hd60')]
     return [(m,p,'free') for m in ('road','jungle','cyber') for p in ('eco','hd60')]
 
 def check_capture(c, preset):
@@ -48,20 +52,24 @@ def target_assessment(c, preset, hardware):
 
 def main():
     a=argparse.ArgumentParser(description=__doc__)
-    a.add_argument('base');a.add_argument('--suite',choices=('smoke','full','soak'),default='smoke')
-    a.add_argument('--seconds',type=float,help='measurement wall seconds per case (default smoke 0, full 20, soak 600)')
+    a.add_argument('base');a.add_argument('--suite',choices=('smoke','full','soak','rebirth','rebirth-gpu'),default='smoke')
+    a.add_argument('--seconds',type=float,help='measurement wall seconds per case (default smoke 0, full/rebirth 20, soak 600)')
+    a.add_argument('--sector',choices=('legacy','batch'),default='legacy',help='isolated REBIRTH GPU suite only')
+    a.add_argument('--repeats',type=int,default=1,help='repeat each case; use 3 for comparable GPU study')
     a.add_argument('--hardware',action='store_true',help='request headful browser without forced software flags; hardware use not verified')
     a.add_argument('--width',type=int,default=640);a.add_argument('--height',type=int,default=360)
     a.add_argument('--device-label',default='unspecified');a.add_argument('--output',type=Path,default=Path('performance-report.json'))
     args=a.parse_args();base=args.base.rstrip('/');u=urlsplit(base)
     if u.scheme not in ('http','https') or u.hostname not in ('localhost','127.0.0.1') or u.username or u.password or u.query or u.fragment:
         a.error('Use an isolated loopback game instance only.')
-    seconds=args.seconds if args.seconds is not None else {'smoke':0,'full':20,'soak':600}[args.suite]
+    seconds=args.seconds if args.seconds is not None else {'smoke':0,'full':20,'soak':600,'rebirth':20,'rebirth-gpu':20}[args.suite]
     if not math.isfinite(seconds) or not 0<=seconds<=900 or not 320<=args.width<=2560 or not 180<=args.height<=1440:
         a.error('Invalid measurement duration or viewport.')
+    if not 1<=args.repeats<=5 or (args.sector!='legacy' and args.suite!='rebirth-gpu'):
+        a.error('Invalid repeats/sector combination.')
     from playwright.sync_api import sync_playwright
     report={'schema':1,'suite':args.suite,'deviceLabel':args.device_label,'mode':'hardware-requested-unverified' if args.hardware else 'software-swiftshader',
-            'viewport':[args.width,args.height],'secondsPerCase':seconds,'cases':[],'complete':False,
+            'sector':args.sector,'repeats':args.repeats,'viewport':[args.width,args.height],'secondsPerCase':seconds,'cases':[],'complete':False,
             'note':'Actual game rAF samples; no minimum FPS gate. Rolling 600-frame capture, resource counts are not memory bytes. QA uses fixed initial conditions, not a deterministic replay.'}
     args.output.parent.mkdir(parents=True,exist_ok=True)
     def save(): args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf-8')
@@ -76,11 +84,12 @@ def main():
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('console',lambda m:errors.append(m.text) if m.type=='error' and ('Shader Error' in m.text or 'VALIDATE_STATUS' in m.text) else None)
             page.on('response',lambda r:bad.append(f'{r.status} {r.url}') if r.status>=400 and r.url.startswith(base+'/') else None)
-            page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
+            query='/?qa=1&rebirth=1'+('&gpu=1' if args.sector=='batch' else '') if args.suite=='rebirth-gpu' else '/?qa=1'
+            page.goto(base+query,wait_until='domcontentloaded',timeout=120000)
             page.wait_for_function('window.roadEngineReady===true && !!window.roadQA',timeout=120000)
             report['browser']=browser.version
-            for map_id,preset,mode in matrix(args.suite):
-                item={'map':map_id,'preset':preset,'raceType':mode,'status':'running'}
+            for map_id,preset,mode,repeat in [(m,p,t,r+1) for m,p,t in matrix(args.suite) for r in range(args.repeats)]:
+                item={'repeat':repeat,'map':map_id,'preset':preset,'raceType':mode,'status':'running'}
                 report['cases'].append(item);save()
                 print(f'RUN {map_id}/{preset}/{mode}',flush=True)
                 try:
@@ -96,6 +105,8 @@ def main():
                       roadQA.start(map);roadQA.scenario({d:240,x:0,v:25,clearTraffic:mode==='free'});roadQA.perfLive();
                     }""",[map_id,q,cap,scale,policy,mode])
                     page.wait_for_function('roadQA.diagnostic().capture.frame.count>=2',polling=250,timeout=60000)
+                    if args.suite=='rebirth-gpu':
+                        page.wait_for_function('roadQA.diagnostic().capture.frame.count>=10 && roadQA.diagnostic().performance.pendingChunks===0',polling=250,timeout=120000)
                     page.evaluate('roadQA.perfReset()')
                     start=time.monotonic()
                     page.wait_for_function('roadQA.diagnostic().capture.frame.count>=3',polling=250,timeout=60000)
@@ -110,6 +121,9 @@ def main():
                     item.update(capture=c,engine=d['engine'],windows=windows,distance=s['d'],raceSeconds=s['raceSeconds'],finished=s['finished'],droppedSeconds=d['performance']['droppedSeconds'])
                     check_capture(c,preset)
                     item['targetAssessment']=target_assessment(c,preset,args.hardware)
+                    if args.suite=='rebirth-gpu':
+                        item['sectorAudit']=d['gpuSectors'];item['sampleSufficient']=seconds>=20 and c['frame']['count']>=120
+                        assert c['config']['gpuSector']==(args.sector=='batch'),c['config']
                     assert s['finite'] and d['chunkCount']>0 and not d['contextLost'] and not d['errors'] and not errors and not bad,(s,d['errors'],errors,bad)
                     cleanup=page.evaluate("""()=>{roadQA.menu();roadQA.step(1);const d=roadQA.diagnostic();return {chunks:d.chunkCount,pending:d.performance.pendingChunks,geometries:d.geometries,textures:d.textures,contextLost:d.contextLost};}""")
                     item['cleanup']=cleanup;assert cleanup['chunks']==cleanup['pending']==cleanup['contextLost']==0,cleanup

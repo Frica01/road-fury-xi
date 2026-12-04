@@ -445,6 +445,9 @@ applyTouchPreferences();
   setTimeout(()=>{if(pending===route&&!$(id)?.open)restore(route);},0);
  },true);
  document.addEventListener('close',e=>{if(pending&&e.target.id===pending.id&&!e.target.open)restore(pending);},true);
+ // All race starts (including QA, retry, career and online) invalidate the home stack.
+ // Clear pending before close so delayed native close/fallback cannot reopen it.
+ window.addEventListener('road-race-start',()=>{pending=null;if(more.open)more.close();});
  // Practice is a deliberate transition to the race, not a return to tools.
  document.addEventListener('click',e=>{if(e.target.closest('#guidePractice,#start')&&!e.target.closest('button')?.disabled)pending=null;},true);
 })();
