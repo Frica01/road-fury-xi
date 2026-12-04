@@ -16,7 +16,9 @@
 !assets/**
 !downloads/
 !downloads/**
+# Re-include parent for traversal, then deny its children except the build helper.
 !tools/
+tools/**
 !tools/vendorize.py
 
 # Defense in depth: local secrets/state/output are never build inputs,
