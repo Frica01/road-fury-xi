@@ -82,10 +82,44 @@ export function mountGallop(time,speed,boost=false,rest=false){
  if(rest||v===0)return [0,0,0,0];
  return [0,.58,2.45,3.02].map(phase=>Math.sin(t*(5+v*8+(boost?3:0))+phase)*(.16+.43*v));
 }
+// MOUNT REVOLUTION I: contact-driven visual-only limb targets. Coordinate
+// convention: positive X rotation sends a downward bone towards -Z.
+export const strideRigs=Object.freeze({
+ duck:Object.freeze({y:.60,a:.32,b:.34,foot:.105,offsets:Object.freeze([0,Math.PI]),stride:.25,lift:.17}),
+ horse:Object.freeze({y:.75,a:.36,b:.40,foot:.105,offsets:Object.freeze([0,1.65,.72,2.37]),stride:.29,lift:.23}),
+ dragon:Object.freeze({y:.58,a:.30,b:.34,foot:.09,offsets:Object.freeze([0,Math.PI,Math.PI,0]),stride:.22,lift:.15})
+});
+export function solveMountLeg(dy,dz,a,b,bend=-1){
+ const d=clamp(Math.hypot(dy,dz),Math.abs(a-b)+.00001,a+b-.00001);
+ const k=(bend<0?-1:1)*Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
+ const hip=Math.atan2(-dz,-dy)-Math.atan2(b*Math.sin(k),a+b*Math.cos(k));
+ return {hip,knee:k,foot:-hip-k};
+}
+export function mountStride(id,phase=0,speed=0,still=false,bob=0){
+ const c=Object.hasOwn(strideRigs,id)?strideRigs[id]:null;if(!c)return [];
+ const v=still?0:clamp(Math.abs(Number.isFinite(speed)?speed:0)/55,0,1);
+ const p=Number.isFinite(phase)?phase:0,ground=Number.isFinite(bob)?bob:0;
+ return c.offsets.map(offset=>{
+  const t=p+offset,z=-Math.cos(t)*c.stride*v,y=c.foot-ground+Math.max(0,Math.sin(t))*c.lift*v;
+  return {...solveMountLeg(y-c.y,z,c.a,c.b),y,z};
+ });
+}
+export function mountStridePhase(id,phase,speed,dt,boost=false,still=false){
+ if(still||!Object.hasOwn(strideRigs,id)||!Number.isFinite(speed)||Math.abs(speed)<.01)return 0;
+ const v=clamp(Math.abs(speed)/55,0,1),t=Number.isFinite(phase)?phase:0;
+ return (t+clamp(Number.isFinite(dt)?dt:0,0,.1)*(id==='duck'?7+v*12:id==='horse'?5+v*9:6+v*11)*(boost?1.20:1))%(Math.PI*2);
+}
 // Cosmetic pedal cycle; no cadence or speed feedback into physics.
 export function pedalPose(t,speed,boost=false,reduced=false){
  const v=Number.isFinite(speed)?clamp(Math.abs(speed)/55,0,1):0,p=(reduced||v===0?0:(Number.isFinite(t)?t:0)*(3+v*8+(boost?2:0)))%(Math.PI*2);
- const a=[p,p+Math.PI];return {phase:p,hip:a.map(x=>.57+.28*Math.cos(x)),knee:a.map(x=>-.85-.32*Math.sin(x)),arm:[0,0]};
+ // Solve the actual shoe-center target on the authored crank. The shoe is
+ // offset -.08 in Z and -.49 in Y from the knee pivot; undo that fixed angle.
+ const b=Math.hypot(.49,.08),offset=Math.atan2(.08,.49),hip=[],knee=[];
+ for(const s of [-1,1]){
+  const dy=.73+s*.16*Math.cos(p)+.07-(1.23+.10),dz=.08+s*.16*Math.sin(p)-.36;
+  const q=solveMountLeg(dy,dz,.48,b);hip.push(q.hip);knee.push(q.knee-offset);
+ }
+ return {phase:p,hip,knee,arm:[0,0]};
 }
 export function bananaBite(t,speed,boost=false,attack=false,reduced=false){if(reduced||boost||attack||!Number.isFinite(t)||!Number.isFinite(speed)||Math.abs(speed)>35)return 0;const p=((t%7)+7)%7;return p>=3&&p<=4.5?Math.sin(Math.PI*(p-3)/1.5)**2:0;}
 export function mountProfile(id){return mountProfiles.find(p=>p.id===id)||mountProfiles[0];}

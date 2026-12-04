@@ -443,11 +443,24 @@ with sync_playwright() as p:
             assert len(audit['tails'])==1 and abs(audit['tails'][0])<=.341,audit
         if mount in ('banana','cart'):
             assert len(audit['rollers'])==(3 if mount=='banana' else 4) and any(abs(x)>.01 for x in audit['rollers']),audit
-        if mount=='horse':
-            assert len(audit['legs'])==4 and any(abs(x)>.01 for x in audit['legs']),audit
+        if mount in ('duck','horse','dragon'):
+            assert len(audit['legs'])==(2 if mount=='duck' else 4) and len(audit['strideFeet'])==len(audit['legs']) and not audit['nativeJets'],audit
+            assert all(0.05<=p[1]<=.36 for p in audit['strideFeet']),audit
+        if mount=='banana':
+            assert len(audit['pedalError'])==2 and max(audit['pedalError'])<.002 and not audit['nativeJets'],audit
+        if mount in ('duck','banana','horse','dragon'):
+            ux_evidence.mkdir(parents=True,exist_ok=True)
+            page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-rear-a.png'),timeout=90000)
+            page.evaluate('roadQA.step(5)')
+            second=page.evaluate('roadQA.mountAudit()')
+            if mount=='banana': assert max(second['pedalError'])<.002,second
+            else: assert second['strideFeet']!=audit['strideFeet'],second
+            page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-rear-b.png'),timeout=90000)
         assert audit['triangles']<18000,audit
         assert audit['spirit']=={'id':mount,'count':0,'visible':False,'finite':True},audit
         page.evaluate("roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(8)")
+        if mount in ('duck','banana','horse','dragon'):
+            page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-boost.png'),timeout=90000)
         spirit=page.evaluate('roadQA.mountAudit().spirit')
         assert spirit=={'id':mount,'count':8,'visible':True,'finite':True},spirit
         page.emulate_media(reduced_motion='reduce')
@@ -467,6 +480,10 @@ with sync_playwright() as p:
             if not state['down']: break
         assert not state['down'] and page.evaluate('roadQA.mountAudit().attached'),state
         page.evaluate('roadQA.menu()')
+        if mount in ('duck','banana','horse','dragon'):
+            page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-garage.png'),timeout=90000)
+            page.locator('#wardrobeClose').click()
         print(f'PASS independent mount, movement, crash and return: {mount}',flush=True)
     page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='shuttle';el.dispatchEvent(new Event('change'));}""")
     assert not page.evaluate('roadQA.mountAudit().standingLegs')

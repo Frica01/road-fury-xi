@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose} from './vehiclefx.js';
+import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose,strideRigs,mountStride,mountStridePhase} from './vehiclefx.js';
 const cache=new Map(),material=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48,side:T.DoubleSide});
 function mechMesh(parent,kind,hero){const key=kind+':'+hero;let g=cache.get(key);if(!g){const data=kind==='body'?bodyMechanics(hero):wheelMechanics(hero);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);}const o=new T.Mesh(g,material);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
 export function makeVehicleRig(body,wheels,upper,arms,tail,front,hero){
@@ -62,6 +62,21 @@ export function makeCreativeMount(id,paint,withSpirit=true){
  const cylinder=(p,m,x,y,z,a,b,h)=>put(p,new T.CylinderGeometry(a,b,h,16),m,x,y,z);
  const ring=(p,m,x,y,z,r)=>put(p,new T.TorusGeometry(r,.018,6,16),m,x,y,z);
  const rod=(p,m,a,b,r)=>{const v=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(v),mid=v.clone().add(end).multiplyScalar(.5);const o=cylinder(p,m,mid.x,mid.y,mid.z,r,r,dir.length());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());return o;};
+ // Individually articulated, contact-driven legs; keep geometry local to
+ // the existing mount lifetime/disposal path. No frame-time allocations of meshes.
+ function strideLeg(s,z,m,lower,footMat){
+  const c=strideRigs[id],leg=new T.Group();leg.position.set(s,c.y,z);root.add(leg);legs.push(leg);
+  ell(leg,m,0,-c.a*.47,0,.12,c.a*.62,.13);
+  const knee=new T.Group();knee.position.y=-c.a;leg.add(knee);
+  ell(knee,lower,0,-c.b*.48,0,.085,c.b*.59,.10);
+  const foot=new T.Group();foot.position.y=-c.b;knee.add(foot);
+  if(id==='duck'){
+   ell(foot,footMat,0,0,-.09,.185,.078,.245);
+   for(const dx of [-.105,0,.105])ell(foot,footMat,dx,-.005,-.23,.068,.066,.115);
+  }else if(id==='horse')ell(foot,footMat,0,0,-.025,.135,.105,.145);
+  else{ell(foot,footMat,0,0,-.045,.145,.083,.17);for(const dx of [-.08,.08])ell(foot,cream,dx,0,-.17,.033,.04,.055);}
+  leg.userData.strideKnee=knee;leg.userData.strideFoot=foot;
+ }
  if(id==='shuttle'){
   ell(root,paint,0,.64,-.08,.48,.34,1.03);ell(root,dark,0,.99,.36,.29,.20,.43);
   ell(root,metal,0,.86,-.66,.35,.16,.38);box(root,dark,0,1.22,.43,.48,.19,.58);
@@ -101,29 +116,33 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   const beak=put(root,new T.ConeGeometry(.10,.18,5),gold,0,3.35,-.63);beak.rotation.x=-Math.PI/2;
   for(let i=0;i<3;i++)ell(root,brown,(i-1)*.12,3.08,.61,.12,.08,.28);
  }else if(id==='duck'){
-  // Glossy rubber duck with a buoyant silhouette and twin rocket pods.
-  const yellow=mat(0xffd52d,.02,0,.25),orange=mat(0xff832b,.02,0,.31),light=mat(0xffee78,0,0,.34);
-  ell(root,yellow,0,.76,.10,.57,.49,.91);
-  ell(root,yellow,0,1.24,-.72,.40,.43,.43);
-  ell(root,orange,0,1.13,-1.11,.30,.115,.25);
-  ell(root,light,0,1.23,-1.13,.23,.055,.16);
-  ell(root,dark,0,1.25,.39,.31,.10,.32);
+  // A running duck, not a jet-powered rubber duck. Bright feet and tail stay
+  // readable from the actual rear chase camera; grip points remain authored.
+  const yellow=mat(0xffd52d,.02,0,.30),orange=mat(0xff7928,0,0,.38),light=mat(0xffed87,0,0,.44),teal=mat(0x18bda9,.12,0,.34);
+  ell(root,yellow,0,.84,.10,.62,.49,.92);
+  ell(root,light,0,.72,-.39,.48,.34,.44);
+  ell(root,yellow,0,1.30,-.72,.43,.44,.44);
+  ell(root,orange,0,1.16,-1.13,.33,.125,.28);
+  ell(root,light,0,1.25,-1.16,.24,.045,.18);
+  ell(root,teal,0,1.27,.38,.34,.105,.34);
   for(const s of [-1,1]){
-   eye(ell(root,black,s*.30,1.37,-.87,.075,.092,.06),s);
-   eye(ell(root,white,s*.32,1.40,-.91,.026,.028,.025),s);
-   ell(root,orange,s*.36,1.18,-.71,.045,.05,.08);
-   const wing=new T.Group();wing.position.set(s*.48,.84,.02);root.add(wing);wings.push(wing);
-   ell(wing,light,s*.11,0,.17,.15,.23,.43);
-   ell(root,paint,s*.54,.68,.47,.17,.17,.49);
-   const nozzle=cylinder(root,metal,s*.54,.68,.95,.16,.18,.22);nozzle.rotation.x=Math.PI/2;
-   ring(root,gold,s*.54,.68,1.06,.14);engines.push(ell(root,glow,s*.54,.68,1.06,.12,.12,.045));
+   eye(ell(root,white,s*.32,1.43,-.90,.115,.13,.075),s);
+   eye(ell(root,black,s*.36,1.43,-.95,.072,.086,.04),s);
+   eye(ell(root,white,s*.38,1.47,-.97,.022,.025,.016),s);
+   ell(root,orange,s*.40,1.23,-.77,.055,.065,.085);
+   const wing=new T.Group();wing.position.set(s*.52,.92,.04);root.add(wing);wings.push(wing);
+   ell(wing,light,s*.12,0,.18,.19,.25,.43);
+   ell(wing,yellow,s*.18,-.045,.28,.13,.16,.31);
+   box(root,teal,s*.37,1.23,.45,.06,.13,.37);
    rod(root,gold,[s*.29,1.35,-.35],[s*.40,1.40,-.56],.035);
+   strideLeg(s*.34,.20,orange,orange,orange);
   }
-  ell(root,yellow,0,.97,.95,.23,.27,.29).rotation.x=.50;
+  const tail=new T.Group();tail.position.set(0,1.04,.78);root.add(tail);tails.push(tail);
+  for(const s of [-1,0,1])ell(tail,s===0?light:yellow,s*.15,.06,.22,.16,.23,.31).rotation.x=.44;
  }else if(id==='dragon'){
   // Rounded jade baby dragon: short horns, soft wings and an articulated tail.
-  const jade=mat(0x48caa1,.08,0,.38),mint=mat(0xb5f5d1,0,0,.55),teal=mat(0x258c87,0,0,.59),coral=mat(0xff9a68,0,0,.51),horn=mat(0xffe0a0,0,0,.44);
-  ell(root,jade,0,.76,.03,.48,.48,.80);
+  const jade=mat(0x28cf9d,.08,0,.38),mint=mat(0xcaffd9,0,0,.48),teal=mat(0x197e90,0,0,.46),coral=mat(0xff7847,0,0,.42),horn=mat(0xffe0a0,0,0,.44);
+  ell(root,jade,0,.80,.03,.53,.47,.83);
   ell(root,mint,0,.64,-.31,.36,.28,.47);
   ell(root,jade,0,1.30,-.79,.43,.41,.43);
   ell(root,mint,0,1.12,-1.11,.31,.21,.25);
@@ -135,8 +154,8 @@ export function makeCreativeMount(id,paint,withSpirit=true){
    ell(root,coral,s*.35,1.22,-.98,.055,.055,.07);
    const h=put(root,new T.ConeGeometry(.10,.27,8),horn,s*.25,1.75,-.72);h.rotation.z=-s*.30;
    ell(root,teal,s*.39,1.34,-.55,.13,.15,.19);
-   ell(root,jade,s*.32,.42,.34,.20,.20,.29);
-   ell(root,jade,s*.32,.46,-.43,.17,.20,.22);
+   strideLeg(s*.32,-.43,jade,teal,jade);
+   strideLeg(s*.34,.40,jade,teal,jade);
    const wing=new T.Group();wing.position.set(s*.38,.95,.08);root.add(wing);wings.push(wing);
    ell(wing,teal,s*.28,.12,.16,.40,.095,.32);
    ell(wing,mint,s*.39,.11,.21,.29,.065,.24);
@@ -173,7 +192,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
    ring(root,metal,s*.52,.67,.91,.145);engines.push(ell(root,glow,s*.52,.67,.91,.12,.12,.04));
   }
  }else if(id==='horse'){
-  const peach=mat(0xffa75d,0,0,.52),mane=mat(0x8b4cce,0,0,.6),pink=mat(0xff83a7,0,0,.5),mint=mat(0x59dfbf,0,0,.42);
+  const peach=mat(0xff9b42,0,0,.42),mane=mat(0x8955db,0,0,.46),pink=mat(0xff6e9f,0,0,.45),mint=mat(0x28d5b6,0,0,.38);
   ell(root,peach,0,.91,.11,.42,.39,.77);ell(root,cream,0,.86,-.36,.34,.34,.38);
   ell(root,peach,0,1.22,-.56,.27,.47,.37).rotation.x=-.3;
   ell(root,peach,0,1.64,-.83,.34,.33,.41);ell(root,cream,0,1.50,-1.13,.28,.20,.26);
@@ -182,10 +201,10 @@ export function makeCreativeMount(id,paint,withSpirit=true){
    eye(ell(root,white,s*.27,1.72,-.96,.10,.12,.07),s);eye(ell(root,black,s*.31,1.73,-1.0,.055,.074,.035),s);eye(ell(root,white,s*.33,1.77,-1.02,.019,.021,.016),s);
    ell(root,pink,s*.28,1.53,-1.08,.07,.06,.07);ell(root,peach,s*.19,1.96,-.72,.09,.19,.10).rotation.z=s*.22;
    rod(root,gold,[s*.18,1.52,-.39],[s*.30,1.55,-.58],.035);
-   for(const z of [-.47,.54]){const leg=new T.Group();leg.position.set(s*.27,.75,z);root.add(leg);legs.push(leg);ell(leg,peach,0,-.23,0,.12,.30,.13);ell(leg,mane,0,-.59,.025,.13,.13,.16);}
+   for(const z of [-.47,.54])strideLeg(s*.29,z,peach,peach,mane);
   }
   for(let i=0;i<4;i++)ell(root,mane,0,1.79-i*.15,-.49+i*.09,.18,.19,.17);
-  const tail=new T.Group();tail.position.set(0,1.03,.76);root.add(tail);tails.push(tail);ell(tail,mane,0,-.15,.28,.15,.22,.40).rotation.x=.45;
+  const tail=new T.Group();tail.position.set(0,1.03,.76);root.add(tail);tails.push(tail);ell(tail,mane,0,-.15,.28,.19,.24,.44).rotation.x=.45;ell(tail,pink,0,-.24,.48,.13,.15,.25).rotation.x=.48;
   ell(root,gold,0,1.63,-1.35,.045,.04,.02);
  }else if(id==='broom'){
   const violet=mat(0x9455e8,0,0,.43),straw=mat(0xffca63,0,0,.75),rose=mat(0xff77aa,0,0,.5),spark=mat(0xfff29a,.1,0xc78b30);
@@ -219,13 +238,13 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   for(const s of [-1,1]){ell(root,aqua,s*.34,.40,.85,.16,.16,.26);engines.push(ell(root,glow,s*.34,.40,1.10,.10,.10,.08));}
   rod(root,gold,[-.35,1.37,-.32],[-.35,1.2,-.04],.035);
  }else if(id==='banana'){
-  const yellow=mat(0xffda44,0,0,.48),green=mat(0x48c7a2,0,0,.52),pink=mat(0xff648d,0,0,.48);
-  for(const z of [-.96,.96]){const wheel=new T.Group();wheel.position.set(0,.46,z);root.add(wheel);rollers.push(wheel);const tire=put(wheel,new T.TorusGeometry(.39,.065,8,24),dark,0,0,0);tire.rotation.y=Math.PI/2;const rim=put(wheel,new T.TorusGeometry(.32,.025,5,20),gold,0,0,0);rim.rotation.y=Math.PI/2;for(let i=0;i<6;i++){const a=i*Math.PI/3;rod(wheel,metal,[0,0,0],[0,.32*Math.cos(a),.32*Math.sin(a)],.012);}}
-  for(const [a,b] of [[[0,.46,.96],[0,.73,.08]],[[0,.73,.08],[0,1.16,.42]],[[0,1.16,.42],[0,1.06,-.63]],[[0,1.06,-.63],[0,.73,.08]],[[0,1.06,-.63],[0,.46,-.96]]])rod(root,yellow,a,b,.055);
+  const yellow=mat(0xffcc29,.08,0,.37),green=mat(0x1fcba6,.12,0,.38),pink=mat(0xff588b,0,0,.42);
+  for(const z of [-.96,.96]){const wheel=new T.Group();wheel.position.set(0,.46,z);root.add(wheel);rollers.push(wheel);const tire=put(wheel,new T.TorusGeometry(.39,.065,8,24),dark,0,0,0);tire.rotation.y=Math.PI/2;const rim=put(wheel,new T.TorusGeometry(.32,.035,6,20),green,0,0,0);rim.rotation.y=Math.PI/2;for(let i=0;i<6;i++){const a=i*Math.PI/3;rod(wheel,metal,[0,0,0],[0,.32*Math.cos(a),.32*Math.sin(a)],.012);}}
+  for(const [a,b] of [[[0,.46,.96],[0,.73,.08]],[[0,.73,.08],[0,1.16,.42]],[[0,1.16,.42],[0,1.06,-.63]],[[0,1.06,-.63],[0,.73,.08]],[[0,1.06,-.63],[0,.46,-.96]]])rod(root,yellow,a,b,.075);
   ell(root,dark,0,1.25,.37,.26,.085,.31);rod(root,metal,[0,1.06,-.63],[0,1.30,-.57],.05);rod(root,green,[-.34,1.30,-.57],[.34,1.30,-.57],.045);
   const pedal=new T.Group();pedal.position.set(0,.73,.08);root.add(pedal);rollers.push(pedal);for(const s of [-1,1]){rod(pedal,metal,[s*.15,0,0],[s*.15,.16*s,0],.025);box(pedal,dark,s*.24,.16*s,0,.20,.055,.12);}
-  const basket=box(root,brown,0,.91,1.05,.69,.42,.58);const bunch=new T.Group();bunch.position.set(0,1.12,1.04);root.add(bunch);tails.push(bunch);
-  for(let i=0;i<6;i++){const s=i%2?1:-1,x=(i%3-1)*.17,z=(i<3?-.13:.13);ell(bunch,yellow,x,.14,z,.10,.12,.28).rotation.y=s*.40;ell(bunch,cream,x,.18,z+.12,.06,.05,.13);ell(bunch,green,x,.16,z-.21,.035,.04,.055);}
+  const basket=box(root,green,0,.91,1.05,.76,.43,.64);box(root,pink,0,1.13,1.05,.80,.07,.68);const bunch=new T.Group();bunch.position.set(0,1.12,1.04);root.add(bunch);tails.push(bunch);
+  for(let i=0;i<6;i++){const s=i%2?1:-1,x=(i%3-1)*.17,z=(i<3?-.13:.13);ell(bunch,yellow,x,.17,z,.11,.14,.30).rotation.y=s*.40;ell(bunch,cream,x,.18,z+.12,.06,.05,.13);ell(bunch,green,x,.16,z-.21,.035,.04,.055);}
   snack=new T.Group();snack.name='mountBananaSnack';snack.visible=false;root.add(snack);ell(snack,yellow,0,0,.06,.055,.07,.14).rotation.x=-.3;ell(snack,cream,0,.035,-.05,.039,.05,.07);for(const s of [-1,1])ell(snack,yellow,s*.04,-.055,.12,.025,.07,.07).rotation.z=s*.7;
   box(root,pink,0,1.03,1.36,.35,.17,.035);engines.push(ell(root,glow,0,.51,1.32,.10,.08,.07));
  }else if(id==='eagle'){
@@ -303,9 +322,20 @@ export function makeCreativeMount(id,paint,withSpirit=true){
  // Record authored engine dimensions so each unique nozzle pulses without distortion.
  engines.forEach((o,i)=>{o.userData.restZ=o.scale.z;o.name='mountIdleEngine'+i;});
  const spirit=withSpirit?makeMountSpirit(id,root,materials):null;
- return {root,materials,wings,engines,tails,legs,rollers,snack,spirit,time:0,voiceAt:-Infinity};
+ const result={root,materials,wings,engines,tails,legs,rollers,snack,spirit,time:0,phase:0,voiceAt:-Infinity};
+ stepMountStride(result,id,0,0,false,true,0);
+ return result;
 }
 
+
+// Shared by player and near AI. Authored limb contacts are solved against
+// model bob, not the simulation altitude or collision shape.
+export function stepMountStride(m,id,speed,dt,boost=false,still=false,bob=0){
+ if(!Object.hasOwn(strideRigs,id))return;
+ m.phase=mountStridePhase(id,m.phase,speed,dt,boost,still);
+ const poses=mountStride(id,m.phase,speed,still,bob);
+ m.legs.forEach((leg,i)=>{const p=poses[i];leg.rotation.x=p.hip;leg.userData.strideKnee.rotation.x=p.knee;leg.userData.strideFoot.rotation.x=p.foot;});
+}
 
 // Bind only cloned showroom nodes. No shared material mutation, no new frame geometry.
 export function createMountIdleRig(model,id){
@@ -345,7 +375,7 @@ export function makeSimpleRivalMount(id){
  const dark=0x29252b,white=0xfffbf1,gold=0xffdb65,metal=0x667988;
  if(id==='duck'){
   ell(0xffd52d,0,.76,.10,.57,.49,.91);ell(0xffd52d,0,1.24,-.72,.40,.43,.43);ell(0xff832b,0,1.13,-1.11,.30,.115,.25);
-  for(const s of [-1,1]){ell(dark,s*.30,1.37,-.87,.075,.092,.06);ell(0xffee78,s*.54,.84,.19,.15,.23,.43);}
+  for(const s of [-1,1]){ell(dark,s*.30,1.37,-.87,.075,.092,.06);ell(0xffee78,s*.54,.84,.19,.18,.23,.43);ell(0xff7928,s*.34,.27,.20,.09,.23,.10);ell(0xff7928,s*.34,.09,.10,.18,.08,.24);}ell(0x18bda9,0,1.27,.38,.34,.10,.34);ell(0xffed87,0,1.07,1.00,.23,.23,.29);
  }else if(id==='toilet'){
   ell(white,0,.42,.21,.33,.35,.46);ell(white,0,.92,.04,.53,.37,.69);ell(dark,0,1.17,-.04,.40,.10,.46);
   box(white,0,1.17,.78,.76,.65,.35);box(0xff5d82,0,1.27,.97,.29,.15,.035);
