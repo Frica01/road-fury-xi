@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-MAPS = ('road','india','tibet','desert','jungle','heaven','lava','candy','rift','cyber','alien','ocean')
+MAPS = ('road','india','tibet','desert','jungle','heaven','lava','candy','rift','cyber','alien','ocean','sakura','egypt','moon','giant','tropical','carnival')
 PRESETS = {
     'eco': ('low','30','0.75','smooth'),
     'balanced30': ('mid','30','1','clarity'),
@@ -24,6 +24,8 @@ def matrix(suite):
         return [(m,'eco','free') for m in MAPS]+[('road',p,'pure' if p=='hd60' else 'free') for p in PRESETS if p!='eco']
     if suite == 'full':
         return [(m,p,'pure' if p=='hd60' else 'free') for m in MAPS for p in PRESETS]
+    if suite == 'rebirth':
+        return [(m,p,'pure') for m in ('road','jungle','cyber') for p in ('eco','hd60')]
     return [(m,p,'free') for m in ('road','jungle','cyber') for p in ('eco','hd60')]
 
 def check_capture(c, preset):
@@ -48,15 +50,15 @@ def target_assessment(c, preset, hardware):
 
 def main():
     a=argparse.ArgumentParser(description=__doc__)
-    a.add_argument('base');a.add_argument('--suite',choices=('smoke','full','soak'),default='smoke')
-    a.add_argument('--seconds',type=float,help='measurement wall seconds per case (default smoke 0, full 20, soak 600)')
+    a.add_argument('base');a.add_argument('--suite',choices=('smoke','full','soak','rebirth'),default='smoke')
+    a.add_argument('--seconds',type=float,help='measurement wall seconds per case (default smoke 0, full/rebirth 20, soak 600)')
     a.add_argument('--hardware',action='store_true',help='request headful browser without forced software flags; hardware use not verified')
     a.add_argument('--width',type=int,default=640);a.add_argument('--height',type=int,default=360)
     a.add_argument('--device-label',default='unspecified');a.add_argument('--output',type=Path,default=Path('performance-report.json'))
     args=a.parse_args();base=args.base.rstrip('/');u=urlsplit(base)
     if u.scheme not in ('http','https') or u.hostname not in ('localhost','127.0.0.1') or u.username or u.password or u.query or u.fragment:
         a.error('Use an isolated loopback game instance only.')
-    seconds=args.seconds if args.seconds is not None else {'smoke':0,'full':20,'soak':600}[args.suite]
+    seconds=args.seconds if args.seconds is not None else {'smoke':0,'full':20,'soak':600,'rebirth':20}[args.suite]
     if not math.isfinite(seconds) or not 0<=seconds<=900 or not 320<=args.width<=2560 or not 180<=args.height<=1440:
         a.error('Invalid measurement duration or viewport.')
     from playwright.sync_api import sync_playwright

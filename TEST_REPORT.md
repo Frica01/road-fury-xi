@@ -569,3 +569,21 @@
 - 新增三视口真实More入口可达、固定标题、原生回调JS模拟、浏览器Back、练习例外及原生安全区；现有下载/比赛HUD等保留。源码核查完成，真实候选CI、实机手势、截图待验；不宣称通过。
 
 - 47260170312：FAST/PWA/Docker通过；UI练习开赛后More错误可见。真实本地Chromium最小双dialog复现可信点击微任务先于目标处理，改任务级fallback后练习不恢复父层；项目原断言保留、增加父层关闭及跨帧截图，完整三视口仍待CI。
+
+
+## REBIRTH 01 基线（实验分支，2026-12-04）
+- 固定 310667944dcbb9960c284cc9a08a71530cbe4988 的真实源码在V8执行数值基线，36地图距离组合、12转向组合、有限差分/侧滑边界/合成帧尾断言通过；数据与方法见 [BASELINE-01](docs/rebirth/BASELINE-01.md)。不是完整Node npm test或实际驾驶。
+- 取回历史CI47249695115 artifact15800546039校验SHA/CRC，18/18软件WebGL冒烟通过；3–5帧/组、GPU null，不作实际硬件指标。本地无完整可运行源码/Docker，新候选完整FULL、24场软件冒烟、6场长样本与实体GPU待执行或回读；原验收不降低。
+
+
+## REBIRTH 02 实验数值测试
+- 162864激活及反馈组合，6组弯密度、4断桥侧道、12固定侧向轨迹及几何代理通过V8；实际Node/FULL/三图PNG及真机待验。前轮漏id推断已撤销，原报告反事实保留；详[DRIFT-02](docs/rebirth/DRIFT-02.md)。
+
+## REBIRTH 02 追加前序失败修复（独立后继）
+- PR57 CI47268565906 FAST/regression success，container 144825296465 failure，实际日志：release_browser_test.py L323 #resultRetry 可见可用却被 homeMoreDialog 拦截，20s超时；此前18图引擎/新增6图真实渲染通过，后续性能矩阵未运行。非曲率故障。旧UI只有特定click清pending，程序化QA reset可绕过；统一开赛生命周期road-race-start，取消pending并关闭已开More，保留子菜单返回逻辑与原Retry真实click。新增显示More后开赛断言，不force、不移除原门禁。实际修复是否通过待新CI。
+- PR58 HEAD 99d218e836a5ac14d8c7cad9b9f1304f767605ea / tree 24627d77ae1ef0c8edc390f5bc9338f2806ef2db / CI47269399870 FAST success，FULL运行中，不改原候选、不取消。新后继分支rebirth/02-dialog-fix叠加全部差异，原FULL保持。main不变；不升级版本、不重打APK、不部署。
+
+
+## REBIRTH 02 追加源码合同修复（独立后继）
+- PR58 CI47269399870 regression failure，实际job144828087269日志明确：tests/ride_test.mjs L13 profile赋值次数3!==2；tests/landmarks_test.mjs L18 缺少原roadCenter(d,raceTerrain.id)调用字面。两个新增REBIRTH Node测试实际均PASS；其余container查询时运行。不是新数值断言失败。保留原测试不改：菜单退实验仅剥除rebirth属性并保留同一profile字段；正常bank/center调用显式保持原表达式，实验分支单独传true。实际源码静态复查原赋值次数2、9个landmark token均保留；完整Node待CI。
+- PR59 HEAD 802f28913ad4e08de2d5cb4138c7e1f58e946bf5 tree 16882ea5487a8bf6c6a8d387d50d4fae429e1570 / CI47269596384运行中，保留原候选不修改/取消。新累积候选rebirth/02-contract-fix，不合并main，不改原CI/版本/存档/协议/APK、不部署。待实际候选FULL、三图截图及动态净空验收。
