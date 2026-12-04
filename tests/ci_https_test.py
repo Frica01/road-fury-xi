@@ -53,24 +53,41 @@ with tempfile.TemporaryDirectory() as temp:
             assert page.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(m=>new URL(m.scope,location.href).href)")==BASE
             assert page.evaluate("fetch('assets/favicon.ico').then(r=>r.ok)")
             print('PASS actual Chromium /road/ PWA scope, manifest, relative WS/save/ICO; leaf SPKI only, separate CA-verified TLS smoke',flush=True)
-            # Simulate only a rejected HEAD; GET still traverses real Caddy and Docker.
-            # The UI must allow a trusted click and produce the exact signed APK.
+            # Exact real signed bytes through Caddy, using native anchor navigation
+            # in desktop and touch-enabled Android Chromium contexts. No HEAD.
             apk_url=BASE+'downloads/ROAD-FURY-XI.apk'
-            page.route(apk_url,lambda route:route.abort() if route.request.method=='HEAD' else route.continue_())
-            page.locator('#homeMoreOpen').click()
-            entry=page.locator('#androidDownload')
-            entry.scroll_into_view_if_needed()
-            entry.click()
-            page.wait_for_function("document.querySelector('#androidDownloadStatus').textContent.includes('检查未完成')")
-            link=page.locator('#androidDownloadLink')
-            assert link.is_visible() and link.evaluate('e=>e.href')==apk_url
-            with page.expect_download(timeout=20000) as event:
-                link.click()
-            download=event.value
-            assert download.suggested_filename=='ROAD-FURY-XI.apk'
-            actual=download.path().read_bytes()
-            assert len(actual)==expected['size'] and hashlib.sha256(actual).hexdigest()==expected['sha256']
-            print('PASS actual Chromium direct APK GET through CA-verified Caddy prefix after failed HEAD',flush=True)
+            for mobile in (False,True):
+                if mobile:
+                    mobile_ctx=browser.new_context(viewport={'width':844,'height':390},is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',service_workers='allow')
+                    mobile_ctx.set_default_timeout(20000)
+                    page=mobile_ctx.new_page()
+                    page.goto(BASE+'?qa=1',wait_until='domcontentloaded')
+                probes=[]
+                def observe(route):
+                    if route.request.method=='HEAD':
+                        probes.append('HEAD')
+                        return route.abort()
+                    route.continue_()
+                page.route(apk_url,observe)
+                page.locator('#homeMoreOpen').click()
+                entry=page.locator('#androidDownload')
+                entry.scroll_into_view_if_needed()
+                entry.click()
+                link=page.locator('#androidDownloadLink')
+                assert link.is_visible() and link.evaluate('e=>e.href')==apk_url
+                assert link.get_attribute('download') is None
+                with page.expect_download(timeout=20000) as event:
+                    if mobile:
+                        link.tap()
+                    else:
+                        link.click()
+                download=event.value
+                assert download.suggested_filename=='ROAD-FURY-XI.apk'
+                actual=download.path().read_bytes()
+                assert len(actual)==expected['size'] and hashlib.sha256(actual).hexdigest()==expected['sha256']
+                assert not probes,probes
+                print('PASS real Caddy native APK navigation and signed bytes, mobile emulation='+str(mobile),flush=True)
+                if mobile: mobile_ctx.close()
             browser.close()
     finally:
         run('docker','stop',NAME)
