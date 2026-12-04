@@ -939,6 +939,29 @@ with sync_playwright() as p:
             # Previous map screenshots are retained; handling state tested separately.
             drift.evaluate('roadQA.menu()')
             assert not drift.evaluate('roadQA.driftLayoutAudit().experimental')
+        # Sequential same-entity comparison; actual moving traffic and physics.
+        outcomes={}
+        for driver in ('straight','human','technical'):
+            start=drift.evaluate("""driver=>{roadQA.menu();document.getElementById('raceType').value='free';document.getElementById('climateMode').value='day';document.getElementById('autoGas').checked=false;roadQA.start('cyber');roadQA.scenario({d:100,x:0,v:50,nitro:100,shield:0,clearTraffic:true});return roadQA.liveDriftStart({style:driver,seed:17,distance:100,withTraffic:true})}""",driver)
+            assert not start['reward'] and not start['ghost'] and not start['finish'] and start['obstacle']['d']==139,start
+            if driver=='human': drift.evaluate("roadQA.keys('w',true)")
+            drift.evaluate('roadQA.step(75)')
+            if driver=='human': drift.evaluate("roadQA.keys('w',false)")
+            out=drift.evaluate('roadQA.liveDriftAudit()')
+            assert out['cashUnchanged'] and out['stageUnchanged'] and not out['reward'] and out['command'],out
+            outcomes[driver]=out
+            frame=drift.evaluate('roadQA.driftFrameEvidence()')
+            (evidence/('rebirth-live-'+driver+'-canvas.png')).write_bytes(base64.b64decode(frame.pop('png').split(',',1)[1]))
+            drift.screenshot(path=str(evidence/('rebirth-live-'+driver+'.png')),timeout=90000)
+            assert frame['unchanged'] and frame['colors']>12 and frame['lit']>.1,frame
+        print('REBIRTH LIVE actual moving traffic encounter',outcomes,flush=True)
+        assert outcomes['straight']['contacts']>0,outcomes
+        assert outcomes['human']['contacts']==outcomes['straight']['contacts'] and abs(outcomes['human']['d']-outcomes['straight']['d'])<.1,outcomes
+        assert outcomes['technical']['contacts']<=outcomes['straight']['contacts'],outcomes
+        taken=drift.evaluate('roadQA.liveDriftTakeover()')
+        assert taken['style']=='human' and taken['command'] is None,taken
+        drift.evaluate('roadQA.menu()')
+        assert drift.evaluate('roadQA.liveDriftAudit()===null')
         assert not drift_errors,drift_errors
         print('PASS REBIRTH experimental three-map render and legacy timed layout isolation',flush=True)
     finally:
@@ -964,6 +987,14 @@ with sync_playwright() as p:
             evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
             evidence.mkdir(parents=True,exist_ok=True)
             touch.screenshot(path=str(evidence/'rebirth-dual-drift-844x390.png'),timeout=90000)
+            # PR61 screenshot was nearly black; capture both render paths at the same tick.
+            dual_frames=[]
+            for raw in (False,True):
+                frame=touch.evaluate('raw=>roadQA.driftFrameEvidence(raw)',raw)
+                (evidence/('rebirth-dual-drift-'+('raw' if raw else 'display')+'.png')).write_bytes(base64.b64decode(frame.pop('png').split(',',1)[1]))
+                dual_frames.append(frame)
+            print('REBIRTH dual visual audit',dual_frames,flush=True)
+            assert all(f['unchanged'] and f['colors']>12 and f['lit']>.1 for f in dual_frames),dual_frames
         finally:
             cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
             cdp.detach()
@@ -973,10 +1004,20 @@ with sync_playwright() as p:
         for map_id,gap in (('road',940),('jungle',2780)):
             touch.evaluate("""m=>{roadQA.menu();document.getElementById('raceType').value='free';roadQA.start(m);roadQA.scenario({d:97,x:0,v:60,nitro:100,clearTraffic:true});const k=roadQA.driftLayoutAudit(97,0,60).curve>0?'d':'a';roadQA.keys(k,true);roadQA.keys('w',true);roadQA.step(12);roadQA.keys(' ',true);roadQA.step(2);roadQA.keys(' ',false);roadQA.keys(k,false);roadQA.keys('w',false)}""",map_id)
             assert touch.evaluate("roadQA.state().jumpY>0 && roadQA.driftAudit().slip===0")
+            frame=touch.evaluate("roadQA.driftFrameEvidence()")
+            (evidence/("rebirth-flight-"+map_id+".png")).write_bytes(base64.b64decode(frame.pop("png").split(",",1)[1]))
+            assert frame["unchanged"] and frame["colors"]>12 and frame["lit"]>.1,frame
             touch.evaluate("""d=>{roadQA.scenario({d:d-1,x:0,v:65,shield:0});roadQA.keys('w',true);roadQA.step(4);roadQA.keys('w',false)}""",gap)
             assert touch.evaluate("roadQA.state().v===0 && roadQA.driftAudit().slip===0")
+            frame=touch.evaluate("roadQA.driftFrameEvidence()")
+            (evidence/("rebirth-gap-"+map_id+".png")).write_bytes(base64.b64decode(frame.pop("png").split(",",1)[1]))
+            assert frame["unchanged"] and frame["colors"]>12 and frame["lit"]>.1,frame
             touch.evaluate('roadQA.rescue()')
             assert touch.evaluate("roadQA.driftAudit().slip===0 && roadQA.state().finite")
+            touch.evaluate("roadQA.step(2)")
+            frame=touch.evaluate("roadQA.driftFrameEvidence()")
+            (evidence/("rebirth-rescue-"+map_id+".png")).write_bytes(base64.b64decode(frame.pop("png").split(",",1)[1]))
+            assert frame["unchanged"] and frame["colors"]>12 and frame["lit"]>.1,frame
         touch.evaluate('roadQA.menu()')
         assert not touch.evaluate('roadQA.driftLayoutAudit().experimental')
         print('PASS REBIRTH mobile dual touch, boost, release, airborne, crossing and rescue drift state',flush=True)
