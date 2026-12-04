@@ -64,6 +64,11 @@ def dual_touch(page,w,h,hand):
     assert page.evaluate("roadQA.touchAudit().joyPointer===null && roadQA.touchAudit().joyX===0 && !document.querySelector('#nitroBtn').classList.contains('active')")
     print('PASS aligned dual touch',w,h,hand,flush=True)
 
+def inspect_home(page,w,h):
+    state=page.evaluate("""()=>{const q=s=>document.querySelector(s),box=e=>e.getBoundingClientRect(),root=q('#overlay'),layout=q('.menu-layout'),nav=q('.play-nav'),header=q('.menu-header'),setup=q('.setup-panel'),world=q('.world-panel'),visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden',inside=e=>{const r=box(e);return r.left>=-2&&r.top>=-2&&r.right<=innerWidth+2&&r.bottom<=innerHeight+2},controls=['#start','#worldOpen','#homeMoreOpen','#onlineOpen','#careerOpen','#wardrobeOpen','#achievementOpen','#modeDescription','.home-difficulty','#settings .home-distance',roadViewport.handheld?'[data-select-id=raceType]':'#raceType',roadViewport.handheld?'[data-select-id=raceDistance]':'#raceDistance'].map(q),nodes=[root,layout,nav,header,setup,world];return {fit:controls.every(e=>visible(e)&&inside(e)),noScroll:nodes.every(e=>e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2),scroll:nodes.map(e=>[e.className,e.clientHeight,e.scrollHeight,e.clientWidth,e.scrollWidth]),single:visible(q('#start'))&&!visible(q('#quickStart')),navBelow:nav.offsetTop>=layout.offsetTop+layout.offsetHeight-1,worldCard:q('#worldOpen').parentElement===q('#sceneHero'),buttons:controls.filter(e=>e.matches('button')).every(e=>e.offsetHeight>=44),description:q('#modeDescription').scrollWidth<=q('#modeDescription').clientWidth+2}}""")
+    assert all(state[k] for k in ('fit','noScroll','single','navBelow','worldCard','buttons','description')),(w,h,state)
+    print('PASS compact home one-screen',w,h,state,flush=True)
+
 def start_mode(page,mode):
     page.evaluate("""mode=>{roadQA.menu();document.querySelector('#raceType').value=mode;syncModeDescription();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true});roadQA.step(3);roadQA.renderEvidence()}""",mode)
 
@@ -75,7 +80,49 @@ with sync_playwright() as p:
         page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
         page.wait_for_function('window.roadEngineReady===true && !!window.roadQA',timeout=120000)
         page.evaluate("document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'))")
+        page.screenshot(path=str(out/f'home-polish-{w}x{h}.png'))
+        inspect_home(page,w,h)
         page.screenshot(path=str(out/f'smart-menu-{w}x{h}.png'))
+        # Actual landscape selector, existing mode disable rules and one-screen longest copy.
+        for mode in ('survival','free','item'):
+            page.locator('[data-select-id="raceType"]').click()
+            page.locator('#landscapeChoiceOptions button[data-value="'+mode+'"]').click()
+            assert page.locator('#raceType').input_value()==mode
+            assert page.locator('#difficulty').is_disabled()==(mode=='free')
+            assert page.locator('#raceDistance').is_disabled()==(mode=='free')
+            inspect_home(page,w,h)
+        # Tap the real art (not the button) to open the existing world selector.
+        art=page.locator('#sceneArt').bounding_box()
+        page.mouse.click(art['x']+art['width']*.25,art['y']+art['height']*.25)
+        assert page.locator('#worldDialog').is_visible()
+        page.locator('#worldDialog [data-category=real]').click()
+        page.locator('#worldDialog [data-world-draft=road]').click()
+        page.locator('#worldConfirm').click()
+        assert page.locator('#sceneName').inner_text()=='现代公路'
+        for entry,dialog,close in (('onlineOpen','onlineDialog','onlineClose'),('careerOpen','careerDialog','careerClose'),('achievementOpen','achievementDialog','achievementClose')):
+            page.locator('#'+entry).click(timeout=90000)
+            assert page.locator('#'+dialog).is_visible()
+            page.locator('#'+close).click()
+        page.locator('#homeMoreOpen').click()
+        page.screenshot(path=str(out/f'home-more-{w}x{h}.png'))
+        page.locator('#saveOpen').click()
+        assert page.locator('#saveDialog').is_visible() and not page.locator('#homeMoreDialog').is_visible()
+        page.locator('#saveClose').click()
+        page.locator('#homeMoreOpen').click()
+        page.locator('#guideOpen').click()
+        assert page.locator('#accessGuide').is_visible()
+        page.locator('#guideClose').click()
+        page.locator('#homeMoreOpen').click()
+        page.locator('#advancedOpen').click()
+        assert page.locator('#advancedSettings').is_visible()
+        page.locator('[data-settings-category=cheats]').click()
+        assert page.locator('#secretPanel').is_visible()
+        page.evaluate("document.querySelector('#advancedSettings').close()")
+        # Enter by the single visible action; retain all prior HUD tests.
+        page.locator('#start').click(timeout=90000)
+        page.wait_for_function("document.body.classList.contains('playing')",timeout=90000)
+        page.evaluate("roadQA.menu()")
+        inspect_home(page,w,h)
         page.locator('#wardrobeOpen').click(timeout=90000)
         page.locator('[data-view=vehicle]').click()
         page.locator('[data-mount-id=horse]').click()
