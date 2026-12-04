@@ -360,17 +360,20 @@ applyTouchPreferences();
  button.addEventListener('click',async()=>{
   if(dialog.open)return;
   const ticket=++generation;
-  link.hidden=true;status.textContent='正在检查安装包…';dialog.showModal();
+  // HEAD is advisory: a proxy/browser may reject it even when the GET works.
+  // Keep the fixed same-origin download link available from the trusted click.
+  const url=new URL(link.getAttribute('href'),location.href);
+  if(url.origin!==location.origin)return;
+  link.hidden=false;status.textContent='可直接下载 · 正在检查安装包信息…';dialog.showModal();
   try{
-   const url=new URL(link.getAttribute('href'),location.href);
-   if(url.origin!==location.origin)throw Error('unexpected origin');
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
    let response;try{response=await fetch(url,{method:'HEAD',cache:'no-store',redirect:'error',credentials:'omit',signal:controller.signal});}finally{clearTimeout(timer);}
    if(ticket!==generation||!dialog.open)return;
    const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase(),size=Number(response.headers.get('content-length'));
-   if(!response.ok||type!=='application/vnd.android.package-archive'||!Number.isSafeInteger(size)||size<=0)throw Error('installer not available');
-   status.textContent='安装包已就绪 · '+(size/1048576).toFixed(2)+' MB';link.hidden=false;
-  }catch(e){if(ticket===generation&&dialog.open){status.textContent='安装包暂未上传，请继续体验网页版。';link.hidden=true;}}
+   if(!response.ok){status.textContent='安装包检查返回 HTTP '+response.status+'，仍可尝试直接下载。';return;}
+   if(type!=='application/vnd.android.package-archive'||!Number.isSafeInteger(size)||size<=0){status.textContent='无法确认安装包信息，仍可尝试直接下载。';return;}
+   status.textContent='安装包已就绪 · '+(size/1048576).toFixed(2)+' MB';
+  }catch(e){if(ticket===generation&&dialog.open){status.textContent='安装包检查未完成，仍可直接下载；微信内请使用系统浏览器。';}}
  });
  document.getElementById('androidDownloadClose').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{if(!dialog.open){++generation;link.hidden=true;}});

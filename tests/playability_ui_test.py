@@ -38,7 +38,7 @@ with sync_playwright() as w:
         assert rows['navTop']>=rows['layoutTop']+rows['layoutHeight']-1 and rows['navRow']=='3' and rows['layoutRow']=='2',rows
         assert p.locator('#worldOpen').evaluate("e=>e.parentElement.id==='sceneHero'")
         assert p.locator('#homeMoreOpen').is_visible()
-        # Download entry: never expose a broken APK URL or treat an HTML error page as an installer.
+        # HEAD is advisory; keep the original direct GET accessible on failure.
         p.locator('#homeMoreOpen').click()
         assert p.locator('#homeMoreDialog').is_visible()
         entry=p.locator('#androidDownload')
@@ -47,23 +47,32 @@ with sync_playwright() as w:
         bounds=entry.bounding_box()
         assert bounds['x']>=-2 and bounds['y']>=-2 and bounds['x']+bounds['width']<=width+2 and bounds['y']+bounds['height']<=height+2,bounds
         apk='http://rf-ui.test/downloads/ROAD-FURY-XI.apk'
-        p.route(apk,lambda route:route.fulfill(status=200,headers={'Content-Type':'text/html','Content-Length':'20'},body='not an apk'))
-        entry.click()
-        p.wait_for_function("document.querySelector('#androidDownloadStatus').textContent.includes('暂未上传')")
-        assert p.locator('#androidDownloadLink').is_hidden()
-        p.locator('#androidDownloadClose').click()
-        p.wait_for_function("document.querySelector('#homeMoreDialog').open")
-        p.unroute(apk)
-        p.route(apk,lambda route:route.fulfill(status=200,headers={'Content-Type':'application/vnd.android.package-archive','Content-Length':'1048576'},body=''))
-        entry.click()
-        p.wait_for_function("!document.querySelector('#androidDownloadLink').hidden")
-        assert p.locator('#androidDownloadLink').get_attribute('href')=='downloads/ROAD-FURY-XI.apk'
-        assert '1.00 MB' in p.locator('#androidDownloadStatus').inner_text()
-        p.locator('#androidDownloadClose').click()
-        p.wait_for_function("document.querySelector('#homeMoreDialog').open")
+        binary=(root/'downloads/ROAD-FURY-XI.apk').read_bytes()
+        import hashlib
+        for code,head_type,head_length,marker in [(200,'text/html','20','无法确认'),(404,'text/plain','0','HTTP 404'),(200,'application/vnd.android.package-archive',None,'无法确认'),(0,None,None,'检查未完成'),(200,'application/vnd.android.package-archive',str(len(binary)),'安装包已就绪')]:
+            def probe(route):
+                if route.request.method=='HEAD':
+                    if not code: return route.abort()
+                    headers={'Content-Type':head_type}
+                    if head_length is not None: headers['Content-Length']=head_length
+                    return route.fulfill(status=code,headers=headers,body='')
+                return route.fulfill(status=200,headers={'Content-Type':'application/vnd.android.package-archive','Content-Disposition':'attachment; filename="ROAD-FURY-XI.apk"'},body=binary)
+            p.route(apk,probe)
+            entry.click()
+            p.wait_for_function("(marker)=>document.querySelector('#androidDownloadStatus').textContent.includes(marker)",arg=marker)
+            link=p.locator('#androidDownloadLink')
+            assert link.is_visible() and link.get_attribute('href')=='downloads/ROAD-FURY-XI.apk'
+            if code==0:
+                with p.expect_download(timeout=10000) as event:
+                    link.click()
+                download=event.value
+                assert download.suggested_filename=='ROAD-FURY-XI.apk'
+                assert hashlib.sha256(download.path().read_bytes()).digest()==hashlib.sha256(binary).digest()
+            p.locator('#androidDownloadClose').click()
+            p.wait_for_function("document.querySelector('#homeMoreDialog').open")
+            p.unroute(apk)
         p.locator('#homeMoreClose').click()
-        p.unroute(apk)
-        print('PASS Android download availability and header layout',width,height,flush=True)
+        print('PASS Android advisory HEAD failure and actual browser download of signed bytes; header layout',width,height,flush=True)
         # Trusted clicks only; native actions still fire, no persistent effect nodes.
         p.evaluate("window.menuCues=[];window.roadMenuSound=k=>window.menuCues.push(k);window.menuEvents=[];document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.closest('#overlay'))window.menuEvents.push({trusted:e.isTrusted,hidden:document.hidden,button:b.outerHTML.slice(0,400),ink:!!b.querySelector('.rf-menu-ink'),still:b.classList.contains('rf-menu-still'),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,animations:b.getAnimations().length})})")
         chip=p.locator('[role=group][aria-label="难度"] [data-value="2"]')

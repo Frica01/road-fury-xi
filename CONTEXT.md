@@ -125,3 +125,6 @@
 
 
 - 归档只读验收增加真实git archive三件套普通文件/完整字节校验，拒绝LFS/export-ignore/非普通文件；单独记录tar SHA256，此为仅三件套测试快照，不是生产全源码归档。
+
+## APK WEB HOTFIX · 直达下载（2026-12-04）
+用户真实反馈：网页下载失败，但同源公网 https://www.frica01.cn/road/downloads/ROAD-FURY-XI.apk 可成功下载。main 8d34397c967de7b63ae59ae9ddabc4863e07a710 已合并PR69/70，CI47361883166成功；项目Docker COPY/固定下载路由及V4三件套正常。未读取公网HEAD/浏览器网络日志，不声称具体HTTP失败原因。前端HEAD原本要求状态、MIME、长度、无重定向及8秒内响应，任一失败隐藏直链；现在固定同源直链即时可点，HEAD仅提供状态/大小提示，失败/404/MIME或长度异常不禁用实际GET，保留微信系统浏览器/可信来源提示及原生APP隐藏/横屏返回。PWA资源缓存键p97→p98（同步HTML/worker/pwa/smoke，不升级游戏或APK版本），旧页安全退出后激活，无强制刷新/清存档。增加三视口HEAD负例、浏览器下载实际已签APK字节SHA256、真实隔离Caddy/road/的HEAD失败后GET点击验收。仅UI/PWA/HTTPS及累计实际依赖门禁，不修改CI策略、不重打APK、不动独立GPU PR66、不部署。待实际CI。
