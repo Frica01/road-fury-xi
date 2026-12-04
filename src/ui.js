@@ -436,6 +436,8 @@ applyTouchPreferences();
   if(route.trigger.isConnected&&!route.trigger.hidden)route.trigger.focus({preventScroll:true});
  }
  more.addEventListener('click',e=>{
+  // Only an actual open parent owns a return route; hidden/programmatic entries do not.
+  if(!more.open)return;
   const trigger=e.target.closest('button'),id=routes[trigger?.id];if(!id||trigger.disabled)return;
   const route={id,trigger,scroll:grid.scrollTop};pending=route;more.close();
   // Existing entry handlers synchronously open their dialog. If an action is
@@ -447,4 +449,6 @@ applyTouchPreferences();
  document.addEventListener('close',e=>{if(pending&&e.target.id===pending.id&&!e.target.open)restore(pending);},true);
  // Practice is a deliberate transition to the race, not a return to tools.
  document.addEventListener('click',e=>{if(e.target.closest('#guidePractice,#start')&&!e.target.closest('button')?.disabled)pending=null;},true);
+ // Every real race entry (including career/online/QA) cancels a stale tools return.
+ window.addEventListener('gameraceenter',()=>{pending=null;if(more.open)more.close();});
 })();

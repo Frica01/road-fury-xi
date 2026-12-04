@@ -61,7 +61,7 @@
   b.style.setProperty('--game-center-x',(x+pw/2)+'px');b.style.setProperty('--game-center-y',(y+ph/2)+'px');
   window.dispatchEvent(new Event('gameviewportchange'));
  }
- function enter(){active=true;layout();if(fullElement())lock();}
+ function enter(){active=true;window.dispatchEvent(new Event('gameraceenter'));layout();if(fullElement())lock();}
  function leave(){active=false;layout();}
  function point(x,y){return rotated?{x:y-top,y:physicalW-(x-left)}:{x:x-left,y:y-top};}
  window.roadViewport={enter,leave,layout,point,fullscreen,get handheld(){return handheld},get width(){return w||innerWidth},get height(){return h||innerHeight},get rotated(){return rotated},get mobile(){return mobile}};

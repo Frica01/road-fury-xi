@@ -72,3 +72,5 @@
 - 浏览器普通点击/键盘/开赛不主动请求全屏；保留显式手动全屏、逻辑横屏、触摸、PWA和APK原生沉浸；APK UA禁止网页全屏竞争。缓存键p96非游戏版本升级。新增反向浏览器测试及部署安全专项，累计FULL待验。未自动部署、未重打APK、未合并main；候选HEAD/PR/CI待回读。
 
 - SITE ICON（独立接力提交，基于PR67原候选8160906）：用户追加网站标签页ICO；原创橙金赛车头盔/青色护目镜，assets/favicon.ico 16/32/48px，SVG源稿，HTML显式链接与PWA缓存、HTTP smoke及ICO格式断言；仅站点图标，不改变APK图标、游戏版本或原生壳。缓存键p97。原PR67独立FULL仍保留，新候选待验。
+
+- DEPLOY FINAL PATCH：PR67 HEAD 816090628c6c3dae59683a9ffd6ff796d4e17518 CI47291592049 FAST/regression通过（包含deploy_cleanup和fullscreen真实浏览器）；container真实WebGL在resultRetry点击时被homeMoreDialog遮挡，真实Docker部署步骤跳过。保留原断言；仅当More真正打开才记录子层返回，race enter事件清除过期状态并关闭More，新增GPU实验室程序化入口关闭后不恢复More及结算无遮挡断言；实际根因修复待CI复核。用户另授权ICO已并入新候选（先前独立图标提交），不改GPU实验、不重打APK、不部署。
