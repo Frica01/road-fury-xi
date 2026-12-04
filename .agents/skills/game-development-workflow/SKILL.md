@@ -116,3 +116,6 @@ PR/main累计成功main可证明祖先差异；FAST实际checkout tree收据、S
 按AGENTS/CONTEXT及.github/ci/scoped.cjs实际合同；Balance先独立真实测试，其他组不假定跨SHA等价。首次完整FULL和真实主线/失败/跨SHA场景验收后才启用，签名/安全/未知及原未关闭FULL不降级。
 
 V4.7各司其职候选：Balance/PWA真实隔离组、其他组全tracked观察合同，FAST真实Git负例；不把未证明隔离或外部环境的观察收据当复用凭证。正式签名不降级。
+
+## CI REVOLUTION V · 精准归档（V4.8.1独立迁移候选）
+签名前精确独立FULL，正式--formal保持精确FULL。已签三件套后续日常归档需实际源/完整Git对象/签名和ZIP证据、FAST及APK/Docker/HTTPS；无基线、未知/原生/签名或CI迁移仍FULL。SMART新增精确SHA手动入口，仅批准android-build分支，归档job成功（即使signed skipped）才调度，实际验收和部署分离。最新run/attempt及累计失败验证，不因旧成功绕过；实际跨SHA/迁移门禁完成前不启用。不重打APK、不部署。

@@ -55,3 +55,6 @@ SMART 分组：logic、audio、pwa、ui、visual、server、docker。规则 .git
 
 ## V4.8.1 · 正式 APK Actions 自动归档
 在 Android Stable Personal APK 中选择已批准 android-build/ 候选分支，version_code 严格递增。archive_run_id 留空才新建签名；已有正式成功产物填实际 run ID，仅复用归档。源 SHA 独立 FULL 须在签名前成功；真实证书/版本/ZIP/三件套校验通过后一个普通 Git 提交写入 downloads，独立 job 请求新归档SHA的FULL（实际run通过才可合并发布）。不需要Codex单独上传APK；生产仅另行批准，保留现有依赖Git的部署及回滚路径，未验证无Git快照前不切换。
+
+## CI REVOLUTION V · 归档与签名前验收分离（候选）
+签名前精确独立FULL及正式--formal不变；已验证正式三件套的普通归档在迁移通过后走FAST+APK+Docker+HTTPS，实际源FULL/签名/归档Git及ZIP SHA256可验证，否则保持原门禁。Actions归档后显式精确SHA调度SMART，不再触发固定独立FULL；无可信基线/CI迁移/共享核心/原生仍FULL。当前新候选待验，不部署。

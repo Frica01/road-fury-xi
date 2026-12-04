@@ -55,6 +55,10 @@ function plan(){
    try{environment[g]=scope.environment(g);const s=scope.findScope(E,ad,ad.run(baseRun.id),head,id,environment[g],g);if(s){scoped[g]=s;why+='; '+g+' inputs/environment matched actual job '+s.jobId;}}catch(e){console.warn(g+' must execute',e.message)}
   }
  }catch(e){console.warn('Evidence unavailable; planned gates retained',e.message)}
+ // Read-only archive provenance is checked before selecting or reusing narrow gates.
+ // Migration touching the archive verifier must exercise the actual committed V4 receipt.
+ const archiveRequired=kind==='workflow_dispatch'||(base&&!required.includes('full')&&paths.some(p=>p.startsWith('downloads/')))||(kind==='pull_request'&&diff(target,head).includes('tools/archive_signed_apk.py'));
+ if(archiveRequired)cp.execFileSync('python3',['tools/archive_signed_apk.py','--verify-committed'],{stdio:'inherit',timeout:150000});
  if(!base)paths=git('ls-files').split('\n').filter(Boolean);
  checkFiles(paths);
  const full=!reuse&&required.includes('full'),groups=full||reuse?[]:required.filter(g=>!scoped[g]),receipt={schema:4,scopeContract:cfg.scopeContract,environment,scoped,repository:repo,event:kind,runId:id,attempt,head,tree,base,baseRun,required,full,groups,reuse,why};

@@ -19,3 +19,5 @@
 原V4.6约定保持直到V4.7真实迁移验收完成。试点仅Balance可证明闭包：四个原测试、五个读取/执行的src、package.json、CI/锁输入、固定Node/action与真实runner环境；通过独立临时目录实际执行。其他组仍执行原必要专项，不因哈希猜测隔离。新真实FULL含独立balance；schema4扩展scoped来源/环境，累计失败范围、实际run/attempt/job和Git输入SHA256复算，失败/过期/新attempt/不明环境拒绝。首次迁移FULL、主线和正反例仍需实际验收；不得声称全面生效。正式签名/重大版本独立FULL原样。PR69/GPU不动。
 
 V4.7各司其职候选：以scope-contracts.json为输入合同，Balance/PWA静态独立原测试，其他组观察收据不允许跨SHA；原生Java/Manifest/XML信任边界保持FULL。首次真实迁移未完成前不启用。
+
+- CI REVOLUTION V（V4.8.1迁移候选，未启用）：签名前独立FULL与日常已签APK归档专项分离；普通三件套变更仅在真实源及归档/累计证据充分且迁移验收后可精准放行。原正式--formal、未知/CI迁移FULL、设备/部署门禁不变。参见CONTEXT及项目Skill。
