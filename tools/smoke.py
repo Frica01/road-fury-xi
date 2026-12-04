@@ -38,16 +38,16 @@ def main():
         with urllib.request.urlopen(base+path,timeout=10) as resp: return resp.read()
     health=json.loads(get('/healthz')); assert health['ok'] and health['version']=='13.6-RC1' and health['protocol']==6,health
     print('PASS health version and protocol')
-    html=get('/');assert b'onlineDialog' in html and b'v136rc1p95' in html
-    assert b'v136rc1p95' in get('/sw.js')
-    assert b'WebSocket' in get('/src/online.js?v=v136rc1p95')
+    html=get('/');assert b'onlineDialog' in html and b'v136rc1p96' in html
+    assert b'v136rc1p96' in get('/sw.js')
+    assert b'WebSocket' in get('/src/online.js?v=v136rc1p96')
     if not args.source:
         assert b'./vendor/three/' in html
         assert len(get('/vendor/three/build/three.module.js'))>100000
-        assert b"from '../vendor/three/build/three.module.js'" in get('/src/game.js?v=v136rc1p95')
-        assert b"from 'three'" not in get('/src/game.js?v=v136rc1p95')
+        assert b"from '../vendor/three/build/three.module.js'" in get('/src/game.js?v=v136rc1p96')
+        assert b"from 'three'" not in get('/src/game.js?v=v136rc1p96')
         print('PASS same-origin Three.js and direct module imports')
-        for path in ('/src/game.js?v=v136rc1p95','/vendor/three/build/three.module.js'):
+        for path in ('/src/game.js?v=v136rc1p96','/vendor/three/build/three.module.js'):
             raw=get(path)
             req=urllib.request.Request(base+path,headers={'Accept-Encoding':'gzip'})
             with urllib.request.urlopen(req,timeout=10) as resp:

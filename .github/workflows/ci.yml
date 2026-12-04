@@ -38,6 +38,7 @@ jobs:
           key: npm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json') }}
       - run: bash -n deploy.sh rollback.sh
       - run: python -m py_compile tools/deploy.py
+      - run: python tests/deploy_cleanup_test.py
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: |
@@ -135,9 +136,13 @@ jobs:
           RF_STATE_DIR: ${{ runner.temp }}/road-fury-deploy
         run: |
           bash deploy.sh adopt
+          docker image tag road-fury:latest road-fury:git-000000000000-20261204T000000Z-00000000
+          docker image tag road-fury:latest rf-unrelated-ci:keep
           bash deploy.sh "$GITHUB_SHA"
           python tools/smoke.py http://127.0.0.1:18080 --rooms
           bash rollback.sh
+          test "$(docker image ls road-fury --format '{{.Repository}}:{{.Tag}}')" = road-fury:latest
+          docker image inspect rf-unrelated-ci:keep >/dev/null
           python tools/smoke.py http://127.0.0.1:18080 --rooms
           find "$RF_STATE_DIR/backups" -name '*.sqlite3' -type f | grep .
       - if: always()

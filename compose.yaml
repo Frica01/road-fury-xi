@@ -4,7 +4,7 @@ services:
       context: .
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
-    image: road-fury:13.6-rc1
+    image: road-fury:latest
     container_name: road-fury-server
     restart: unless-stopped
     ports:

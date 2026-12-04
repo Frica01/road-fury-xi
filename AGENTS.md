@@ -6,7 +6,7 @@
 3. 按任务展开 [开发档案](开发文档.md)、[TEST_REPORT](TEST_REPORT.md)、[CHANGELOG](CHANGELOG.md)、[README](README.md)、[上线验收清单](上线验收清单.md)、[DEPLOYMENT](DEPLOYMENT.md)。原 AGENTS 全文见 [历史档案](docs/history/AGENTS-pre-memory-v4.4.md)；旧“当前/最高优先级”、旧版本及历史批准不能自动复活。无 CONTEXT 时恢复原全量入口。
 
 ## 长期项目合同
-- 手机优先：从打开到比赛、暂停、结算、所有弹窗统一逻辑横屏；真实横屏优先、竖持坐标映射。固定键位/左右镜像、浮动摇杆、多指独立输入与释放，控件避让安全区而非压缩画布。首次有效主菜单交互才尝试浏览器系统全屏，尊重拒绝/退出；PWA不重复申请，APK原生沉浸保留系统手势/IME。真实设备与软件渲染、回调模拟严格区分。
+- 手机优先：从打开到比赛、暂停、结算、所有弹窗统一逻辑横屏；真实横屏优先、竖持坐标映射。固定键位/左右镜像、浮动摇杆、多指独立输入与释放，控件避让安全区而非压缩画布。浏览器仅显式全屏按钮才请求系统全屏，普通点击/开赛不自动申请，尊重拒绝/退出；PWA不重复申请，APK原生沉浸保留系统手势/IME。真实设备与软件渲染、回调模拟严格区分。
 - 保持纯JS/Three.js 0.160.1、FastAPI、WebSocket protocol 6、单 Uvicorn worker（内存房间）、旧存档/ID/备份格式1；未经授权不改物理、数值、协议、签名、依赖或版本。单机/联机/QA/娱乐局奖励隔离；正式座驾所有权仅save.mounts，frica仅单机临时使用，NORMAL恢复合法装备，本局污点不可洗掉。AI不按排名/差距作弊；服务端裁决非权威物理/完整反作弊。原创骑手/座驾/音频，统一衣橱不按性别分类，公开发行前核查素材与依赖授权。
 - Git：已授权路线滚动开发，不等待日常CI才开展下一已授权阶段；按依赖验收合并，默认合并main不等于发布。当前冻结/独立实验/禁止合并优先；精确HEAD证据、累计失败/取消不能跳过。FAST/SMART按实际路径并集，核心/未知/正式签名/原生/CI迁移等按本项目FULL，不擅用新窄门禁。纯Markdown无累计代码仅FAST；不强推、不自动skip CI、不改待验候选、不虚报。
 - 生产固定干净SHA独立FULL（regression/container）及原真机/公网/权利/回滚/用户批准；运行 node .github/ci/release-gate.cjs，不用SMART或旧SHA替代。ChatGPT开发、GitHub验收打包、Codex+SSH独立批准部署；核对实际Compose/ECR override，不自动部署或重打APK。保留road-fury-saves、独立road-fury-local-saves及SQLite一致性备份/配置，禁止 down -v、提交.env/密钥/真实玩家数据或未经授权覆盖存档。
