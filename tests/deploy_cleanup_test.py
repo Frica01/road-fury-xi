@@ -36,18 +36,24 @@ class Safety(unittest.TestCase):
             run.assert_not_called()
 
     def test_switch_failure_pins_and_restores_without_cleanup(self):
-        old={'image':d.ACTIVE,'image_id':'old','config':{},'commit':'a'}
-        candidate={'image':'candidate','image_id':'new','config':{},'commit':'b'}
-        state={'current':old,'previous':None,'pending':None,'project':'test'}
-        with patch.object(d,'runtime_config',side_effect=lambda c,i:{}),patch.object(d,'stamp',return_value='20261204T000000Z-12345678'),patch.object(d,'run') as run,patch.object(d,'write_state') as write,patch.object(d,'tag_active') as tag,patch.object(d,'start',side_effect=[None,None]) as start,patch.object(d,'public_health',side_effect=RuntimeError('TLS')),patch.object(d,'image_id',return_value='old'),patch.object(d,'cleanup') as cleanup:
-            with self.assertRaisesRegex(RuntimeError,'previous service restored'): d.switch(state,candidate,'backup')
-            run.assert_called_once_with('docker','image','tag','old','road-fury:rollback-20261204T000000Z-12345678')
-            self.assertEqual([call.args[0] for call in tag.call_args_list],['new','old'])
-            self.assertEqual([call.args[0]['image_id'] for call in start.call_args_list],['new','old'])
-            self.assertEqual(state['current']['image_id'],'old')
-            self.assertIsNone(state['pending'])
-            self.assertEqual(write.call_count,2)
-            cleanup.assert_not_called()
+        for hosted in (False,True):
+            with self.subTest(hosted=hosted), patch.dict(os.environ,{'GITHUB_ACTIONS':'true' if hosted else 'false','RUNNER_ENVIRONMENT':'github-hosted' if hosted else ''}):
+                old={'image':d.ACTIVE,'image_id':'old','config':{},'commit':'a'}
+                candidate={'image':'candidate','image_id':'new','config':{},'commit':'b'}
+                state={'current':old,'previous':None,'pending':None,'project':'test'}
+                with patch.object(d,'runtime_config',side_effect=lambda c,i:{}),patch.object(d,'stamp',return_value='20261204T000000Z-12345678'),patch.object(d,'run') as run,patch.object(d,'write_state') as write,patch.object(d,'tag_active') as tag,patch.object(d,'start',side_effect=[None,None]) as start,patch.object(d,'public_health',side_effect=RuntimeError('TLS')),patch.object(d,'image_id',return_value='old'),patch.object(d,'cleanup') as cleanup:
+                    with self.assertRaisesRegex(RuntimeError,'previous service restored'): d.switch(state,candidate,'backup')
+                    expected=[('docker','image','tag','old','road-fury:rollback-20261204T000000Z-12345678')]
+                    if hosted:
+                        expected.extend([('docker','inspect','--format','{{json .State.Health}}','road-fury-server'),
+                                         ('docker','logs','--tail','80','road-fury-server')])
+                    self.assertEqual([c.args for c in run.call_args_list],expected)
+                    self.assertEqual([call.args[0] for call in tag.call_args_list],['new','old'])
+                    self.assertEqual([call.args[0]['image_id'] for call in start.call_args_list],['new','old'])
+                    self.assertEqual(state['current']['image_id'],'old')
+                    self.assertIsNone(state['pending'])
+                    self.assertEqual(write.call_count,2)
+                    cleanup.assert_not_called()
 
     def test_historical_checkout_readable_and_journal_stays_private(self):
         # Actual Git worktree, not mocked mode bits. No Docker or real data.
