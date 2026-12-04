@@ -27,12 +27,17 @@ with sync_playwright() as w:
         p.evaluate("Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});Object.defineProperty(document,'webkitFullscreenEnabled',{value:false,configurable:true})")
         p.add_script_tag(content=(root/'src/viewport.js').read_text())
         p.add_script_tag(content=ui)
-        assert p.locator('.drive-action #quickStart').is_visible()==(width>=1000)
+        assert not p.locator('#quickStart').is_visible() and p.locator('#start:visible').count()==1
         assert p.locator('#start').evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none' && e.offsetHeight>=44")
         for key in ('onlineOpen','careerOpen','wardrobeOpen','achievementOpen'):
             assert p.locator('#'+key).evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none'")
         assert p.locator('#start').is_visible()
+        assert p.locator('.home-polish .play-nav').evaluate("e=>e.offsetTop>e.parentElement.querySelector('.menu-layout').offsetTop")
+        assert p.locator('#worldOpen').evaluate("e=>e.parentElement.id==='sceneHero'")
+        assert p.locator('#homeMoreOpen').is_visible()
         # Download entry: never expose a broken APK URL or treat an HTML error page as an installer.
+        p.locator('#homeMoreOpen').click()
+        assert p.locator('#homeMoreDialog').is_visible()
         entry=p.locator('#androidDownload')
         assert entry.is_visible() and entry.evaluate('e=>e.offsetHeight>=44')
         bounds=entry.bounding_box()
@@ -45,6 +50,7 @@ with sync_playwright() as w:
         p.locator('#androidDownloadClose').click()
         p.unroute(apk)
         p.route(apk,lambda route:route.fulfill(status=200,headers={'Content-Type':'application/vnd.android.package-archive','Content-Length':'1048576'},body=''))
+        p.locator('#homeMoreOpen').click()
         entry.click()
         p.wait_for_function("!document.querySelector('#androidDownloadLink').hidden")
         assert p.locator('#androidDownloadLink').get_attribute('href')=='downloads/ROAD-FURY-XI.apk'
@@ -90,12 +96,14 @@ with sync_playwright() as w:
             assert p.locator('#touch .top button:visible').count()==2
             assert p.locator('#touch [data-key=v]').is_visible()
             p.evaluate("document.body.classList.remove('playing')")
+        p.locator('#homeMoreOpen').click()
         p.locator('#guideOpen').click()
         assert p.locator('#accessGuide').is_visible() and p.locator('#guidePractice').is_disabled()
         assert p.locator('#resultEquip').get_attribute('hidden') is not None
         p.locator('#guideClose').click()
         # Practice switches only the live form, without a persisted change event.
         p.evaluate("""()=>{const s=document.querySelector('#start'),m=document.querySelector('#raceType');s.disabled=false;window.practiceChanges=0;window.practiceStarts=0;m.addEventListener('change',()=>window.practiceChanges++);s.addEventListener('click',()=>window.practiceStarts++,{once:true});m.value='classic';syncModeDescription();}""")
+        p.locator('#homeMoreOpen').click()
         p.locator('#guideOpen').click()
         p.locator('#guidePractice').click()
         assert p.evaluate("window.roadPracticePrevious==='classic' && window.roadPracticeRequested && document.querySelector('#raceType').value==='free' && window.practiceChanges===0 && window.practiceStarts===1")
@@ -110,12 +118,20 @@ with sync_playwright() as w:
         assert p.evaluate("!document.querySelector('#autoGas').checked && document.querySelector('#autoGasQuick').getAttribute('aria-pressed')==='false'")
         assert p.locator('.play-nav button').count()==4
         assert p.locator('#settings #raceType').count()==1
-        mode_group=p.locator('[role=group][aria-label="比赛模式"]')
+        def choose_mode(code):
+            if width<1000:
+                p.locator('[data-select-id="raceType"]').click()
+                p.locator('#landscapeChoiceOptions button[data-value="'+code+'"]').click()
+            else:
+                p.locator('#raceType').select_option(code)
         for code,expected in [('item','随机道具'),('classic','仅拾取氮气和金币'),('pure','无攻击'),('time','个人最佳成绩'),('free','无排名和奖励'),('survival','连续末位15秒')]:
-            mode_group.locator('[data-value="'+code+'"]').click()
+            choose_mode(code)
             assert p.locator('#raceType').input_value()==code and expected in p.locator('#modeDescription').inner_text()
-            assert p.locator('#modeDescription').evaluate("e=>e.previousElementSibling.getAttribute('aria-label')==='比赛模式' && e.scrollWidth<=e.clientWidth+2")
-        mode_group.locator('[data-value="item"]').click()
+            assert p.locator('#raceType').get_attribute('aria-describedby')=='modeDescription'
+            assert p.locator('#modeDescription').evaluate("e=>e.scrollWidth<=e.clientWidth+2")
+            assert p.locator('#difficulty').is_disabled()==(code in ('free','time'))
+            assert p.locator('#raceDistance').is_disabled()==(code=='free')
+        choose_mode('item')
         p.locator('#start').scroll_into_view_if_needed()
         p.locator('#wardrobeOpen').click()
         assert p.locator('#wardrobe').is_visible()

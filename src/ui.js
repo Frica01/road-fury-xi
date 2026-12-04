@@ -92,7 +92,7 @@ document.getElementById('raceType').addEventListener('change',syncModeDescriptio
  preview.addEventListener('pointerup',e=>{if(swipe?.id!==e.pointerId)return;const p=roadViewport.point(e.clientX,e.clientY),dx=p.x-swipe.x,dy=p.y-swipe.y;swipe=null;if(Math.abs(dx)>=36&&Math.abs(dx)>Math.abs(dy)*1.25)step(dx<0?1:-1);});
  for(const type of ['pointercancel','lostpointercapture'])preview.addEventListener(type,e=>{if(swipe?.id===e.pointerId)swipe=null;});
  dialog.addEventListener('close',()=>{swipe=null;draft=selectedMap;});
- const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);if(byId.has(id)){selectedMap=id;brief(id);open.textContent='更换世界 · '+byId.get(id).querySelector('.map-name').textContent+' ›';if(dialog.open)render(id);}};
+ const oldScene=syncSceneCard;syncSceneCard=function(id){oldScene(id);if(byId.has(id)){selectedMap=id;brief(id);open.textContent='更换世界 ›';open.setAttribute('aria-label','更换世界 · '+byId.get(id).querySelector('.map-name').textContent+' · 18 张地图');if(dialog.open)render(id);}};
  $('raceType').addEventListener('change',()=>{brief(selectedMap);if(dialog.open)render(draft);});
  const previousModeDescription=syncModeDescription;syncModeDescription=function(){previousModeDescription();brief(selectedMap);if(dialog.open)render(draft);};
  syncSceneCard(selectedMap);
@@ -374,4 +374,55 @@ applyTouchPreferences();
  });
  document.getElementById('androidDownloadClose').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{if(!dialog.open){++generation;link.hidden=true;}});
+})();
+
+
+// HOME POLISH: reorganise the existing lobby, preserving every live control and handler.
+(()=>{
+ const $=id=>document.getElementById(id),make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+ const overlay=$('overlay'),shell=overlay.querySelector('.menu-shell'),header=shell.querySelector('.menu-header'),layout=shell.querySelector('.menu-layout'),world=layout.querySelector('.world-panel'),setup=layout.querySelector('.setup-panel'),settings=$('settings');
+ overlay.classList.add('home-polish-overlay');shell.classList.add('home-polish');
+ const nav=shell.querySelector('.play-nav'),oldAction=shell.querySelector('.drive-action');
+ // Legacy quickStart remains mounted because the engine enables and binds it.
+ oldAction.hidden=true;$('quickStart').hidden=true;
+ $('start').setAttribute('aria-describedby','driveSummary');
+ const summary=$('driveSummary');summary.classList.add('home-sr-only');setup.append(summary);
+ layout.after(nav);
+ $('wardrobeLabel').textContent='车库 · 强化';
+ const version=header.querySelector('.version'),brand=header.querySelector('.brand>div:last-child');
+ if(brand)brand.append(version);
+ header.insertBefore($('garage'),$('menuFull'));$('garage').classList.add('home-balance');
+ const garagePanel=setup.querySelector('.garage-panel');if(garagePanel)garagePanel.hidden=true;
+ const hero=$('sceneHero'),worldHeading=world.querySelector('.section-heading');
+ const count=worldHeading.querySelector('span');count.classList.add('home-world-count');hero.append(count,$('worldOpen'));
+ worldHeading.hidden=true;
+ hero.addEventListener('click',e=>{if(!e.target.closest('button')&&!document.querySelector('#worldDialog').open)$('worldOpen').click();});
+ hero.classList.add('home-world-card');
+ const mode=$('raceType'),modeLabel=mode.closest('label'),modeChips=settings.querySelector('[role=group][aria-label="比赛模式"]');
+ const diffChips=settings.querySelector('[role=group][aria-label="难度"]'),diffCaption=diffChips.previousElementSibling,distanceLabel=$('raceDistance').closest('label');
+ modeChips.hidden=true;const modeCaption=settings.querySelector('.rc2-choice-label');if(modeCaption)modeCaption.hidden=true;
+ modeLabel.hidden=false;modeLabel.classList.add('home-mode-label');
+ mode.setAttribute('aria-describedby','modeDescription');
+ settings.querySelector('[data-select-id="raceType"]')?.setAttribute('aria-describedby','modeDescription');
+ const raceRow=make('div','home-race-row'),difficulty=make('div','home-difficulty');
+ difficulty.append(diffCaption,diffChips);distanceLabel.classList.add('home-distance');
+ raceRow.append(difficulty,distanceLabel);
+ settings.append(modeLabel,$('modeDescription'),raceRow);
+ // Preserve the two original distance values and use shorter display text on small screens.
+ for(const opt of $('raceDistance').options)opt.textContent=Number(opt.value)/1000+' km';
+ window.roadRefreshChoices?.();
+ const heading=setup.querySelector('.section-heading');heading.querySelector('h2').textContent='准备出发';
+ setup.append($('start'),$('loading'),$('engineRecovery'));
+ $('rotateTip').hidden=true;
+ const more=make('dialog','rc2-settings home-more-dialog');more.id='homeMoreDialog';more.setAttribute('aria-labelledby','homeMoreTitle');
+ const head=make('header','rc2-dialog-head'),title=make('h2','','更多功能'),close=make('button','','返回主页');
+ title.id='homeMoreTitle';close.id='homeMoreClose';close.type='button';close.onclick=()=>more.close();head.append(title,close);
+ const grid=make('div','home-more-grid');more.append(head,grid);document.body.append(more);
+ const open=make('button','home-more-open','更多 ···');open.id='homeMoreOpen';open.type='button';open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls',more.id);open.onclick=()=>{if(!more.open)more.showModal();};header.append(open);
+ const management=setup.querySelector('.rc2-management');
+ // Move nodes (not copies) to the new top-layer dialog. Hidden native download stays hidden.
+ $('advancedOpen').textContent='游戏设置 ›';$('saveOpen').textContent='存档与云备份 ›';
+ grid.append($('advancedOpen'),$('saveOpen'),$('guestSaveOpen'),$('guideOpen'),$('androidDownload'),$('pwaOpen'),$('menuTools'));
+ if(management)management.hidden=true;
+ more.addEventListener('click',e=>{const target=e.target.closest('button');if(target?.matches('#advancedOpen,#saveOpen,#guestSaveOpen,#guideOpen,#androidDownload,#pwaOpen,#gpuLabOpen,#recordsOpen')&&!target.disabled)more.close();},true);
 })();

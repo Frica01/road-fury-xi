@@ -1015,3 +1015,85 @@ html.rf-native-edge body.mobile.playing{
 html.rf-native-edge body.mobile.playing #hud{padding-left:var(--native-hud-edge)!important;padding-right:var(--native-hud-edge)!important}
 /* The installed shell injects an equal-specificity toolbar right rule after the stylesheet. */
 html.rf-native-edge body.mobile.playing #right,html.rf-native-edge body.mobile.playing #touch .top{right:var(--native-hud-edge)!important}
+
+
+/* HOME POLISH: single-screen logical landscape lobby; only #overlay and its tools. */
+#overlay.home-polish-overlay .home-polish{width:min(1180px,100%);height:min(630px,calc(100dvh - 44px));min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:10px;margin:auto}
+#overlay .home-polish .menu-header{grid-row:1;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;padding:0 0 5px;min-width:0}
+#overlay .home-polish .brand{margin-right:auto;min-width:0}
+#overlay .home-polish .brand .version{text-align:left;margin-top:2px;font-size:10px}
+#overlay .home-polish .brand .version span,#overlay .home-polish .brand .eyebrow{display:none}
+#overlay .home-polish .home-balance{font-size:12px;line-height:1.2;margin:0;color:#f0ce85;min-width:0;text-align:right;overflow-wrap:anywhere}
+#overlay .home-polish .home-more-open{min-height:44px;flex:none;margin:0;padding:6px 12px;border:1px solid #6a8490;border-radius:8px;background:#263c48;color:#e8f1f5;white-space:nowrap;font-weight:700}
+#overlay .home-polish .menu-layout{grid-row:2;display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);min-height:0;gap:10px;align-items:stretch;overflow:hidden}
+#overlay .home-polish .world-panel{display:flex;flex-direction:column;min-width:0;min-height:0;padding:0;overflow:hidden}
+#overlay .home-polish .world-panel #sceneHero{flex:1 1 auto;min-height:95px;height:auto;margin:0;cursor:pointer;touch-action:manipulation}
+#overlay .home-polish .home-world-count{position:absolute;top:9px;left:10px;z-index:2;background:#152633da;color:#f5dfad;border:1px solid #71899780;border-radius:6px;padding:4px 7px;font-size:11px}
+#overlay .home-polish .hero-copy{left:12px;right:12px;bottom:54px}
+#overlay .home-polish .hero-copy h2{margin:4px 0;font-size:clamp(22px,3.3vw,42px)}
+#overlay .home-polish .hero-copy p{margin:3px 0;font-size:12px;line-height:1.25}
+#overlay .home-polish .hero-meta{display:none}
+#overlay .home-polish #worldOpen{position:absolute;z-index:3;right:8px;bottom:7px;width:auto;min-height:44px;margin:0;padding:6px 14px;font-size:13px}
+#overlay .home-polish .world-brief{flex:none;margin:5px 0 0;gap:2px;font-size:11px;line-height:1.25}
+#overlay .home-polish .setup-panel{display:flex;flex-direction:column;justify-content:center;min-height:0;min-width:0;gap:8px;padding:12px;overflow:hidden}
+#overlay .home-polish .setup-panel:has(#engineRecovery:not([hidden])){overflow-y:auto;justify-content:flex-start}
+#overlay .home-polish .setup-panel>.section-heading{margin:0 0 2px}
+#overlay .home-polish #settings{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;min-width:0}
+#overlay .home-polish #settings .home-mode-label{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:4px;font-size:12px}
+#overlay .home-polish #settings select{min-height:44px}
+#overlay .home-polish #modeDescription{font-size:12px;line-height:1.3;min-width:0;margin:0;overflow-wrap:anywhere}
+#overlay .home-polish .home-race-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:7px;align-items:end}
+#overlay .home-polish .home-difficulty{display:grid;gap:3px;min-width:0}
+#overlay .home-polish .home-difficulty .rc2-choice{gap:3px}
+#overlay .home-polish .home-difficulty .rc2-chip{min-width:0;min-height:44px;padding:3px 2px;white-space:nowrap;font-size:12px}
+#overlay .home-polish #settings .home-distance{gap:3px;font-size:11px}
+#overlay .home-polish #start{min-height:50px;margin:0;width:100%;font-size:18px;flex:none}
+#overlay .home-polish #loading{margin:0;line-height:1.15;font-size:11px}
+#overlay .home-polish .play-nav{grid-row:3;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#overlay .home-polish .play-nav :is(#onlineOpen,#careerOpen,#wardrobeOpen,#achievementOpen){background:linear-gradient(150deg,#2c414d,#1d303b);color:#edf3f6;border:1px solid #607884;box-shadow:none;min-height:48px;gap:5px;padding:5px;font-size:13px}
+#overlay .home-polish .play-nav button::before{color:#f4ce8a}
+#overlay .home-polish .play-nav .online-entry-copy>span{display:none}
+#overlay .home-polish .menu-footer,#overlay .home-polish .drive-action,#overlay .home-polish [hidden],#homeMoreDialog [hidden]{display:none!important}
+#overlay .home-polish .home-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#homeMoreDialog{width:min(580px,94vw);padding:12px}
+#homeMoreDialog .home-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+#homeMoreDialog #menuTools{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#homeMoreDialog #menuTools>div{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:0!important}
+#homeMoreDialog button{min-height:44px;min-width:0;margin:0;padding:7px 9px;background:#263d49;border:1px solid #607c89;border-radius:8px;color:#edf4f8;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+#homeMoreDialog #androidDownload{display:flex;align-items:center;justify-content:center;gap:5px}
+body.landscape-ui #overlay.home-polish-overlay .home-polish{width:100%;height:100%;margin:0;gap:6px}
+body.landscape-ui #overlay .home-polish .menu-header{padding:0;gap:5px}
+body.landscape-ui #overlay .home-polish .home-balance{font-size:10px;max-width:30%}
+body.landscape-ui #overlay .home-polish .brand .version{font-size:9px;margin:1px 0}
+body.landscape-ui #overlay .home-polish .menu-layout{gap:7px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.landscape-ui #overlay .home-polish .setup-panel{gap:5px;padding:7px}
+body.landscape-ui #overlay .home-polish .setup-panel>.section-heading{display:none}
+body.landscape-ui #overlay .home-polish #settings{gap:5px}
+body.landscape-ui #overlay .home-polish #modeDescription{font-size:11px;line-height:1.25}
+body.landscape-ui #overlay .home-polish .home-mode-label{grid-template-columns:64px minmax(0,1fr)}
+body.landscape-ui #overlay .home-polish #start{min-height:46px;font-size:17px;margin:0}
+body.landscape-ui #overlay .home-polish .play-nav :is(#onlineOpen,#careerOpen,#wardrobeOpen,#achievementOpen){min-height:44px;font-size:12px}
+body.landscape-ui #overlay .home-polish .hero-copy{bottom:54px;left:10px;right:10px}
+body.landscape-ui #overlay .home-polish .hero-copy h2{font-size:24px}
+body.landscape-ui #overlay .home-polish .hero-copy p{font-size:11px}
+body.landscape-ui #overlay .home-polish .world-brief{font-size:10px;margin:4px 0 0}
+@media(orientation:landscape) and (max-height:520px){
+ body:not(.landscape-ui) #overlay.home-polish-overlay{padding:6px 8px}
+ body:not(.landscape-ui) #overlay.home-polish-overlay .home-polish{height:100%;gap:6px}
+ body:not(.landscape-ui) #overlay .home-polish .menu-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ body:not(.landscape-ui) #overlay .home-polish .setup-panel{padding:7px;gap:5px}
+ body:not(.landscape-ui) #overlay .home-polish .setup-panel>.section-heading{display:none}
+ body:not(.landscape-ui) #overlay .home-polish .brand-mark{width:34px;height:34px;font-size:17px}
+ body:not(.landscape-ui) #overlay .home-polish .menu-header h1{font-size:23px;margin:0}
+ body:not(.landscape-ui) #overlay .home-polish .home-balance{font-size:10px;max-width:30%}
+ body:not(.landscape-ui) #overlay .home-polish #start{min-height:46px;font-size:17px}
+ body:not(.landscape-ui) #overlay .home-polish #modeDescription{font-size:11px}
+ body:not(.landscape-ui) #overlay .home-polish .play-nav :is(#onlineOpen,#careerOpen,#wardrobeOpen,#achievementOpen){min-height:44px;font-size:12px}
+}
+@media(orientation:portrait) and (max-width:640px){
+ body:not(.landscape-ui) #overlay.home-polish-overlay .home-polish{height:auto}
+ body:not(.landscape-ui) #overlay .home-polish .menu-layout{grid-template-columns:minmax(0,1fr);overflow:visible}
+ body:not(.landscape-ui) #overlay .home-polish .world-panel #sceneHero{min-height:230px}
+ body:not(.landscape-ui) #overlay .home-polish .menu-header{flex-wrap:wrap}
+ body:not(.landscape-ui) #overlay .home-polish .play-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
