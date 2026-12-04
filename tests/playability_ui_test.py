@@ -38,7 +38,7 @@ with sync_playwright() as w:
         assert rows['navTop']>=rows['layoutTop']+rows['layoutHeight']-1 and rows['navRow']=='3' and rows['layoutRow']=='2',rows
         assert p.locator('#worldOpen').evaluate("e=>e.parentElement.id==='sceneHero'")
         assert p.locator('#homeMoreOpen').is_visible()
-        # HEAD is advisory; keep the original direct GET accessible on failure.
+        # Direct static link must remain usable without a HEAD request.
         p.locator('#homeMoreOpen').click()
         assert p.locator('#homeMoreDialog').is_visible()
         entry=p.locator('#androidDownload')
@@ -47,30 +47,24 @@ with sync_playwright() as w:
         bounds=entry.bounding_box()
         assert bounds['x']>=-2 and bounds['y']>=-2 and bounds['x']+bounds['width']<=width+2 and bounds['y']+bounds['height']<=height+2,bounds
         apk='http://rf-ui.test/downloads/ROAD-FURY-XI.apk'
-        binary=(root/'downloads/ROAD-FURY-XI.apk').read_bytes()
-        for code,head_type,head_length,marker in [(200,'text/html','20','无法确认'),(404,'text/plain','0','HTTP 404'),(200,'application/vnd.android.package-archive',None,'无法确认'),(0,None,None,'检查未完成'),(200,'application/vnd.android.package-archive',str(len(binary)),'安装包已就绪')]:
-            def probe(route):
-                if route.request.method=='HEAD':
-                    if not code: return route.abort()
-                    headers={'Content-Type':head_type}
-                    if head_length is not None: headers['Content-Length']=head_length
-                    return route.fulfill(status=code,headers=headers,body='')
-                return route.fulfill(status=200,headers={'Content-Type':'application/vnd.android.package-archive','Content-Disposition':'attachment; filename="ROAD-FURY-XI.apk"'},body=binary)
-            p.route(apk,probe)
+        probes=[]
+        def reject_probe(route):
+            probes.append(route.request.method)
+            route.abort()
+        p.route(apk,reject_probe)
+        for _ in range(2):
             entry.click()
-            p.wait_for_function("(marker)=>document.querySelector('#androidDownloadStatus').textContent.includes(marker)",arg=marker)
             link=p.locator('#androidDownloadLink')
             assert link.is_visible() and link.get_attribute('href')=='downloads/ROAD-FURY-XI.apk'
-            # This DOM fixture intercepts requests. Chromium cancels mocked
-            # attachment transfers; the real browser byte/hash assertion is
-            # independently exercised in tests/ci_https_test.py through Caddy.
-            assert link.evaluate("e=>e.href")==apk
-            assert link.get_attribute('download')=='ROAD-FURY-XI.apk'
+            assert link.evaluate("e=>e.href")==apk and link.get_attribute('download') is None
+            assert not link.evaluate('e=>e.hidden')
+            assert '直接下载' in p.locator('#androidDownloadStatus').inner_text()
             p.locator('#androidDownloadClose').click()
             p.wait_for_function("document.querySelector('#homeMoreDialog').open")
-            p.unroute(apk)
+        assert probes==[],probes
         p.locator('#homeMoreClose').click()
-        print('PASS Android advisory HEAD failure, direct link and header layout',width,height,flush=True)
+        p.unroute(apk)
+        print('PASS static native APK link, no HEAD, repeat menu return',width,height,flush=True)
         # Trusted clicks only; native actions still fire, no persistent effect nodes.
         p.evaluate("window.menuCues=[];window.roadMenuSound=k=>window.menuCues.push(k);window.menuEvents=[];document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.closest('#overlay'))window.menuEvents.push({trusted:e.isTrusted,hidden:document.hidden,button:b.outerHTML.slice(0,400),ink:!!b.querySelector('.rf-menu-ink'),still:b.classList.contains('rf-menu-still'),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,animations:b.getAnimations().length})})")
         chip=p.locator('[role=group][aria-label="难度"] [data-value="2"]')
