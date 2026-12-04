@@ -1,5 +1,5 @@
 # ROAD FURY XI · 当前开发上下文
-> REBIRTH 02 · DRIFT I · 蜿蜒世界 / 2026-12-04（UTC日期）。独立实验分支 rebirth/02-dialog-fix 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
+> REBIRTH 02 · DRIFT I · 蜿蜒世界 / 2026-12-04（UTC日期）。独立实验分支 rebirth/02-contract-fix 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
 
 ## 0. 基线与规范
 - repo Frica01/road-fury-xi；本轮实际加载 engine-three / genre-racing / craft-feel / craft-performance 与V4.4主Skill、模块索引、权限预检。实际安装 Game Dev Studio V4.4，已读主Skill、分层管理/迁移/模板、来源核查、模块索引和权限预检；纯文档无需引擎/专业模块。项目Skill原V3.0固定源 c1452c689ed5b1998688aa87f44c6f63a16e0c47，保留实际CI III，不迁移V4.2 relay或V4.3原生窄CI。
@@ -61,6 +61,8 @@
 - 下一步需用户授权DRIFT II · 人车合一：复查01/02真实CI与截图，仅修确认失败；在实验入口建立侧滑、反打、回正、出弯连续状态，保留固定键位、数值/协议/旧记录隔离；不提前合并main、不升级、不重打APK、不自动部署。旧风险继续保留。
 
 - 01最新复查 CI47268565906 regression success、container failure：release_browser_test.py L323 resultRetry被homeMoreDialog遮挡，旧18图/六新图渲染此前通过，性能矩阵未执行。02 PR58 HEAD 99d218e836a5ac14d8c7cad9b9f1304f767605ea CI47269399870 FAST success、FULL运行中，保留原HEAD；后继独立修复候选 rebirth/02-dialog-fix 只增加开赛事件清理More pending与可见父弹窗、原真实Retry断言前新增复现。主线不合并；新候选CI待回读。此前“FULL运行中”仅历史查询时状态。
+
+- 02后继修复：PR58 regression failure 两项旧源码合同（ride_test profile赋值次数3!==2、landmarks_test roadCenter字面），两个新REBIRTH Node专项实际PASS；PR59 802f28913ad4e08de2d5cb4138c7e1f58e946bf5 / CI47269596384运行中。新候选保留原断言与原正常center/bank调用，退实验仅剥rebirth属性，源码静态检查通过。最新分支rebirth/02-contract-fix，候选FULL/三图截图待验；不取消原CI。
 
 ## 7. 历史索引
 固定迁移前 [开发档案](https://github.com/Frica01/road-fury-xi/blob/80cea430c9179f8ed1cd86706e1e4fa75e907299/开发文档.md)（现文件保留原前缀）：
