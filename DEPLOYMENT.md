@@ -49,3 +49,6 @@ SMART 分组：logic、audio、pwa、ui、visual、server、docker。规则 .git
 
 ## APK V4 · HTTPS 子路径迁移
 生产入口 `https://www.frica01.cn/road/`，Caddy 在现有站点块中使用 `redir /road /road/ 308` 和 `handle_path /road/* { reverse_proxy 127.0.0.1:18080 }`（若 Caddy 在容器中，按实际网络使用可达服务地址，不照搬 localhost）。必须剥离 `/road` 前缀并保留原 Host、HTTPS、WebSocket Upgrade；同源其他游戏路径不变。旧服务已删除，V3 更新器不跟随重定向，首次V4通过新网页下载原签名包覆盖安装；用户明确不迁移旧Origin存档。不操作真实Caddy、不部署。线上新域名待独立核查。
+
+## V4 APK 一体化交付
+正式签名成功且独立FULL验收后，将 `downloads/ROAD-FURY-XI.apk`、`ROAD-FURY-XI-SHA256.txt`、`android-update.json` 同一提交发布；标准/ECR Dockerfile已COPY该目录，白名单保留。部署每次启动后从容器内部 HTTP 校验三件套与目标 commit 元数据（HEAD/GET/MIME/长度/SHA256/版本/校验文件/no-store，不跟随跳转）。配置RF_PUBLIC_HEALTH_URL的生产切换在公网健康后再做同样HTTPS检查；失败即时恢复旧容器且不清理旧镜像。历史回滚读取历史commit自己的APK元数据，不误用新checkout版本。无需后台同步或玩家请求GitHub；首次V4必须新网页手动下载安装。当前仍为V3下载产物，待正式签名V4更新。未部署。

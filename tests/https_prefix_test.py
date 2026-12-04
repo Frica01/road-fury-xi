@@ -1,12 +1,12 @@
 """CI-only real Caddy TLS/prefix and PWA check against isolated Compose.
 Does not contact or modify production. TLS is verified by the local test CA.
 """
-import os, pathlib, subprocess, sys, tempfile, time, urllib.request, ssl
+import os, pathlib, subprocess, sys, tempfile, time, urllib.request, ssl, socket, hashlib, base64, json
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 NAME='rf-https-prefix-ci'
 BASE='https://localhost:18443/road/'
-def run(*args,**kw): return subprocess.run(args,cwd=ROOT,check=True,**kw)
+def run(*args,**kw): return subprocess.run(args,cwd=ROOT,check=True,timeout=90,**kw)
 assert os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
 with tempfile.TemporaryDirectory() as temp:
     d=pathlib.Path(temp)
@@ -27,20 +27,32 @@ with tempfile.TemporaryDirectory() as temp:
         env=dict(os.environ,SSL_CERT_FILE=str(ca))
         run(sys.executable,'tools/smoke.py',BASE,'--rooms',env=env)
         run(sys.executable,'tests/android_download_test.py',BASE,env=env)
-        # Caddy leaf is signed by an intermediate; browser trust exception confined to this ephemeral context.
+        expected=json.loads((ROOT/'downloads/android-update.json').read_text())
+        run(sys.executable,'tools/apk_delivery_check.py',BASE,json.dumps(expected),env=env)
+        # Obtain the actual leaf over CA-verified TLS; Chromium exception is only
+        # for this ephemeral leaf public key, not arbitrary TLS certificates.
+        with socket.create_connection(('localhost',18443),timeout=5) as raw:
+            with ssl.create_default_context(cafile=str(ca)).wrap_socket(raw,server_hostname='localhost') as tls:
+                leaf=tls.getpeercert(binary_form=True)
+        pub=subprocess.check_output(['openssl','x509','-inform','DER','-pubkey','-noout'],input=leaf,timeout=5)
+        der=subprocess.check_output(['openssl','pkey','-pubin','-outform','DER'],input=pub,timeout=5)
+        spki=base64.b64encode(hashlib.sha256(der).digest()).decode()
+        print('Starting isolated Chromium PWA check',flush=True)
         with sync_playwright() as pw:
-            browser=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-            ctx=browser.new_context(ignore_https_errors=True,service_workers='allow')
+            browser=pw.chromium.launch(timeout=15000,args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-certificate-errors-spki-list='+spki])
+            ctx=browser.new_context(service_workers='allow')
+            ctx.set_default_timeout(20000)
+            ctx.set_default_navigation_timeout(20000)
             page=ctx.new_page()
             page.goto(BASE,wait_until='domcontentloaded')
-            page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r=>!!r?.active)",timeout=30000)
-            scope=page.evaluate("navigator.serviceWorker.ready.then(r=>r.scope)")
+            print('PWA document loaded',flush=True)
+            scope=page.evaluate("""async()=>{const deadline=Date.now()+25000;while(Date.now()<deadline){const r=await Promise.race([navigator.serviceWorker.getRegistration(),new Promise(resolve=>setTimeout(()=>resolve(null),1000))]);if(r?.active?.state==='activated')return r.scope;await new Promise(resolve=>setTimeout(resolve,250));}throw Error('PWA activation timed out');}""")
             assert scope==BASE,scope
             assert page.evaluate("new URL('ws',location.href).pathname")=='/road/ws'
             assert page.evaluate("new URL('api/saves',location.href).pathname")=='/road/api/saves'
             assert page.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(m=>new URL(m.scope,location.href).href)")==BASE
             assert page.evaluate("fetch('assets/favicon.ico').then(r=>r.ok)")
-            print('PASS actual Chromium /road/ PWA scope, manifest, relative WS/save/ICO; test-only browser certificate exception, separate TLS verified smoke',flush=True)
+            print('PASS actual Chromium /road/ PWA scope, manifest, relative WS/save/ICO; leaf SPKI only, separate CA-verified TLS smoke',flush=True)
             browser.close()
     finally:
         run('docker','stop',NAME)

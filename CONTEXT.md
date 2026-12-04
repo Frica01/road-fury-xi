@@ -91,3 +91,7 @@
 - DEPLOY SLIM已验收：main fa866f2c15ca9edfad136f20ab394848f3e94451 tree edd6a8e127fa937e3491c151213b4083248a77c2，PR68 CI47298769155全通过（112 files/5666603 bytes、12排除探针、ECR及不同SHA存档回滚），main CI47301885609同树复用。GPU PR66保持独立。
 - 用户新入口 https://www.frica01.cn/road/，明确旧服务全部删除，不考虑旧存档；取消跨Origin自动迁移，不清理设备数据，不接触旧服务。APK V4仅HTTPS固定Host/443/road路径、UA4、versionCode4，原package/signature/原生沉浸/更新器安全校验不变；更新下载由GAME派生新downloads。V3需从新网页手动覆盖安装（旧更新器不跟随重定向）。新Origin独立进度。网页游戏版本、缓存键及原签名V3下载三件套不变直至正式签名。
 - 生产健康检查和smoke WSS子路径同步；新增真实隔离Caddy TLS + HTTP/WSS/APK/PWA作用域CI，保留原FULL；新增Android白名单仪器测试，自动preview。正式签名必须精确SHA独立FULL及Android验收通过后使用原android-stable workflow，更新三件套并回归；当前connector无dispatch动作，必要时用户/Codex触发已有workflow。线上URL访问工具不可达，不能据此断言服务器故障。未部署、未签名、未合并main。
+
+## APK V4 FINAL · 一体化交付
+- Android CI47304272236 build/emulator成功，实际同证书debug覆盖保留应用数据与OK(3 tests)，非正式签名/非实体设备。累计47304307113 FAST/regression成功，容器隔离Caddy真实CA验证HTTPS/WSS/旧V3 APK HEAD/GET成功，后续PWA浏览器阶段29分钟未完成导致取消（具体阻塞点无进一步日志）。增加有界激活检查、实际CA验证叶证书SPKI局部信任、步骤/进程超时与进度，不降低PWA断言。
+- 用户确认服务器没有安装包，授权一体化交付：原正式签名后GitHub downloads三件套同提交，Docker原COPY生效。部署切换内置真实容器HTTP检查及生产HTTPS检查，对照精确目标commit的元数据，拒绝错误长度/MIME/哈希/元数据/校验文件/跳转；失败恢复旧服务不清理。历史回滚使用自己commit的三件套；新增公网下载失败mock及隔离TLS实际门禁测试。无GitHub运行时拉取、无额外同步服务。不迁移旧存档、不升级网页、不部署；正式V4签名产物尚未生成，现有V3不伪装成V4；connector不能直接dispatch独立FULL/签名，需授权gh/Codex或GitHub UI触发。

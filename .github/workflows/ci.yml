@@ -106,7 +106,8 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - run: python -m playwright install --with-deps chromium
       - name: APK V4 — isolated HTTPS /road/ prefix and PWA
-        run: python tests/https_prefix_test.py
+        timeout-minutes: 3
+        run: timeout 150s python -u tests/https_prefix_test.py
       - name: Release gate — actual WebGL engine in software Chromium
         env:
           RF_UI_EVIDENCE: ${{ runner.temp }}/rf-ui-evidence

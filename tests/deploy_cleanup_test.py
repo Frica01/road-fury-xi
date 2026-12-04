@@ -81,6 +81,19 @@ class Safety(unittest.TestCase):
             finally:
                 os.umask(mask)
 
+    def test_public_download_failure_restores_without_cleanup(self):
+        old={'image':d.ACTIVE,'image_id':'old','config':{},'commit':'a'}
+        candidate={'image':'candidate','image_id':'new','config':{},'commit':'b'}
+        state={'current':old,'previous':None,'pending':None,'project':'test'}
+        with patch.dict(os.environ,{'RF_PUBLIC_HEALTH_URL':d.PUBLIC_HEALTH,'GITHUB_ACTIONS':'false'}),patch.object(d,'runtime_config',return_value={}),patch.object(d,'run'),patch.object(d,'write_state'),patch.object(d,'tag_active'),patch.object(d,'start'),patch.object(d,'public_health'),patch.object(d,'image_id',return_value='old'),patch.object(d,'check_apk_delivery',side_effect=RuntimeError('APK mismatch')) as gate,patch.object(d,'cleanup') as cleanup:
+            with self.assertRaisesRegex(RuntimeError,'previous service restored'):
+                d.switch(state,candidate,'backup')
+            gate.assert_called_once()
+            self.assertTrue(gate.call_args.kwargs['public'])
+            self.assertEqual(state['current']['image_id'],'old')
+            self.assertIsNone(state['pending'])
+            cleanup.assert_not_called()
+
     def test_rebuild_legacy_missing_fails_safe(self):
         with patch.object(d,'image_id',side_effect=subprocess.CalledProcessError(1,['docker'])),patch.object(d,'run') as run:
             with self.assertRaisesRegex(RuntimeError,'checkout previous approved SHA'): d.rebuild_previous({'image_id':'gone'},'test')
