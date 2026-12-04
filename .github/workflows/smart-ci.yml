@@ -60,7 +60,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: pip
+          # Only groups that install Python dependencies need pip caching.
+          # setup-python fails its post step if the cache directory never exists.
+          cache: ${{ contains(fromJSON('["audio","ui","visual","server","performance","apk","docker"]'), matrix.group) && 'pip' || '' }}
           cache-dependency-path: requirements.txt
       - uses: actions/cache@v4
         with:
