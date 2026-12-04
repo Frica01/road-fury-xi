@@ -78,3 +78,7 @@
 ## DEPLOY SLIM · 极致精简（累计候选）
 - 前序PR67 HEAD e2f0f56d03553d0e7553a69057f0a27a209908f3 / CI47292456243：FAST、部署安全mock成功；regression静态资源检查明确失败 assets/favicon.svg 未进入PWA清单，已将SVG源稿移至docs/art/favicon.svg（ICO不变），原检查保留；container查询时仍运行，不取消。独立分支 deploy-revolution/slim-context 继承PR67，累计FULL通过后按最新候选合并main，避免重复合并旧PR。原GPU PR66不改。
 - 实施 .gitignore 密钥/本地数据/构建输出、.dockerignore 默认拒绝与双Dockerfile COPY输入白名单（保留正式APK/ICO）；不删Git历史和开发档案、不变游戏版本/缓存键。新增真实BuildKit过滤导出（合成隐私/开发文件）、ECR实际构建启动/HTTP/WS/APK/ICO、不同历史SHA重建回滚及真实云存档/SQLite备份专项，保留原全部门禁。执行状态待新CI，未生产部署/未重打APK/未合并main。
+
+## DEPLOY SLIM FINAL · 回滚权限边界
+- PR67 CI47292456243 与 PR68 CI47293334076 的真实日志均显示首次构建/切换健康、4类项目旧标签清理、HTTP/WS及两次SQLite备份成功，随后历史worktree构建成功但容器unhealthy，失败即时恢复原健康服务，新增BuildKit/ECR/不同SHA专项跳过。PR68 FAST/regression（静态资源、手动全屏、存档等）成功，WebGL/移动UI/性能冒烟成功；未目视当轮截图。确切失败容器日志在旧候选恢复前未保存，不断言唯一根因。
+- 本地真实Git隔离复现：umask077 checkout目录0700/文件0600，umask022为0755/0644；非root读前者失败后者成功。只对历史源码worktree检出临时022且finally恢复077，状态目录/备份仍私有；新增真实Git权限回归、CI失败容器健康/日志现场保留（非生产）。原健康检查及回滚门禁不变，实际容器修复待新CI。用户给出down --rmi all简化参考；不提前停止/删旧镜像以保留失败即时回退。无main合并、GPU改动、版本升级、APK重打或部署。

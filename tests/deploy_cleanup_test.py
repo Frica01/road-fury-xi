@@ -1,6 +1,9 @@
 """Mocked destructive-path checks. No real Docker or production data."""
 import importlib.util
 import pathlib
+import os
+import stat
+import tempfile
 import subprocess
 import unittest
 from unittest.mock import patch, Mock
@@ -45,6 +48,32 @@ class Safety(unittest.TestCase):
             self.assertIsNone(state['pending'])
             self.assertEqual(write.call_count,2)
             cleanup.assert_not_called()
+
+    def test_historical_checkout_readable_and_journal_stays_private(self):
+        # Actual Git worktree, not mocked mode bits. No Docker or real data.
+        with tempfile.TemporaryDirectory() as temp:
+            root=pathlib.Path(temp)/'repo'
+            root.mkdir()
+            subprocess.run(['git','init','-q'],cwd=root,check=True)
+            (root/'server').mkdir()
+            (root/'server'/'app.py').write_text('print(1)\n')
+            subprocess.run(['git','add','.'],cwd=root,check=True)
+            subprocess.run(['git','-c','user.name=CI','-c','user.email=ci@example.invalid','commit','-qm','fixture'],cwd=root,check=True)
+            state=pathlib.Path(temp)/'state'
+            state.mkdir(mode=0o700)
+            source=state/'source'
+            mask=os.umask(0o077)
+            try:
+                with patch.object(d,'ROOT',root):
+                    d.checkout_historical(source,'HEAD')
+                self.assertEqual(stat.S_IMODE((source/'server').stat().st_mode),0o755)
+                self.assertEqual(stat.S_IMODE((source/'server'/'app.py').stat().st_mode),0o644)
+                self.assertEqual(stat.S_IMODE(state.stat().st_mode),0o700)
+                private=state/'private'
+                private.write_text('synthetic')
+                self.assertEqual(stat.S_IMODE(private.stat().st_mode),0o600)
+            finally:
+                os.umask(mask)
 
     def test_rebuild_legacy_missing_fails_safe(self):
         with patch.object(d,'image_id',side_effect=subprocess.CalledProcessError(1,['docker'])),patch.object(d,'run') as run:

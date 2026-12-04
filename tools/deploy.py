@@ -158,6 +158,17 @@ def cleanup(state):
         print('Cleanup deferred; healthy deployment retained:',error,file=sys.stderr,flush=True)
 
 
+def checkout_historical(source,commit):
+    # The journal/backup directory remains 0700 under umask 077. Only Git's
+    # source checkout uses normal modes, so Docker COPY produces files readable
+    # by the image's non-root game user (not 0700 directories / 0600 files).
+    previous_mask = os.umask(0o022)
+    try:
+        run('git','worktree','add','--detach',str(source),commit)
+    finally:
+        os.umask(previous_mask)
+
+
 def rebuild_previous(record,project):
     # Reconstruct the recorded source and build settings without switching the
     # active deployment checkout or touching the data volume.
@@ -176,7 +187,7 @@ def rebuild_previous(record,project):
     image = 'road-fury:candidate-'+stamp()
     with tempfile.TemporaryDirectory(dir=STATE,prefix='historical-') as directory:
         source = Path(directory)/'source'
-        run('git','worktree','add','--detach',str(source),commit)
+        checkout_historical(source,commit)
         try:
             config = runtime_config(record['config'],image)
             spec = json.loads(json.dumps(record['build']))
@@ -335,8 +346,17 @@ def switch(state,candidate,backup_path):
         current = active_record(candidate)
         start(current,state['project'])
         public_health()
-    except Exception:
+    except Exception as error:
         print('Deployment failed; reverting to retained image/config',file=sys.stderr,flush=True)
+        print('Candidate failure:',type(error).__name__,file=sys.stderr,flush=True)
+        # Preserve failed-container evidence before replacement on synthetic CI
+        # only; do not dump live player/application logs on production hosts.
+        if os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted':
+            try:
+                run('docker','inspect','--format','{{json .State.Health}}',CONTAINER)
+                run('docker','logs','--tail','80',CONTAINER)
+            except (OSError,subprocess.CalledProcessError):
+                pass
         restore_pending(state)
         # Failed deployments never clean images; preserve diagnostic evidence.
         raise RuntimeError('Deployment failed; previous service restored')
