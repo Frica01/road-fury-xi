@@ -1,0 +1,99 @@
+{
+  "kind": "V8 microbenchmark, not game frame timing",
+  "timings": [
+    {
+      "repeat": 1,
+      "iterations": 30000,
+      "beforeMs": 1998,
+      "afterMs": 789
+    },
+    {
+      "repeat": 2,
+      "iterations": 30000,
+      "beforeMs": 2018,
+      "afterMs": 819
+    },
+    {
+      "repeat": 3,
+      "iterations": 30000,
+      "beforeMs": 2528,
+      "afterMs": 806
+    }
+  ],
+  "results": {
+    "stableFastHits": 10000,
+    "scans": 0,
+    "builds": 34,
+    "releases": 34,
+    "passFixture": [
+      {
+        "name": "scene",
+        "nested": false,
+        "invocations": 1,
+        "calls": 7,
+        "triangles": 88,
+        "cpuMs": 10
+      },
+      {
+        "name": "shadow",
+        "nested": true,
+        "invocations": 1,
+        "calls": 2,
+        "triangles": 18,
+        "cpuMs": 3
+      },
+      {
+        "name": "post",
+        "nested": false,
+        "invocations": 1,
+        "calls": 1,
+        "triangles": 2,
+        "cpuMs": 1
+      }
+    ]
+  },
+  "originalLifecycle": {
+    "first": {
+      "sectors": 19,
+      "attempted": 19,
+      "built": 19,
+      "released": 0,
+      "failed": 0,
+      "scans": 19,
+      "fastHits": 41,
+      "sources": 228,
+      "meshes": 76,
+      "avoided": 152
+    },
+    "steady": {
+      "sectors": 19,
+      "attempted": 19,
+      "built": 119,
+      "released": 100,
+      "failed": 0,
+      "scans": 319,
+      "fastHits": 42,
+      "sources": 228,
+      "meshes": 76,
+      "avoided": 152
+    },
+    "end": {
+      "sectors": 0,
+      "attempted": 0,
+      "built": 119,
+      "released": 119,
+      "failed": 0,
+      "scans": 319,
+      "fastHits": 42,
+      "sources": 0,
+      "meshes": 0,
+      "avoided": 0
+    },
+    "events": 238
+  },
+  "legacyFailures": {
+    "roadshape": "import boundary",
+    "crossings": "ReferenceError: createSectorBatches is not defined"
+  },
+  "crossingRepaired": true
+}

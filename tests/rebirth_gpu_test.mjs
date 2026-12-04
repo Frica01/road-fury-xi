@@ -13,3 +13,18 @@ function testSectors(api){
 }
 console.log(JSON.stringify(testSectors(api)));
 console.log('PASS GPU I fixed-sector coverage, streaming bound and disposal lifecycle');
+
+function gpu2Checks(api){
+ const check=(v,m)=>{if(!v)throw Error(m)},chunks=new Map(Array.from({length:100},(_,i)=>[i*10,{z:i*10}]));let builds=0,releases=0;
+ const m=api.createSectorBatches({assemble:(members,k)=>{builds++;return {members,sources:12,meshes:4}},release:e=>{releases++;}});
+ m.sync(chunks,100);const a=m.report();for(let i=0;i<10000;i++)check(m.sync(chunks,1)===0,"stable");const b=m.report();check(b.fastHits-a.fastHits===10000&&b.scans===a.scans&&b.built===a.built,"no stable rebuild");
+ chunks.set(20,{z:20});m.sync(chunks,0);check(releases===1&&m.report().sectors===a.sectors-1,"replace same key invalidates at zero budget");m.sync(chunks,1);check(m.report().sectors===a.sectors,"replacement rebuild");m.clear();check(builds===releases,"all released");
+ let clock=0,calls=0,triangles=0;const shadow={render(){calls+=2;triangles+=18;clock+=3;}},scene={render(){shadow.render();calls+=5;triangles+=70;clock+=7;}},post={render(){calls++;triangles+=2;clock++;}};
+ const originals=[scene.render,shadow.render,post.render],read=()=>({calls,triangles}),targets=[{name:'scene',target:scene},{name:'shadow',target:shadow,nested:true},{name:'post',target:post}];
+ const result=api.measureRenderCalls(targets,read,()=>clock,()=>{scene.render();post.render();});
+ check(result.passes[0].calls===7&&result.passes[0].triangles===88&&result.passes[0].cpuMs===10&&result.passes[1].calls===2&&result.passes[2].calls===1,"inclusive counts");
+ check([scene,shadow,post].every((o,i)=>o.render===originals[i]),"restore after pass");let thrown=false;try{api.measureRenderCalls(targets,read,()=>clock,()=>{scene.render();throw Error('fixture');});}catch{thrown=true;}check(thrown&&[scene,shadow,post].every((o,i)=>o.render===originals[i]),"restore on exception");
+ return {stableFastHits:b.fastHits-a.fastHits,scans:b.scans-a.scans,builds,releases,passFixture:result.passes};
+}
+console.log(JSON.stringify(gpu2Checks(api)));
+console.log('PASS GPU II stable topology, replacement invalidation and temporary pass restoration');

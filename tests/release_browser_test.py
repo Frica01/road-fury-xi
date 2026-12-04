@@ -1049,8 +1049,18 @@ with sync_playwright() as p:
                 assert b['sector']['avoided']>0 and b['drawCalls']<a['drawCalls'] and b['triangles']<=a['triangles']*1.2, samples
                 assert delta<=2 and restore<=2 and c['sector']['sectors']==0 and c['drawCalls']==a['drawCalls'],(delta,restore,samples)
                 rows.append({'map':m,'quality':q,'before':a,'after':b,'restored':c,'pixelMAE':delta,'restoredMAE':restore})
+                (evidence/'rebirth-gpu-fixed-ab.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
+                legacy_pass=gpu.evaluate('roadQA.gpuPassEvidence()')
+                gpu.evaluate('roadQA.gpuSectorFixedEvidence(true)')
+                batch_pass=gpu.evaluate('roadQA.gpuPassEvidence()')
+                for probe in (legacy_pass,batch_pass):
+                    assert probe['unchanged'] and probe['calls']>0 and probe['triangles']>0 and all(p['calls']>=0 and p['triangles']>=0 and p['cpuMs']>=0 for p in probe['passes']),probe
+                    assert sum(p['calls'] for p in probe['passes'] if not p['nested'])==probe['calls'],probe
+                assert legacy_pass['state']==batch_pass['state'] and legacy_pass['drawingBuffer']==batch_pass['drawingBuffer'] and legacy_pass['post']==batch_pass['post'],(legacy_pass,batch_pass)
+                rows[-1]['passProfile']={'legacy':legacy_pass,'batch':batch_pass}
+                (evidence/'rebirth-gpu-fixed-ab.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
                 # Return while batching is active, verify aggregates and chunks are both gone.
-                gpu.evaluate('roadQA.gpuSectorFixedEvidence(true);roadQA.menu()')
+                gpu.evaluate('roadQA.menu()')
                 clean=gpu.evaluate('({sector:roadQA.gpuSectorReport(),chunks:roadQA.diagnostic().chunkCount,pending:roadQA.diagnostic().performance.pendingChunks})')
                 assert clean['sector']['sectors']==clean['sector']['attempted']==clean['chunks']==clean['pending']==0,clean
         (evidence/'rebirth-gpu-fixed-ab.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')

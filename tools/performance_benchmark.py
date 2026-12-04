@@ -54,6 +54,7 @@ def main():
     a=argparse.ArgumentParser(description=__doc__)
     a.add_argument('base');a.add_argument('--suite',choices=('smoke','full','soak','rebirth','rebirth-gpu'),default='smoke')
     a.add_argument('--seconds',type=float,help='measurement wall seconds per case (default smoke 0, full/rebirth 20, soak 600)')
+    a.add_argument('--fixed-view',action='store_true',help='stationary scene with real rAF; REBIRTH GPU suite only')
     a.add_argument('--sector',choices=('legacy','batch'),default='legacy',help='isolated REBIRTH GPU suite only')
     a.add_argument('--repeats',type=int,default=1,help='repeat each case; use 3 for comparable GPU study')
     a.add_argument('--hardware',action='store_true',help='request headful browser without forced software flags; hardware use not verified')
@@ -65,11 +66,11 @@ def main():
     seconds=args.seconds if args.seconds is not None else {'smoke':0,'full':20,'soak':600,'rebirth':20,'rebirth-gpu':20}[args.suite]
     if not math.isfinite(seconds) or not 0<=seconds<=900 or not 320<=args.width<=2560 or not 180<=args.height<=1440:
         a.error('Invalid measurement duration or viewport.')
-    if not 1<=args.repeats<=5 or (args.sector!='legacy' and args.suite!='rebirth-gpu'):
+    if not 1<=args.repeats<=5 or ((args.sector!='legacy' or args.fixed_view) and args.suite!='rebirth-gpu'):
         a.error('Invalid repeats/sector combination.')
     from playwright.sync_api import sync_playwright
     report={'schema':1,'suite':args.suite,'deviceLabel':args.device_label,'mode':'hardware-requested-unverified' if args.hardware else 'software-swiftshader',
-            'sector':args.sector,'repeats':args.repeats,'viewport':[args.width,args.height],'secondsPerCase':seconds,'cases':[],'complete':False,
+            'sector':args.sector,'repeats':args.repeats,'fixedView':args.fixed_view,'viewport':[args.width,args.height],'secondsPerCase':seconds,'cases':[],'complete':False,
             'note':'Actual game rAF samples; no minimum FPS gate. Rolling 600-frame capture, resource counts are not memory bytes. QA uses fixed initial conditions, not a deterministic replay.'}
     args.output.parent.mkdir(parents=True,exist_ok=True)
     def save(): args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf-8')
@@ -88,25 +89,27 @@ def main():
             page.goto(base+query,wait_until='domcontentloaded',timeout=120000)
             page.wait_for_function('window.roadEngineReady===true && !!window.roadQA',timeout=120000)
             report['browser']=browser.version
+            if args.suite=='rebirth-gpu': report['device']=page.evaluate('roadQA.gpuDeviceAudit()')
             for map_id,preset,mode,repeat in [(m,p,t,r+1) for m,p,t in matrix(args.suite) for r in range(args.repeats)]:
                 item={'repeat':repeat,'map':map_id,'preset':preset,'raceType':mode,'status':'running'}
                 report['cases'].append(item);save()
                 print(f'RUN {map_id}/{preset}/{mode}',flush=True)
                 try:
                     q,cap,scale,policy=PRESETS[preset]
-                    page.evaluate("""([map,q,cap,scale,policy,mode])=>{
+                    page.evaluate("""([map,q,cap,scale,policy,mode,fixed])=>{
                       roadQA.menu();
                       const set=(id,value)=>{const e=document.getElementById(id);if(e.type==='checkbox')e.checked=value;else e.value=value;e.dispatchEvent(new Event('change'));};
                       set('quality',q);set('frameLimit',cap);set('resolutionScale',scale);set('renderPolicy',policy);
                       set('smoothMode',false);set('postAA','auto');set('sharpenMode','auto');set('climateMode','day');
-                      set('raceType',mode);set('raceDistance','6000');set('autoGas',true);set('randomRifts',false);set('ghostToggle',false);set('cameraMode','chase');
+                      set('raceType',mode);set('raceDistance','6000');set('autoGas',!fixed);set('randomRifts',false);set('ghostToggle',false);set('cameraMode','chase');
                       set('vehicleChoice','sport');document.querySelector('[data-outfit=classic]').click();
                       if(!roadQA.diagnostic().capture.enabled)document.getElementById('debugToggle').click();
-                      roadQA.start(map);roadQA.scenario({d:240,x:0,v:25,clearTraffic:mode==='free'});roadQA.perfLive();
-                    }""",[map_id,q,cap,scale,policy,mode])
+                      roadQA.start(map);roadQA.scenario({d:240,x:0,v:fixed?0:25,clearTraffic:mode==='free'});roadQA.perfLive();
+                    }""",[map_id,q,cap,scale,policy,mode,args.fixed_view])
                     page.wait_for_function('roadQA.diagnostic().capture.frame.count>=2',polling=250,timeout=60000)
                     if args.suite=='rebirth-gpu':
                         page.wait_for_function('roadQA.diagnostic().capture.frame.count>=10 && roadQA.diagnostic().performance.pendingChunks===0',polling=250,timeout=120000)
+                    start_state=page.evaluate('roadQA.state()')
                     page.evaluate('roadQA.perfReset()')
                     start=time.monotonic()
                     page.wait_for_function('roadQA.diagnostic().capture.frame.count>=3',polling=250,timeout=60000)
@@ -122,7 +125,7 @@ def main():
                     check_capture(c,preset)
                     item['targetAssessment']=target_assessment(c,preset,args.hardware)
                     if args.suite=='rebirth-gpu':
-                        item['sectorAudit']=d['gpuSectors'];item['sampleSufficient']=seconds>=20 and c['frame']['count']>=120
+                        item['sectorAudit']=d['gpuSectors'];item['sampleSufficient']=time.monotonic()-start>=20 and seconds>=20 and c['frame']['count']>=120;item['measuredWallSeconds']=round(time.monotonic()-start,3);item['startDistance']=start_state['d'];item['startRaceSeconds']=start_state['raceSeconds']
                         assert c['config']['gpuSector']==(args.sector=='batch'),c['config']
                     assert s['finite'] and d['chunkCount']>0 and not d['contextLost'] and not d['errors'] and not errors and not bad,(s,d['errors'],errors,bad)
                     cleanup=page.evaluate("""()=>{roadQA.menu();roadQA.step(1);const d=roadQA.diagnostic();return {chunks:d.chunkCount,pending:d.performance.pendingChunks,geometries:d.geometries,textures:d.textures,contextLost:d.contextLost};}""")
