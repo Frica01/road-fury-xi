@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTAINER = 'road-fury-server'
 VOLUME = 'road-fury-saves'
 ACTIVE = 'road-fury:latest'
-PUBLIC_HEALTH = 'https://road.frica01.cn/healthz'
+PUBLIC_HEALTH = 'https://www.frica01.cn/road/healthz'
 STATE = Path(os.environ.get('RF_STATE_DIR', str(Path.home()/'.local/state/road-fury-xi'))).expanduser().resolve()
 
 
@@ -122,6 +122,29 @@ def tag_active(source):
 
 def active_record(record):
     return dict(record,image=ACTIVE,config=runtime_config(record['config'],ACTIVE))
+
+
+def approved_apk(record):
+    # Resolve the exact deployed/rollback commit, never current checkout metadata.
+    commit = git_head(record['commit'])
+    if commit != record['commit']:
+        raise RuntimeError('APK release commit mismatch')
+    meta=json.loads(read('git','show',commit+':downloads/android-update.json'))
+    summary=read('git','show',commit+':downloads/ROAD-FURY-XI-SHA256.txt').split()
+    size=int(read('git','cat-file','-s',commit+':downloads/ROAD-FURY-XI.apk'))
+    if summary != [meta['sha256'],'ROAD-FURY-XI.apk'] or size != meta['size']:
+        raise RuntimeError('Committed APK trio mismatch')
+    return json.dumps(meta)
+
+
+def check_apk_delivery(record, public=False):
+    expected=approved_apk(record)
+    script=ROOT/'tools/apk_delivery_check.py'
+    if public:
+        run(sys.executable,str(script),PUBLIC_HEALTH.rsplit('/',1)[0],expected)
+    else:
+        subprocess.run(['docker','exec','-i',CONTAINER,'python','-','http://127.0.0.1:8000',expected],
+                       input=script.read_text(),text=True,cwd=ROOT,check=True,timeout=90)
 
 
 def public_health():
@@ -268,6 +291,7 @@ def start(record, project):
         raise RuntimeError('Unexpected running image or project')
     run('docker','exec',CONTAINER,'python','-c',
         "import json,urllib.request; r=json.load(urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=5)); assert r['ok'],r")
+    check_apk_delivery(record)
     print('Healthy:',record['image'],flush=True)
 
 
@@ -346,6 +370,8 @@ def switch(state,candidate,backup_path):
         current = active_record(candidate)
         start(current,state['project'])
         public_health()
+        if os.environ.get('RF_PUBLIC_HEALTH_URL'):
+            check_apk_delivery(current,public=True)
     except Exception as error:
         print('Deployment failed; reverting to retained image/config',file=sys.stderr,flush=True)
         print('Candidate failure:',type(error).__name__,file=sys.stderr,flush=True)

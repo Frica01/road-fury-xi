@@ -10,7 +10,7 @@ import websockets
 async def check_ws(base, room_test):
     u=urlsplit(base)
     origin=f'{u.scheme}://{u.netloc}'
-    url=('wss' if u.scheme=='https' else 'ws')+'://'+u.netloc+'/ws'
+    url=('wss' if u.scheme=='https' else 'ws')+'://'+u.netloc+u.path.rstrip('/')+'/ws'
     async def recv(ws, condition):
         async with asyncio.timeout(8):
             while True:
@@ -33,7 +33,7 @@ async def check_ws(base, room_test):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('url');parser.add_argument('--rooms',action='store_true');parser.add_argument('--source',action='store_true',help='Allow CDN import map in source-only local dev; deployment must use local vendor')
     args=parser.parse_args();base=args.url.rstrip('/');u=urlsplit(base)
-    if u.scheme not in ('http','https') or not u.netloc or u.username or u.password or u.path or u.query or u.fragment: parser.error('Use an http(s) site origin without path or credentials')
+    if u.scheme not in ('http','https') or not u.netloc or u.username or u.password or u.query or u.fragment or u.path not in ('','/road'): parser.error('Use an http(s) site origin or /road/ without credentials, query or fragment')
     def get(path):
         with urllib.request.urlopen(base+path,timeout=10) as resp: return resp.read()
     health=json.loads(get('/healthz')); assert health['ok'] and health['version']=='13.6-RC1' and health['protocol']==6,health

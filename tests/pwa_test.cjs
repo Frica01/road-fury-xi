@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const code=fs.readFileSync('sw.js','utf8'),scope='https://example.test/road-fury-xi/',handlers={},stores=new Map();let offline=false,network=0,fail='';
+const code=fs.readFileSync('sw.js','utf8'),scope='https://example.test/road/',handlers={},stores=new Map();let offline=false,network=0,fail='';
 function key(v){return typeof v==='string'?v:v.url;}
 const cacheAPI={async open(n){if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return {async match(v){return m.get(key(v));},async put(v,r){m.set(key(v),r);},async addAll(rs){const entries=await Promise.all(rs.map(async r=>[key(r),await fetcher(r)]));for(const [k,r] of entries){if(!r.ok)throw Error('install failed');m.set(k,r);}}}},async keys(){return [...stores.keys()]},async delete(n){return stores.delete(n)}};
 async function fetcher(r){network++;if(offline)throw Error('offline');return new Response(key(r),{status:key(r).includes(fail)&&fail?404:200});}

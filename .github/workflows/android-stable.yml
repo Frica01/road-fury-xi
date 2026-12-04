@@ -5,7 +5,12 @@ on:
       version_code:
         description: 'Android shell versionCode (strictly increases; does not change game version)'
         required: true
-        default: '3'
+        default: '4'
+        type: string
+      archive_run_id:
+        description: 'Existing successful signed run ID (leave blank to build/sign a new APK)'
+        required: false
+        default: ''
         type: string
 permissions:
   contents: read
@@ -14,10 +19,21 @@ concurrency:
   cancel-in-progress: false
 jobs:
   signed:
+    if: ${{ inputs.archive_run_id == '' }}
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require owner-approved branch and exact independent FULL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/archive_signed_apk.py --preflight
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -110,3 +126,55 @@ jobs:
           name: ROAD-FURY-XI-Android-Stable
           path: signed/
           if-no-files-found: error
+
+  archive:
+    name: Archive signed APK into downloads
+    needs: signed
+    if: ${{ always() && !cancelled() && ((inputs.archive_run_id != '' && needs.signed.result == 'skipped') || (inputs.archive_run_id == '' && needs.signed.result == 'success')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    outputs:
+      commit: ${{ steps.archive.outputs.commit }}
+      changed: ${{ steps.archive.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - name: Install Android verification tools
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "build-tools;35.0.0"
+      - name: Verify source, original signature and commit all three files
+        id: archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.archive_run_id || github.run_id }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          FRICA_CERT: ${{ vars.FRICA_ANDROID_CERT_SHA256 }}
+        run: python3 tools/archive_signed_apk.py
+
+  validate_archive:
+    name: Request independent FULL for archived commit
+    needs: archive
+    if: ${{ needs.archive.result == 'success' && needs.archive.outputs.changed == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch FULL only for the exact archive ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_COMMIT: ${{ needs.archive.outputs.commit }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_TYPE" = branch
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$ARCHIVE_COMMIT"
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+          echo "Requested independent FULL for $ARCHIVE_COMMIT; verify actual run/attempt before merge or release."
