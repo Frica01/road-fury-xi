@@ -903,4 +903,30 @@ with sync_playwright() as p:
         print('PASS real collection purchase, idempotence, trial isolation, pending claim and reload',flush=True)
     finally:
         collection.close()
+    # REBIRTH experimental layout, isolated QA context; old visual gates above unchanged.
+    drift=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,service_workers='block')
+    try:
+        drift_errors=[]
+        drift.on('pageerror',lambda e:drift_errors.append(str(e)))
+        drift.goto(base+'/?qa=1&rebirth=1',wait_until='domcontentloaded',timeout=120000)
+        drift.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+        evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+        evidence.mkdir(parents=True,exist_ok=True)
+        for m in ('road','jungle','cyber'):
+            before=drift.evaluate("""m=>{roadQA.menu();document.getElementById('quality').value='low';document.getElementById('quality').dispatchEvent(new Event('change'));document.getElementById('raceType').value='time';roadQA.start(m);return roadQA.driftLayoutAudit(580,0,60)}""",m)
+            assert not before['experimental'] and before['ghost'],before
+            after=drift.evaluate("""m=>{roadQA.menu();document.getElementById('raceType').value='free';roadQA.start(m);roadQA.scenario({d:580,x:0,v:35,clearTraffic:true});roadQA.step(4);return roadQA.driftLayoutAudit(580,0,60)}""",m)
+            assert after['experimental'] and not after['ghost'] and not after['reward'] and not after['rivals'],after
+            assert after['id']==m and abs(after['position'][0]-after['center'])<1e-8 and abs(after['center']-before['center'])>.1,after
+            assert abs(after['feedback']['bank']-max(-.09,min(.09,-after['curve']*19)))<1e-8,after
+            assert drift.evaluate('roadQA.state().finite')
+            view=drift.evaluate('roadQA.renderEvidence()')
+            assert view['colors']>12 and view['triangles']>0,view.keys()
+            (evidence/('rebirth-drift-'+m+'.png')).write_bytes(base64.b64decode(view['png'].split(',',1)[1]))
+            drift.evaluate('roadQA.menu()')
+            assert not drift.evaluate('roadQA.driftLayoutAudit().experimental')
+        assert not drift_errors,drift_errors
+        print('PASS REBIRTH experimental three-map render and legacy timed layout isolation',flush=True)
+    finally:
+        drift.close()
     browser.close()
