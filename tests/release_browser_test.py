@@ -1023,4 +1023,38 @@ with sync_playwright() as p:
         print('PASS REBIRTH mobile dual touch, boost, release, airborne, crossing and rescue drift state',flush=True)
     finally:
         touch.close()
+    # Same-state draw-submission A/B. Neither physics nor quality changes.
+    gpu=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,service_workers='block')
+    try:
+        gpu.goto(base+'/?qa=1&rebirth=1',wait_until='domcontentloaded',timeout=120000)
+        gpu.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+        evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+        evidence.mkdir(parents=True,exist_ok=True)
+        rows=[]
+        for m in ('road','jungle','cyber'):
+            for q in ('low','high'):
+                gpu.evaluate("""([m,q])=>{roadQA.menu();const set=(id,v)=>{const e=document.getElementById(id);if(e.type==='checkbox')e.checked=v;else e.value=v;e.dispatchEvent(new Event('change'));};set('quality',q);set('resolutionScale',q==='low'?'0.75':'1.25');set('renderPolicy','fixed');set('smoothMode',false);set('raceType','free');set('climateMode','day');set('randomRifts',false);set('autoGas',false);set('cameraMode','chase');set('vehicleChoice','sport');document.querySelector('[data-outfit=classic]').click();roadQA.start(m);roadQA.scenario({d:240,x:0,v:0,clearTraffic:true});roadQA.step(4)}""",[m,q])
+                # A/B/A, same state, exact drawing buffer. Third frame verifies restoration.
+                samples=[]
+                for name,enabled in (('legacy',False),('batch',True),('restored',False)):
+                    s=gpu.evaluate('enabled=>roadQA.gpuSectorFixedEvidence(enabled)',enabled)
+                    (evidence/f'rebirth-gpu-{m}-{q}-{name}.png').write_bytes(base64.b64decode(s.pop('png').split(',',1)[1]))
+                    samples.append(s)
+                a,b,c=samples
+                delta=sum(abs(x-y) for i,(x,y) in enumerate(zip(a['pixels'],b['pixels'])) if i%4!=3)/(64*36*3)
+                restore=sum(abs(x-y) for i,(x,y) in enumerate(zip(a['pixels'],c['pixels'])) if i%4!=3)/(64*36*3)
+                for s in samples: s.pop('pixels')
+                assert all(s['unchanged'] and s['colors']>12 and s['lit']>.1 and s['pending']==0 for s in samples),samples
+                assert a['state']==b['state']==c['state'] and a['drawingBuffer']==b['drawingBuffer']==c['drawingBuffer'] and a['chunks']==b['chunks']==c['chunks'],samples
+                assert b['sector']['avoided']>0 and b['drawCalls']<a['drawCalls'] and b['triangles']<=a['triangles']*1.2, samples
+                assert delta<=2 and restore<=2 and c['sector']['sectors']==0 and c['drawCalls']==a['drawCalls'],(delta,restore,samples)
+                rows.append({'map':m,'quality':q,'before':a,'after':b,'restored':c,'pixelMAE':delta,'restoredMAE':restore})
+                # Return while batching is active, verify aggregates and chunks are both gone.
+                gpu.evaluate('roadQA.gpuSectorFixedEvidence(true);roadQA.menu()')
+                clean=gpu.evaluate('({sector:roadQA.gpuSectorReport(),chunks:roadQA.diagnostic().chunkCount,pending:roadQA.diagnostic().performance.pendingChunks})')
+                assert clean['sector']['sectors']==clean['sector']['attempted']==clean['chunks']==clean['pending']==0,clean
+        (evidence/'rebirth-gpu-fixed-ab.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
+        print('PASS GPU I fixed scene A/B/A draw calls, pixel comparison and cleanup',[(r['map'],r['quality'],r['before']['drawCalls'],r['after']['drawCalls'],r['pixelMAE']) for r in rows],flush=True)
+    finally:
+        gpu.close()
     browser.close()

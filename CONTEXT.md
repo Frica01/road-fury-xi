@@ -1,5 +1,5 @@
 # ROAD FURY XI · 当前开发上下文
-> DRIFT FINAL · 炉火纯青 / 2026-12-04（UTC日期）。独立实验分支 rebirth/05-drift-final-fix 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
+> DRIFT FINAL · 炉火纯青 / 2026-12-04（UTC日期）。独立实验分支 rebirth/06-gpu-sector 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
 
 ## 0. 基线与规范
 - repo Frica01/road-fury-xi；本轮实际加载 engine-three / genre-racing / craft-feel / craft-performance 与V4.4主Skill、模块索引、权限预检。历史迁移实际安装 Game Dev Studio V4.4，已读主Skill、分层管理/迁移/模板、来源核查、模块索引和权限预检；纯文档无需引擎/专业模块。项目Skill原V3.0固定源 c1452c689ed5b1998688aa87f44c6f63a16e0c47，保留实际CI III，不迁移V4.2 relay或V4.3原生窄CI。
@@ -56,11 +56,9 @@
 - RISK-04 OPEN（非阻塞）：Node20 action弃用/缓存路径警告，未授权CI优化；迁移FAST已通过。不得以摘要消除历史失败。
 
 ## 6. REBIRTH实验及下一步
-- 01–04报告/JSON见docs/rebirth。57/58 More失败、58/59旧源码合同失败、59 container通过；60 CI47269758539 FAST/container通过、regression取消；61 CI47270794362 regression失败/container成功；62 cb91f56e1b0ae38c4942522e62619841c0051c86 tree d7714012e58d9d61cbe831cef14235c1a106e401 CI47272433035 FAST/regression通过，container查询时运行。04莽冲代理更快风险保留。
-- FINAL [报告](docs/rebirth/DRIFT-FINAL.md)：实际V4.5。61 artifact15812820209 CRC/SHA正常166PNG，三图正常、双指844×390中央几乎全黑（视觉阻塞）；61操作断言PASS。新增同帧display/raw及桥/复位等非黑断言待验。当地Chromium轮胎独立PCM六组通过。新同一player实体QA真实交通遭遇、分次AI/人工同车、固定seed、无收益/ghost/finish、接管/退出；1440组V8命令测试通过；真实三场碰撞、完整FULL、新图待验。非同场AI对手，实体风险保持。候选自身HEAD/PR/CI待回读；main冻结。
-- 下一步仅DRIFT FINAL验收：精确候选CI、实际画面/黑屏/桥/碰撞/音频/原FULL，修确认失败。通过后才授权GPU I · 极致轻盈，固定同配置同场景，GPU Timer/P95/P99/draw/triangles/LOD/区块/资源生命周期，按实测瓶颈优化，软件/真GPU分开。保持独立实验，不提前合并main、不升级、不重打APK、不部署。
-
-- FINAL复验：实际V4.5。PR63 b47ed093a23957ef69be03c498bca12b4307a1d1 tree 5d9d7191d21665dbe062cd33369fbdfb1c595e20 CI47275104890 FAST通过、regression三旧源码合同失败、container运行（WebGL步骤）；PR62 CI47272433035 完整FAST/FULL成功，15812684581 CRC/SHA正常166PNG，目视三图正常、双指中央再次近黑，视觉阻塞未解除。新后继仅修模拟入口与退出清理合同，三原断言V8父3失败/候选3通过，未改原测试，原运动片段不变。63及新候选同帧证据/真实碰撞/新PCM/完整FULL待验，候选自身HEAD/CI待回读。详FINAL追加记录；未通过前仅复验，不启动GPU。
+- 01–04及DRIFT FINAL历次证据见docs/rebirth。PR64 04883067baa926120e41e873fa554c9e7819bb39 tree 67f6dfb126a6494a0d7a85e4c19728c422f6d91e CI47275878352 FAST/FULL完整成功；PR63 regression历史失败已覆盖，63/64同帧正常，旧QA截图近黑是manual不提交渲染；两轮75步真实同车技术驾驶57.14m/零碰撞 vs 莽冲46.29m/一次摔车；PCM六组通过。DRIFT累计实验自动化收官；完整赛程/同场多车/实体设备风险保留。详[DRIFT FINAL](docs/rebirth/DRIFT-FINAL.md)追加证据。
+- GPU I [报告](docs/rebirth/GPU-01.md)：实际V4.5，PR64 artifact15814445363短软件基线24/24、3–5帧/GPU null。仅QA三图free+gpu=1实验30m相邻地面sector合批，保留原画质/物理/碰撞/LOD；V8 60chunk fixture及300滚动生命周期通过，真实6组固定A/B/A（低/高、PNG、draw/tri/像素、cleanup）、Node/FULL待CI。新增长样本rebirth-gpu工具，未实测硬件。RISK-05：扩大裁剪、CPU buffers、真实GPU/P95/P99及设备待验，不虚报。候选自身HEAD/PR/CI待回读。main保持310667944dcbb9960c284cc9a08a71530cbe4988。
+- 下一步GPU II · 高清丝滑：复查GPU I累计FULL、6组实际截图/JSON、性能及资源，修确认失败；以实测热点再调整LOD、阴影/后处理/区块资源，固定同配置重复3×20s且>=120帧，软件/真实GPU分开；不降画质、原门禁、保持独立实验，不提前合并main、不升级版本、不重打APK、不部署。
 
 ## 7. 历史索引
 固定迁移前 [开发档案](https://github.com/Frica01/road-fury-xi/blob/80cea430c9179f8ed1cd86706e1e4fa75e907299/开发文档.md)（现文件保留原前缀）：
