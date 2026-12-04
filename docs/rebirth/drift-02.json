@@ -1,0 +1,249 @@
+{
+  "checks": 162864,
+  "rows": [
+    {
+      "id": "road",
+      "distance": 3000,
+      "before": 12,
+      "after": 15,
+      "increasePct": 25,
+      "peakKx1000": 5.03,
+      "p95Kx1000": 4.601,
+      "moderatePct": 50.9,
+      "strongPct": 13.3,
+      "maxSlope": 0.363,
+      "maxDerivativeError": 6.827781222351614e-9,
+      "maxMeshCenterErrorM": 0.0037736570728164054
+    },
+    {
+      "id": "road",
+      "distance": 6000,
+      "before": 22,
+      "after": 30,
+      "increasePct": 36.4,
+      "peakKx1000": 5.044,
+      "p95Kx1000": 4.629,
+      "moderatePct": 51.2,
+      "strongPct": 12.7,
+      "maxSlope": 0.363,
+      "maxDerivativeError": 6.837029577037856e-9,
+      "maxMeshCenterErrorM": 0.003782756813837551
+    },
+    {
+      "id": "jungle",
+      "distance": 3000,
+      "before": 17,
+      "after": 24,
+      "increasePct": 41.2,
+      "peakKx1000": 6.589,
+      "p95Kx1000": 6.081,
+      "moderatePct": 70.6,
+      "strongPct": 31.1,
+      "maxSlope": 0.36,
+      "maxDerivativeError": 1.655325603845681e-8,
+      "maxMeshCenterErrorM": 0.004941500624461526
+    },
+    {
+      "id": "jungle",
+      "distance": 6000,
+      "before": 33,
+      "after": 47,
+      "increasePct": 42.4,
+      "peakKx1000": 6.596,
+      "p95Kx1000": 6.053,
+      "moderatePct": 70.3,
+      "strongPct": 31.4,
+      "maxSlope": 0.36,
+      "maxDerivativeError": 1.6558581159877017e-8,
+      "maxMeshCenterErrorM": 0.004946337773628073
+    },
+    {
+      "id": "cyber",
+      "distance": 3000,
+      "before": 13,
+      "after": 18,
+      "increasePct": 38.5,
+      "peakKx1000": 3.71,
+      "p95Kx1000": 3.428,
+      "moderatePct": 43.9,
+      "strongPct": 0,
+      "maxSlope": 0.233,
+      "maxDerivativeError": 7.112513608024257e-9,
+      "maxMeshCenterErrorM": 0.002781842446196947
+    },
+    {
+      "id": "cyber",
+      "distance": 6000,
+      "before": 26,
+      "after": 36,
+      "increasePct": 38.5,
+      "peakKx1000": 3.71,
+      "p95Kx1000": 3.458,
+      "moderatePct": 44.8,
+      "strongPct": 0,
+      "maxSlope": 0.233,
+      "maxDerivativeError": 7.112513608024257e-9,
+      "maxMeshCenterErrorM": 0.002781842446196947
+    }
+  ],
+  "gaps": [
+    {
+      "id": "road",
+      "side": -1,
+      "x": -5.5,
+      "warningSeconds": 3.75
+    },
+    {
+      "id": "road",
+      "side": 1,
+      "x": 5.5,
+      "warningSeconds": 3.75
+    },
+    {
+      "id": "jungle",
+      "side": -1,
+      "x": -5.5,
+      "warningSeconds": 3.75
+    },
+    {
+      "id": "jungle",
+      "side": 1,
+      "x": 5.5,
+      "warningSeconds": 3.75
+    }
+  ],
+  "sim": [
+    {
+      "id": "road",
+      "v": 60,
+      "wet": false,
+      "endX": [
+        0.653,
+        0.653,
+        0.672
+      ],
+      "spreadM": 0.018
+    },
+    {
+      "id": "road",
+      "v": 60,
+      "wet": true,
+      "endX": [
+        0.483,
+        0.483,
+        0.503
+      ],
+      "spreadM": 0.02
+    },
+    {
+      "id": "road",
+      "v": 80,
+      "wet": false,
+      "endX": [
+        0.181,
+        0.181,
+        0.194
+      ],
+      "spreadM": 0.012
+    },
+    {
+      "id": "road",
+      "v": 80,
+      "wet": true,
+      "endX": [
+        0.222,
+        0.222,
+        0.233
+      ],
+      "spreadM": 0.011
+    },
+    {
+      "id": "jungle",
+      "v": 60,
+      "wet": false,
+      "endX": [
+        0.245,
+        0.245,
+        0.251
+      ],
+      "spreadM": 0.006
+    },
+    {
+      "id": "jungle",
+      "v": 60,
+      "wet": true,
+      "endX": [
+        0.198,
+        0.198,
+        0.205
+      ],
+      "spreadM": 0.006
+    },
+    {
+      "id": "jungle",
+      "v": 80,
+      "wet": false,
+      "endX": [
+        -0.168,
+        -0.168,
+        -0.161
+      ],
+      "spreadM": 0.007
+    },
+    {
+      "id": "jungle",
+      "v": 80,
+      "wet": true,
+      "endX": [
+        -0.175,
+        -0.175,
+        -0.168
+      ],
+      "spreadM": 0.007
+    },
+    {
+      "id": "cyber",
+      "v": 60,
+      "wet": false,
+      "endX": [
+        0.431,
+        0.431,
+        0.431
+      ],
+      "spreadM": 0
+    },
+    {
+      "id": "cyber",
+      "v": 60,
+      "wet": true,
+      "endX": [
+        0.641,
+        0.641,
+        0.642
+      ],
+      "spreadM": 0.001
+    },
+    {
+      "id": "cyber",
+      "v": 80,
+      "wet": false,
+      "endX": [
+        0.143,
+        0.143,
+        0.133
+      ],
+      "spreadM": 0.01
+    },
+    {
+      "id": "cyber",
+      "v": 80,
+      "wet": true,
+      "endX": [
+        0.108,
+        0.108,
+        0.098
+      ],
+      "spreadM": 0.011
+    }
+  ]
+}

@@ -250,3 +250,94 @@ export function padStep(pads,state,from,to,speed,dt,blocked=false){
  // collisions resume normally on subsequent steps. High speeds are not cut by boost.
  return {speed:hit.kind==='boost'?Math.max(speed,Math.min(105,speed*1.25)):speed*.70,hit};
 }
+
+// REBIRTH II: ephemeral, experimental solo-only handling. No persistence or speed bonus.
+// Signed slip is lateral velocity in m/s, not a second steering input.
+export const driftState=()=>({phase:'grip',slip:0,turn:0});
+export function resetDrift(s){s.phase='grip';s.slip=0;s.turn=0;return s;}
+const driftClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function driftStep(s,dt,{input=0,speed=0,curve={drift:0},grip=1,boost=false,blocked=false}={}){
+ if(blocked||!Number.isFinite(speed)||speed<12||!Number.isFinite(s.slip)||!Number.isFinite(input)||!Number.isFinite(curve.drift))return resetDrift(s);
+ const t=driftClamp(Number.isFinite(dt)?dt:0,0,.12);if(!t)return s;
+ const turn= Math.abs(input)>=.18?Math.sign(input):0, demand=Math.abs(curve.drift);
+ const eligible=speed>=32&&demand>=.12&&turn!==0&&turn*curve.drift<0;
+ // Opposite steering or a reversed bend releases the previous slide before a new one.
+ if(!s.turn&&eligible)s.turn=turn;
+ const counter=!!s.turn&&!!turn&&turn!==s.turn;
+ const sustain=!!s.turn&&eligible&&!counter&&turn===s.turn&&(!s.slip||s.slip*curve.drift>=0);
+ const mountGrip=driftClamp(Number.isFinite(grip)?grip:1,.75,1.25);
+ const target=sustain?Math.sign(curve.drift)*Math.min(1.45,demand*(.78+.24*Math.min(1,Math.abs(input))+(boost?.08:0))/mountGrip):0;
+ const tau=counter?.10:sustain?.18:.23;
+ s.slip+=(target-s.slip)*(-Math.expm1(-t/tau));
+ if(!sustain&&Math.abs(s.slip)<.025)return resetDrift(s);
+ s.phase=counter?'counter':sustain?(Math.abs(s.slip)<.35?'entry':'slide'):'recover';
+ return s;
+}
+export function driftVisual(s,reduced=false){
+ const strength=driftClamp(Math.abs(s.slip)/1.45,0,1);
+ return {strength,lean:Math.sign(s.slip)*strength*.12,roll:reduced?0:Math.sign(s.slip)*strength*.025};
+}
+export function driftGroundPlan(plan,s,reduced=false){
+ const strength=driftVisual(s).strength;if(strength<.12)return plan;
+ // Reuse existing pool and surface colour. No extra burst, mesh or draw call.
+ return {...plan,kind:plan.kind==='none'?'rubber':plan.kind,rate:Math.max(plan.rate,(reduced?8:24)*strength)};
+}
+export function driftTireMix(mix,s,active){
+ const strength=active?driftVisual(s).strength:0;
+ return strength?{...mix,gain:Math.min(.13,mix.gain+.065*strength),hz:mix.hz+520*strength}:mix;
+}
+
+// REBIRTH III: deterministic, isolated driver comparison. Not a live race or reward path.
+// Every controller (AI or input replay) feeds the identical player-derived physical kernel.
+// Obstacles use a deliberately documented swept rectangle proxy; actual scene collisions
+// still require browser playtest. Never reads another driver's rank or progress.
+export const driftLabStyles=Object.freeze({
+ steady:Object.freeze({speed:56,grip:4.2,look:1.7,boostCurve:.0008,lane:1.4}),
+ technical:Object.freeze({speed:65,grip:5.6,look:1.35,boostCurve:.0015,lane:2.0}),
+ aggressive:Object.freeze({speed:73,grip:7.0,look:.85,boostCurve:.0021,lane:2.5})
+});
+export function driftLabRun(p,{map='road',seed=1,style='technical',difficulty=1,wet=false,distance=3000,mount='sport',replay=null,record=false}={}){
+ if(!['road','jungle','cyber'].includes(map)||!Object.hasOwn(driftLabStyles,style)||![0,1,2].includes(difficulty)||![3000,6000].includes(distance)||!Number.isInteger(seed)||!Number.isSafeInteger(seed)||replay!==null&&(!Array.isArray(replay)||replay.length>10800))throw Error('invalid drift lab fixture');
+ let random=seed>>>0;const rand=()=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296;};
+ const cfg=driftLabStyles[style],stats=p.mount(mount),dt=1/60,profile=p.profile(map),obs=[];
+ for(let d=480;d<distance-180;d+=560){
+  const z=d+rand()*60,side=rand()<.5?-1:1,phase=rand()*Math.PI*2;
+  if(p.crossing(map,z,220))continue;
+  obs.push({d:z,side,phase,v:1.2+rand()*1.1,half:1.15});
+ }
+ const at=(o,t)=>({d:o.d+Math.min(100,t*o.v),x:o.side*2.3+Math.sin(t*.43+o.phase)*1.3});
+ const clamp=driftClamp,s={d:0,x:0,v:0,y:0,vy:0,nitro:100,boostBlocked:false,response:0,drift:driftState(),lock:0},trace=[],hits=new Set();
+ let time=0,steps=0,contacts=0,gaps=0,flights=0,rescues=0,boostTime=0,slideTime=0,maxSlip=0,maxSpeed=0,counterTime=0;
+ function collision(o,d0,x0,d1,x1,t){const a=at(o,t),b=at(o,t+dt);let lo=0,hi=1;for(const [a0,b0,h] of [[d0-a.d,d1-b.d,2.65],[x0-a.x,x1-b.x,o.half+.88]]){const delta=b0-a0;if(Math.abs(delta)<1e-9){if(Math.abs(a0)>h)return false;}else{const l=(-h-a0)/delta,u=(h-a0)/delta;lo=Math.max(lo,Math.min(l,u));hi=Math.min(hi,Math.max(l,u));}}return lo<=hi;}
+ for(;steps<10800&&s.d<distance;steps++){
+  time=steps*dt;const sf=p.surface(map,s.d,s.x),gr=p.grade(map,s.d,s.x,profile),k=p.curve(map,s.d),forward=s.d+Math.max(20,s.v*cfg.look*(.8+.2*difficulty)),ahead=Math.max(Math.abs(k),Math.abs(p.curve(map,forward)),Math.abs(p.curve(map,(s.d+forward)/2))),gap=p.crossing(map,s.d,190);
+  let targetX=cfg.lane*Math.sign(k||1),desired=Math.min(cfg.speed+3*(difficulty-1),Math.max(32,Math.sqrt(cfg.grip*(.80+.20*difficulty)*(wet?.72:1)/Math.max(.0001,ahead))+13));
+  const nearest=obs.map(o=>({o,...at(o,time)})).filter(o=>o.d>=s.d-4&&o.d-s.d<Math.max(45,s.v*cfg.look)).sort((a,b)=>a.d-b.d)[0];
+  if(nearest){const projected=at(nearest.o,time+Math.max(0,nearest.d-s.d)/Math.max(12,s.v));targetX=projected.x>=0?-4.6:4.6;if(Math.abs(s.x-projected.x)<2.4&&nearest.d-s.d<Math.max(18,s.v*.55))desired=Math.min(desired,32);}
+  if(gap){targetX=Math.abs(s.x)>3.8?Math.sign(s.x)*5.5:(seed%2?5.5:-5.5);if(Math.abs(s.x-targetX)>1.6&&gap.distance<Math.max(18,s.v*.60))desired=Math.min(desired,30);}
+  let steer=clamp((targetX-s.x)*.7,-1,1),brake=s.v>desired+2?clamp((s.v-desired)/12,.1,1):0,throttle=brake?0:s.v<desired-1?1:.32;
+  let boost=!brake&&!gap&&!nearest&&s.v>35&&s.nitro>20&&ahead<cfg.boostCurve&&Math.abs(gr)<.12&&s.v<desired+9;
+  // Human/replayed commands use exactly this same kernel. A missing command is neutral.
+  if(replay){const cmd=replay[steps]||[0,0,0,0];if(!Array.isArray(cmd)||cmd.length!==4||!cmd.every(Number.isFinite))throw Error('invalid replay command');[steer,throttle,brake,boost]=[clamp(cmd[0],-1,1),clamp(cmd[1],0,1),clamp(cmd[2],0,1),cmd[3]>.5];}
+  if(record)trace.push([steer,throttle,brake,boost?1:0]);
+  if(!boost)s.boostBlocked=false;else if(s.nitro<=p.minNitro)s.boostBlocked=true;
+  const locked=s.lock>0;s.lock=Math.max(0,s.lock-dt);
+  const activeBoost=boost&&!s.boostBlocked&&!brake&&throttle>0&&!locked;
+  const d0=s.d,x0=s.x,y0=s.y;
+  s.v=p.velocity(s.v,dt,brake,brake?0:throttle,activeBoost,false,s.y>0||s.vy>0,0,false,gr,stats);
+  if(locked)s.v=Math.min(s.v,16);
+  if(s.y<.35){s.v=p.surfaceSpeed(s.v,dt,sf.factor,0,activeBoost,stats.speed);if(sf.id==='offroad')steer*=.82;}
+  driftStep(s.drift,dt,{input:steer,speed:s.v,curve:p.feedback(map,s.d,s.v,sf.id,wet||!!sf.wet),grip:stats.grip,boost:activeBoost,blocked:locked||s.y>0||s.vy>0});
+  s.response=steeringStep(s.response,steer,dt,s.v);s.x+=s.response*steeringGain(s.v)*stats.grip*p.steerRate(s.v)*dt*(s.y>0?.5:1)+(s.y===0?s.drift.slip*dt:0);
+  s.d=Math.min(distance,s.d+s.v*dt);const bounds=p.bounds(map,s.d);if(map!=='jungle'){if(bounds.min===-8)bounds.min=-7.55;if(bounds.max===8)bounds.max=7.55;}s.x=clamp(s.x,bounds.min,bounds.max);
+  const air=p.flight(map,d0,s.d,s.y,s.vy,dt,profile,x0,s.x,!locked);s.y=air.y;s.vy=air.vy;if(air.launched)flights++;
+  const hit=p.gap(map,d0,x0,y0,s.d,s.x,s.y);
+  if(hit){gaps++;rescues++;s.d=Math.max(0,hit.d-8);s.x=seed%2?5.5:-5.5;s.v=s.y=s.vy=s.response=0;s.lock=.55;resetDrift(s.drift);}
+  else if(s.y<.45){for(let i=0;i<obs.length;i++)if(!hits.has(i)&&collision(obs[i],d0,x0,s.d,s.x,time)){hits.add(i);contacts++;s.v*=.62;s.lock=.55;resetDrift(s.drift);}}
+  if(s.y>0||s.vy>0)resetDrift(s.drift);
+  s.nitro=p.nitro(s.nitro,dt,activeBoost,false,stats);if(activeBoost)boostTime+=dt;if(Math.abs(s.drift.slip)>.025)slideTime+=dt;if(s.drift.phase==='counter')counterTime+=dt;
+  maxSlip=Math.max(maxSlip,Math.abs(s.drift.slip));maxSpeed=Math.max(maxSpeed,s.v);
+  if(![s.d,s.x,s.v,s.y,s.vy,s.nitro,s.drift.slip].every(Number.isFinite)||s.nitro<0||s.nitro>100||Math.abs(s.drift.slip)>1.450000001)throw Error('invalid lab state');
+ }
+ const round=v=>+v.toFixed(4);return {map,seed,style,difficulty,wet,mount,distance,completed:s.d>=distance,seconds:round(steps*dt),contacts,gaps,rescues,flights,boostSeconds:round(boostTime),slideSeconds:round(slideTime),counterSeconds:round(counterTime),maxSlip:round(maxSlip),maxSpeed:round(maxSpeed),nitro:round(s.nitro),endD:round(s.d),endX:round(s.x),reward:0,...(record?{trace}:{})};
+}

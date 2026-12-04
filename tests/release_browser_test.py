@@ -301,8 +301,12 @@ with sync_playwright() as p:
     for mode in modes[:-1]: run('road',mode)
     # PLAYABILITY FINAL: exercise real game loop, result UI, retry and mode isolation.
     # Controlled QA positions shorten the race; this is not a human difficulty test.
+    # Exercise the actual previously failing path: a pending home child-close can
+    # cross a programmatic race start, leaving More above the result layer.
+    page.evaluate("""()=>{const d=document.querySelector('#homeMoreDialog');if(!d.open)d.showModal();} """)
     for race_mode in ('pure','classic','item','time'):
         page.evaluate("""mode=>{roadQA.menu();document.querySelector('#raceType').value=mode;document.querySelector('#raceDistance').value='3000';syncModeDescription();roadQA.start('road');roadQA.scenario({d:2050,x:0,v:40,clearTraffic:true,rivalD:2850});roadQA.step(4);}""",race_mode)
+        assert not page.locator('#homeMoreDialog').is_visible(),race_mode
         ranked=race_mode!='time'
         assert page.locator('#racePulseHUD').is_visible()==ranked, race_mode
         if ranked: assert '最后1公里' in page.locator('#racePulseHUD').inner_text(),race_mode
@@ -903,4 +907,79 @@ with sync_playwright() as p:
         print('PASS real collection purchase, idempotence, trial isolation, pending claim and reload',flush=True)
     finally:
         collection.close()
+    # REBIRTH experimental layout, isolated QA context; old visual gates above unchanged.
+    drift=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,service_workers='block')
+    try:
+        drift_errors=[]
+        drift.on('pageerror',lambda e:drift_errors.append(str(e)))
+        drift.goto(base+'/?qa=1&rebirth=1',wait_until='domcontentloaded',timeout=120000)
+        drift.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+        evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+        evidence.mkdir(parents=True,exist_ok=True)
+        for m in ('road','jungle','cyber'):
+            before=drift.evaluate("""m=>{roadQA.menu();document.getElementById('quality').value='low';document.getElementById('quality').dispatchEvent(new Event('change'));document.getElementById('raceType').value='time';roadQA.start(m);return roadQA.driftLayoutAudit(580,0,60)}""",m)
+            assert not before['experimental'] and before['ghost'],before
+            after=drift.evaluate("""m=>{roadQA.menu();document.getElementById('raceType').value='free';roadQA.start(m);roadQA.scenario({d:580,x:0,v:35,clearTraffic:true});roadQA.step(4);return roadQA.driftLayoutAudit(580,0,60)}""",m)
+            assert after['experimental'] and not after['ghost'] and not after['reward'] and not after['rivals'],after
+            assert after['id']==m and abs(after['position'][0]-after['center'])<1e-8 and abs(after['center']-before['center'])>.1,after
+            assert abs(after['feedback']['bank']-max(-.09,min(.09,-after['curve']*19)))<1e-8,after
+            assert drift.evaluate('roadQA.state().finite')
+            view=drift.evaluate('roadQA.renderEvidence()')
+            assert view['colors']>12 and view['triangles']>0,view.keys()
+            (evidence/('rebirth-drift-'+m+'.png')).write_bytes(base64.b64decode(view['png'].split(',',1)[1]))
+            # Real input and frame loop, isolated experimental race.
+            sample=drift.evaluate("""()=>{let best=80;for(let d=80;d<230;d++)if(Math.abs(roadQA.driftLayoutAudit(d,0,70).curve)>Math.abs(roadQA.driftLayoutAudit(best,0,70).curve))best=d;const a=roadQA.driftLayoutAudit(best,0,70);roadQA.scenario({d:best,x:0,v:70,clearTraffic:true});const k=a.curve>0?'d':'a';roadQA.keys(k,true);roadQA.keys('w',true);roadQA.step(12);const entered=roadQA.driftAudit();roadQA.keys(k,false);roadQA.keys(k==='d'?'a':'d',true);roadQA.step(8);const counter=roadQA.driftAudit();roadQA.keys(k==='d'?'a':'d',false);roadQA.keys('w',false);roadQA.pause();const paused=roadQA.driftAudit();return {entered,counter,paused,state:roadQA.state()}}""")
+            assert sample['entered']['phase'] in ('entry','slide') and abs(sample['entered']['slip'])>.025,sample
+            assert abs(sample['counter']['slip'])<abs(sample['entered']['slip']) and sample['paused']['slip']==0 and sample['state']['finite'],sample
+            drift.evaluate('roadQA.resume()')
+            if m=='road':
+                compare=drift.evaluate("""()=>{const snap=()=>{const s=roadQA.state();return JSON.stringify([s.d,s.x,s.v,s.cash,s.stage,s.nitro,localStorage.length,Object.entries(localStorage).sort()])};const old=snap(),opts={seed:17,style:'technical',difficulty:1,record:true};const a=roadQA.driftCompare(opts),{trace,...plain}=a,b=roadQA.driftCompare({...opts,record:false,replay:trace});return {result:plain,exact:JSON.stringify(plain)===JSON.stringify(b),unchanged:old===snap(),steps:trace.length}}""")
+                assert compare['result']['completed'] and compare['result']['reward']==0 and compare['exact'] and compare['unchanged'] and compare['steps']>100,compare
+                print('PASS REBIRTH deterministic QA compare/replay, no scene or save mutation',flush=True)
+            # Previous map screenshots are retained; handling state tested separately.
+            drift.evaluate('roadQA.menu()')
+            assert not drift.evaluate('roadQA.driftLayoutAudit().experimental')
+        assert not drift_errors,drift_errors
+        print('PASS REBIRTH experimental three-map render and legacy timed layout isolation',flush=True)
+    finally:
+        drift.close()
+    touch=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1')
+    try:
+        touch.goto(base+'/?qa=1&rebirth=1',wait_until='domcontentloaded',timeout=120000)
+        touch.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+        sign=touch.evaluate("""()=>{document.getElementById('quality').value='low';document.getElementById('quality').dispatchEvent(new Event('change'));document.getElementById('raceType').value='free';document.getElementById('climateMode').value='day';document.getElementById('autoGas').checked=true;roadQA.start('road');roadQA.scenario({d:97,x:0,v:70,nitro:100,clearTraffic:true});roadQA.step(2);return Math.sign(roadQA.driftLayoutAudit(97,0,70).curve)}""")
+        z=touch.locator('#joystickZone').bounding_box();n=touch.locator('#nitroBtn').bounding_box()
+        x,y=z['x']+z['width']/2,z['y']+z['height']/2
+        p1={'x':x,'y':y,'id':1};p2={'x':n['x']+n['width']/2,'y':n['y']+n['height']/2,'id':2}
+        cdp=touch.context.new_cdp_session(touch)
+        try:
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[p1]})
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[p1,p2]})
+            p1={**p1,'x':x+30*sign}
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[p1,p2]})
+            assert touch.evaluate("roadQA.touchAudit().joyX!==0 && document.querySelector('#nitroBtn').classList.contains('active')")
+            touch.evaluate('roadQA.step(12)')
+            audit=touch.evaluate('roadQA.driftAudit()')
+            assert audit['boost'] and abs(audit['slip'])>.025 and audit['phase'] in ('entry','slide'),audit
+            evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+            evidence.mkdir(parents=True,exist_ok=True)
+            touch.screenshot(path=str(evidence/'rebirth-dual-drift-844x390.png'),timeout=90000)
+        finally:
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            cdp.detach()
+        assert touch.evaluate("roadQA.touchAudit().joyPointer===null && roadQA.touchAudit().joyX===0 && !document.querySelector('#nitroBtn').classList.contains('active')")
+        touch.evaluate('roadQA.step(90)')
+        assert touch.evaluate("roadQA.driftAudit().slip===0 && roadQA.driftAudit().phase==='grip'")
+        for map_id,gap in (('road',940),('jungle',2780)):
+            touch.evaluate("""m=>{roadQA.menu();document.getElementById('raceType').value='free';roadQA.start(m);roadQA.scenario({d:97,x:0,v:60,nitro:100,clearTraffic:true});const k=roadQA.driftLayoutAudit(97,0,60).curve>0?'d':'a';roadQA.keys(k,true);roadQA.keys('w',true);roadQA.step(12);roadQA.keys(' ',true);roadQA.step(2);roadQA.keys(' ',false);roadQA.keys(k,false);roadQA.keys('w',false)}""",map_id)
+            assert touch.evaluate("roadQA.state().jumpY>0 && roadQA.driftAudit().slip===0")
+            touch.evaluate("""d=>{roadQA.scenario({d:d-1,x:0,v:65,shield:0});roadQA.keys('w',true);roadQA.step(4);roadQA.keys('w',false)}""",gap)
+            assert touch.evaluate("roadQA.state().v===0 && roadQA.driftAudit().slip===0")
+            touch.evaluate('roadQA.rescue()')
+            assert touch.evaluate("roadQA.driftAudit().slip===0 && roadQA.state().finite")
+        touch.evaluate('roadQA.menu()')
+        assert not touch.evaluate('roadQA.driftLayoutAudit().experimental')
+        print('PASS REBIRTH mobile dual touch, boost, release, airborne, crossing and rescue drift state',flush=True)
+    finally:
+        touch.close()
     browser.close()

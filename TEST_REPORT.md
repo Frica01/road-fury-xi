@@ -569,3 +569,52 @@
 - 新增三视口真实More入口可达、固定标题、原生回调JS模拟、浏览器Back、练习例外及原生安全区；现有下载/比赛HUD等保留。源码核查完成，真实候选CI、实机手势、截图待验；不宣称通过。
 
 - 47260170312：FAST/PWA/Docker通过；UI练习开赛后More错误可见。真实本地Chromium最小双dialog复现可信点击微任务先于目标处理，改任务级fallback后练习不恢复父层；项目原断言保留、增加父层关闭及跨帧截图，完整三视口仍待CI。
+
+
+## REBIRTH 01 基线（实验分支，2026-12-04）
+- 固定 310667944dcbb9960c284cc9a08a71530cbe4988 的真实源码在V8执行数值基线，36地图距离组合、12转向组合、有限差分/侧滑边界/合成帧尾断言通过；数据与方法见 [BASELINE-01](docs/rebirth/BASELINE-01.md)。不是完整Node npm test或实际驾驶。
+- 取回历史CI47249695115 artifact15800546039校验SHA/CRC，18/18软件WebGL冒烟通过；3–5帧/组、GPU null，不作实际硬件指标。本地无完整可运行源码/Docker，新候选完整FULL、24场软件冒烟、6场长样本与实体GPU待执行或回读；原验收不降低。
+
+
+## REBIRTH 02 实验数值测试
+- 162864激活及反馈组合，6组弯密度、4断桥侧道、12固定侧向轨迹及几何代理通过V8；实际Node/FULL/三图PNG及真机待验。前轮漏id推断已撤销，原报告反事实保留；详[DRIFT-02](docs/rebirth/DRIFT-02.md)。
+
+## REBIRTH 02 追加前序失败修复（独立后继）
+- PR57 CI47268565906 FAST/regression success，container 144825296465 failure，实际日志：release_browser_test.py L323 #resultRetry 可见可用却被 homeMoreDialog 拦截，20s超时；此前18图引擎/新增6图真实渲染通过，后续性能矩阵未运行。非曲率故障。旧UI只有特定click清pending，程序化QA reset可绕过；统一开赛生命周期road-race-start，取消pending并关闭已开More，保留子菜单返回逻辑与原Retry真实click。新增显示More后开赛断言，不force、不移除原门禁。实际修复是否通过待新CI。
+- PR58 HEAD 99d218e836a5ac14d8c7cad9b9f1304f767605ea / tree 24627d77ae1ef0c8edc390f5bc9338f2806ef2db / CI47269399870 FAST success，FULL运行中，不改原候选、不取消。新后继分支rebirth/02-dialog-fix叠加全部差异，原FULL保持。main不变；不升级版本、不重打APK、不部署。
+
+
+## REBIRTH 02 追加源码合同修复（独立后继）
+- PR58 CI47269399870 regression failure，实际job144828087269日志明确：tests/ride_test.mjs L13 profile赋值次数3!==2；tests/landmarks_test.mjs L18 缺少原roadCenter(d,raceTerrain.id)调用字面。两个新增REBIRTH Node测试实际均PASS；其余container查询时运行。不是新数值断言失败。保留原测试不改：菜单退实验仅剥除rebirth属性并保留同一profile字段；正常bank/center调用显式保持原表达式，实验分支单独传true。实际源码静态复查原赋值次数2、9个landmark token均保留；完整Node待CI。
+- PR59 HEAD 802f28913ad4e08de2d5cb4138c7e1f58e946bf5 tree 16882ea5487a8bf6c6a8d387d50d4fae429e1570 / CI47269596384运行中，保留原候选不修改/取消。新累积候选rebirth/02-contract-fix，不合并main，不改原CI/版本/存档/协议/APK、不部署。待实际候选FULL、三图截图及动态净空验收。
+
+
+## REBIRTH 03 DRIFT II
+144状态机组合、34560帧断言通过V8，详[DRIFT-03](docs/rebirth/DRIFT-03.md)。新增真实键盘浏览器回归/原门禁保留，实际Node/FULL/截图/真机待验。
+
+追加V8实际验证：30/60/120FPS单独松手，滑移单调衰减至0，0.900/0.900/0.892秒（固定曲率）。已将独立释放断言纳入Node，并新增实际844×390移动端CDP双指摇杆+氮气、释放、飞跃、断桥及复位测试入口与截图，待完整CI执行；不宣称实际通过。无新增按钮。
+
+## REBIRTH 04
+# REBIRTH 04 · DRIFT III · 驭风之道
+
+2026-12-04 UTC，父PR61 03cfe065bf415c589fac71d11f511fa776020e00 tree 6292c820060b37ad9073c739699dc7d18b889301；main 310667944dcbb9960c284cc9a08a71530cbe4988 未改。实际V4.4、engine-three/genre-racing/craft-feel/craft-world-ai/craft-balance/craft-playtest（跨专项读取，主实现仅现有JS）。前序PR57/58 container More失败，58/59两源码合同失败；PR60 CI47269758539 FAST/container success，regression查询时仍running。PR61 CI47270794362 FAST success，regression144832673474 failure：routes_test.mjs直接执行运动片段缺raceTerrain；roadshape_test.mjs 缺原curve.drift*dt调用合同。新处理移到原运动片段之前，实验输入及路面限速按原后置参数预测，调整curve.drift，原片段不再读取实验状态；原断言不改，不声称远端已通过。PR61 container仍running，未见新漂移双指产物。原候选均保留。
+
+## 实际截图/性能
+PR60 artifact15811815006 165 PNG ZIP SHA256 af973e7fe0bdcb2817fe9b85276ceafcb4bc5cf5fa62b0dad8fd3a20333ad84a CRC正常；目视三张实验布局 road/jungle/cyber、旧844×390双指、旧AI困难、坡顶飞跃、穿越共7图，地图/车手/道路可见，无明显黑屏，低画质场景空、当前视角弯道体感仍需实际驾驶，旧双指不是新漂移双指。PR60 artifact15810553445 SHA256 726cd0b527638c58160b53aac0edca1f046354f013f52c783052756eaea34803 CRC正常，24/24软件SwiftShader冒烟、3–6帧间隔、GPU无有效计时，不当真机性能。新音频/动态障碍/新双指真实证据待PR61及新候选；旧画面不能替代。
+
+## 实验设计与实际执行
+选择独立、无收益、无渲染副作用的QA比较器，而非把旧AI正式速度模型替换。?qa=1&rebirth=1 + free + 三图已开赛后 roadQA.driftCompare(opts)；非实验/联机/有reward/ghost/finish拒绝。使用相同玩家driveVelocity/steerRate、steeringStep/steeringGain、driftStep、mountNitroStep、真实地图曲率/坡度/路面/断桥、固定60Hz。输入可记录并原样重放；同核不是完整真实竞速同规则：障碍为固定seed纵向缓慢移动/横摆矩形代理、碰撞损速/桥失败恢复为测试代理；不含实际车群相互碰撞、站点/道具/正式奖惩、玩家真人轨迹。三控制策略和三难度仅改目标速度/前瞻/油门转向氮气决策，输入范围一致，不读排名或其他赛车进度、不作追赶作弊。无新增按钮、存档/经济/联机/旧ghost不动。实际 V8 从固定父源码提取原 motor、真实ESM函数注入，运行108组=3图×2seed×3策略×3难度×干湿，另3个6km及4座驾；同seed及同输入轨迹精确重放检查。原始JSON保留失败场次，不强行调参或篡改门禁。
+
+| 策略 | 完成/样本 | 平均模拟秒（含超时） | 障碍触碰 | 断桥失败 | 平均侧滑秒 | 平均氮气秒 |
+|---|---:|---:|---:|---:|---:|---:|
+| steady | 36/36 | 65.76 | 0 | 0 | 7.09 | 0 |
+| technical | 36/36 | 59.55 | 0 | 0 | 19.14 | 0.01 |
+| aggressive | 36/36 | 54.29 | 0 | 0 | 29.14 | 4.38 |
+
+同输入重放3311 tick结果完全一致；4座驾和6km数据详JSON。旧道路测试片段实际静态复查：不包含raceTerrain/driftRun/driftStep，仍有curve.drift*dt；完整Node/真实浏览器/FULL待验。本轮没有将比较器接入可见的真实AI赛车；无实际真人胜率，不能称全部驾驶平衡完成。真实音色、动态障碍净空、双指漂移、实体设备与完整FULL仍须最终验收。
+
+## 接力
+原FULL因game.js及tests/run.cjs累计核心保留。下一轮DRIFT FINAL · 炉火纯青优先复查PR60/61和本候选实际HEAD/tree/CI/截图/音频/碰撞；仅修确认失败，不新增玩法；若真实AI与真人同规则尚需批准试车，再明确隔离设计与限制，禁止提前合并main。随后GPU阶段仍待批准，不升级、不重打APK、不部署。候选自身SHA/PR/CI待回读。
+
+
+REBIRTH 04 末次实际数值迭代：首轮108组难度0/1/2平均59.48/59.88/60.25s存在倒挂；仅实验控制器弯道目标容忍系数.80/1/1.20，重跑108组均完成，63.34/59.88/57.07s；稳健/技术/激进65.98/59.78/54.54s。首轮与最终原始数据均保留JSON。故意全油门直行在road/jungle各一次断桥失败/恢复，cyber一次移动障碍代理碰撞；莽冲仍更快，不能据此宣称真实技术必胜；无输入180s不动、不完程，NaN拒绝。3311tick同输入重放完全一致；3个6km及4座驾完程。旧运动片段与冻结main逐字符相同1507字符，原断言不改。新增QA浏览器重放及现场/存档不变断言待CI。无正式可见AI竞速，无真实玩家胜率，真实双指漂移/动态碰撞/音色与硬件仍待验；不提前合并main、不部署。
