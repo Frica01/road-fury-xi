@@ -32,3 +32,13 @@ function checkDrift(api,road,perf,tire,ground){
 const result=checkDrift(api,road,perf,tire,ground);
 console.log(JSON.stringify({assertions:result.assertions,cases:result.rows.length,series:result.series}));
 console.log('PASS REBIRTH DRIFT II state, countersteer, lifecycle and feedback budgets');
+
+for(const hz of [30,60,120]){
+ const s=api.driftState(),dt=1/hz,base={speed:60,curve:{drift:-1.25}};
+ for(let i=0;i<hz;i++)api.driftStep(s,dt,{...base,input:.65});
+ let prev=Math.abs(s.slip);api.driftStep(s,dt,{...base,input:0});
+ if(s.phase!=='recover'||Math.abs(s.slip)>=prev)throw Error('release must decay');
+ for(let i=0;i<hz*2;i++){prev=Math.abs(s.slip);api.driftStep(s,dt,{...base,input:0});if(Math.abs(s.slip)>prev)throw Error('release monotonic');}
+ if(s.slip!==0||s.phase!=='grip')throw Error('release settle');
+}
+console.log('PASS release without countersteer at 30/60/120 FPS');

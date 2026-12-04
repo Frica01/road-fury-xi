@@ -57,7 +57,7 @@
 
 ## 6. REBIRTH实验及下一步
 - 01基线[报告](docs/rebirth/BASELINE-01.md)，PR57 CI47268565906 regression通过/container失败More遮Retry；02[报告](docs/rebirth/DRIFT-02.md)及JSON，PR58 CI47269399870 新Node通过/旧两源码合同及container More失败，PR59 CI47269596384旧源码断言失败；PR60 9b16bccfec8e40925244273380a9c1b1a5cf89a3 / tree 17734c0faa87870fcadf88ed0ab9d310b6103ea3 / CI47269758539 FAST通过、FULL查询时运行。15810940553实际ZIP/六旧图目视，无实验标杆图；最新三图/性能待回读。原漏id推断已撤销，旧包装正确。main仍310667944dcbb9960c284cc9a08a71530cbe4988。
-- 03 [DRIFT-03](docs/rebirth/DRIFT-03.md) / [JSON](docs/rebirth/drift-03.json)；实际V4.4及engine-three/genre-racing/craft-feel/craft-effects/craft-audio/craft-playtest。QA free三图实验限定；自然入弯/侧滑/反打/回正/出弯，复用粒子池/轮胎声/轻镜头，旧行为不变。144状态机组合与34560帧断言V8通过；真实Node/浏览器/双指/断桥动态/音频/真机待验。RISK-05保持；未合并main、不升级、不重打APK、不部署。候选自身HEAD/PR/CI待回读。
+- 03 [DRIFT-03](docs/rebirth/DRIFT-03.md) / [JSON](docs/rebirth/drift-03.json)；实际V4.4及engine-three/genre-racing/craft-feel/craft-effects/craft-audio/craft-playtest。QA free三图实验限定；自然入弯/侧滑/反打/回正/出弯，复用粒子池/轮胎声/轻镜头，旧行为不变。144状态机组合与34560帧断言V8通过；新增独立松手V8通过、真实Node/浏览器844×390双指+氮气/飞跃/断桥/复位、音频/真机待验。RISK-05保持；未合并main、不升级、不重打APK、不部署。候选自身HEAD/PR/CI待回读。
 - 下一步需用户授权DRIFT III · 驭风之道：先回读全部累计CI及三图真实产物，修确认失败；在隔离实验内设计无收益AI同规则对照，实际双手、坡/断桥、动态净空及驾驶平衡，不改变正式模式/旧ghost。原FULL保留，仍不提前合并main。
 
 ## 7. 历史索引

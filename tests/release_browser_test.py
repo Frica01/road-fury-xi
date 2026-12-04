@@ -939,4 +939,43 @@ with sync_playwright() as p:
         print('PASS REBIRTH experimental three-map render and legacy timed layout isolation',flush=True)
     finally:
         drift.close()
+    touch=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile Safari/604.1')
+    try:
+        touch.goto(base+'/?qa=1&rebirth=1',wait_until='domcontentloaded',timeout=120000)
+        touch.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+        sign=touch.evaluate("""()=>{document.getElementById('quality').value='low';document.getElementById('quality').dispatchEvent(new Event('change'));document.getElementById('raceType').value='free';document.getElementById('climateMode').value='day';document.getElementById('autoGas').checked=true;roadQA.start('road');roadQA.scenario({d:97,x:0,v:70,nitro:100,clearTraffic:true});roadQA.step(2);return Math.sign(roadQA.driftLayoutAudit(97,0,70).curve)}""")
+        z=touch.locator('#joystickZone').bounding_box();n=touch.locator('#nitroBtn').bounding_box()
+        x,y=z['x']+z['width']/2,z['y']+z['height']/2
+        p1={'x':x,'y':y,'id':1};p2={'x':n['x']+n['width']/2,'y':n['y']+n['height']/2,'id':2}
+        cdp=touch.context.new_cdp_session(touch)
+        try:
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[p1]})
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[p1,p2]})
+            p1={**p1,'x':x+30*sign}
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[p1,p2]})
+            assert touch.evaluate("roadQA.touchAudit().joyX!==0 && document.querySelector('#nitroBtn').classList.contains('active')")
+            touch.evaluate('roadQA.step(12)')
+            audit=touch.evaluate('roadQA.driftAudit()')
+            assert audit['boost'] and abs(audit['slip'])>.025 and audit['phase'] in ('entry','slide'),audit
+            evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i'))
+            evidence.mkdir(parents=True,exist_ok=True)
+            touch.screenshot(path=str(evidence/'rebirth-dual-drift-844x390.png'),timeout=90000)
+        finally:
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            cdp.detach()
+        assert touch.evaluate("roadQA.touchAudit().joyPointer===null && roadQA.touchAudit().joyX===0 && !document.querySelector('#nitroBtn').classList.contains('active')")
+        touch.evaluate('roadQA.step(90)')
+        assert touch.evaluate("roadQA.driftAudit().slip===0 && roadQA.driftAudit().phase==='grip'")
+        for map_id,gap in (('road',940),('jungle',2780)):
+            touch.evaluate("""m=>{roadQA.menu();document.getElementById('raceType').value='free';roadQA.start(m);roadQA.scenario({d:97,x:0,v:60,nitro:100,clearTraffic:true});const k=roadQA.driftLayoutAudit(97,0,60).curve>0?'d':'a';roadQA.keys(k,true);roadQA.keys('w',true);roadQA.step(12);roadQA.keys(' ',true);roadQA.step(2);roadQA.keys(' ',false);roadQA.keys(k,false);roadQA.keys('w',false)}""",map_id)
+            assert touch.evaluate("roadQA.state().jumpY>0 && roadQA.driftAudit().slip===0")
+            touch.evaluate("""d=>{roadQA.scenario({d:d-1,x:0,v:65,shield:0});roadQA.keys('w',true);roadQA.step(4);roadQA.keys('w',false)}""",gap)
+            assert touch.evaluate("roadQA.state().v===0 && roadQA.driftAudit().slip===0")
+            touch.evaluate('roadQA.rescue()')
+            assert touch.evaluate("roadQA.driftAudit().slip===0 && roadQA.state().finite")
+        touch.evaluate('roadQA.menu()')
+        assert not touch.evaluate('roadQA.driftLayoutAudit().experimental')
+        print('PASS REBIRTH mobile dual touch, boost, release, airborne, crossing and rescue drift state',flush=True)
+    finally:
+        touch.close()
     browser.close()
