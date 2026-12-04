@@ -30,7 +30,7 @@ function plan(){
   if(!ancestor(target,head))throw Error('Target not ancestor');
   const ad=E.adapter(),runs=api(root+'/actions/workflows/smart-ci.yml/runs?branch=main&event=push&status=success&per_page=100').workflow_runs;
   for(const r of runs){
-   if(r.id===id||r.head_sha===head||!ancestor(r.head_sha,head)||!ancestor(r.head_sha,target)||!E.trustedRun(r,ad.smartId,'push'))continue;
+   if(r.id===id||r.head_sha===head||r.head_sha===cfg.formalBaseline||!ancestor(cfg.formalBaseline,r.head_sha)||!ancestor(r.head_sha,head)||!ancestor(r.head_sha,target)||!E.trustedRun(r,ad.smartId,'push'))continue;
    // Only the new attempt-bound schema is a usable release baseline. The migration
    // itself intentionally has no baseline and runs all original + new gates.
    try{E.verifyEvidence(ad.run(r.id),ad.commit(r.head_sha).tree.sha,ad);base=r.head_sha;baseRun={id:r.id,attempt:r.run_attempt};break;}catch(e){console.warn('Baseline rejected',r.id,e.message)}
