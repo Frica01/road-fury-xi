@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose,strideRigs,mountStride,mountStridePhase} from './vehiclefx.js';
+import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose,strideRigs,mountStride,mountStridePhase,carpetFabricPose} from './vehiclefx.js';
 const cache=new Map(),material=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48,side:T.DoubleSide});
 function mechMesh(parent,kind,hero){const key=kind+':'+hero;let g=cache.get(key);if(!g){const data=kind==='body'?bodyMechanics(hero):wheelMechanics(hero);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);}const o=new T.Mesh(g,material);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
 export function makeVehicleRig(body,wheels,upper,arms,tail,front,hero){
@@ -52,7 +52,7 @@ export function mountSpiritAudit(spirit){
 // Independent original meshes: no old motorcycle body is embedded here.
 // Only paint is borrowed. The caller owns/disposes every created geometry and material.
 export function makeCreativeMount(id,paint,withSpirit=true){
- const root=new T.Group(),materials=[],wings=[],engines=[],tails=[],legs=[],rollers=[];let snack=null;root.name='mountIdleRoot:'+id;
+ const root=new T.Group(),materials=[],wings=[],engines=[],tails=[],legs=[],rollers=[],cloth=[];let snack=null;root.name='mountIdleRoot:'+id;
  const mat=(color,metalness=0,emissive=0,roughness=.46)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
  const metal=mat(0x455464,.62,0,.30),dark=mat(0x202d37,.15,0,.72),glow=mat(0x67e6df,.2,0x36b8d6,.32),gold=mat(0xdab46a,.55,0,.32),cream=mat(0xf1ddba,0,0,.81),brown=mat(0x987047,0,0,.82),white=mat(0xfff7df,0,0,.28),black=mat(0x29252b,0,0,.22);
  function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
@@ -77,7 +77,20 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   else{ell(foot,footMat,0,0,-.045,.145,.083,.17);for(const dx of [-.08,.08])ell(foot,cream,dx,0,-.17,.033,.04,.055);}
   leg.userData.strideKnee=knee;leg.userData.strideFoot=foot;
  }
- if(id==='shuttle'){
+ if(id==='cloud'){
+  // A complete cloud, no motorcycle chassis, wheels or mechanical jet pods.
+  const ivory=mat(0xfff3cc,0,0,.42),golden=mat(0xffd049,.05,0,.4),aqua=mat(0x8fe9e7,0,0,.48),lavender=mat(0x9a87ef,0,0,.55);
+  ell(root,ivory,0,.80,.10,.73,.45,.98);ell(root,golden,0,.63,.34,.65,.26,.91);
+  for(const s of [-1,1]){
+   ell(root,ivory,s*.46,.89,-.34,.43,.35,.52);ell(root,ivory,s*.49,.80,.45,.43,.32,.53);
+   ell(root,aqua,s*.60,.64,.35,.25,.18,.45);ell(root,golden,s*.36,1.10,.55,.30,.19,.36);
+   rod(root,golden,[s*.26,1.24,-.23],[s*.38,1.40,-.54],.05);
+   ell(root,lavender,s*.38,1.40,-.54,.075,.075,.11);
+  }
+  ell(root,ivory,0,1.08,-.65,.46,.33,.47);ell(root,aqua,0,1.24,.34,.36,.105,.34);
+  const trail=new T.Group();trail.position.set(0,.78,.77);root.add(trail);tails.push(trail);
+  ell(trail,ivory,0,0,.21,.42,.26,.51);ell(trail,golden,0,.07,.63,.25,.18,.35);ell(trail,aqua,0,.10,.88,.13,.13,.25);
+ }else if(id==='shuttle'){
   ell(root,paint,0,.64,-.08,.48,.34,1.03);ell(root,dark,0,.99,.36,.29,.20,.43);
   ell(root,metal,0,.86,-.66,.35,.16,.38);box(root,dark,0,1.22,.43,.48,.19,.58);
   for(const s of [-1,1]){
@@ -90,31 +103,32 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   }
  }else if(id==='sword'){
   // Wide faceted blade with a central luminous spine and compact guard.
-  const shape=new T.Shape();shape.moveTo(0,-1.48);shape.lineTo(.35,-.94);shape.lineTo(.21,.87);shape.lineTo(0,1.10);shape.lineTo(-.21,.87);shape.lineTo(-.35,-.94);shape.closePath();
-  const blade=put(root,new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelSize:.04,bevelThickness:.035,bevelSegments:1,steps:1}),paint,0,.18,0);blade.rotation.x=Math.PI/2;
-  box(root,glow,0,.225,-.12,.065,.035,1.95).name='mountIdleGlow';for(const s of [-1,1])box(root,dark,s*.17,.245,.38,.24,.07,.42);box(root,gold,0,.23,.92,.81,.14,.16);
+  const edge=mat(0x45e3d0,.32,0,.27),violet=mat(0x7451dc,.16,0,.38);const shape=new T.Shape();shape.moveTo(0,-1.64);shape.lineTo(.39,-1.0);shape.lineTo(.27,.86);shape.lineTo(0,1.10);shape.lineTo(-.27,.86);shape.lineTo(-.39,-1.0);shape.closePath();
+  const blade=put(root,new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelSize:.04,bevelThickness:.035,bevelSegments:1,steps:1}),edge,0,.18,0);blade.rotation.x=Math.PI/2;
+  box(root,glow,0,.225,-.12,.095,.035,2.15).name='mountIdleGlow';for(const s of [-1,1]){rod(root,gold,[s*.35,.22,-.92],[s*.24,.22,.81],.026);ell(root,violet,s*.35,.25,.91,.19,.09,.13);}for(const s of [-1,1])box(root,dark,s*.17,.245,.38,.24,.07,.42);box(root,gold,0,.23,.92,.81,.14,.16);
   ell(root,gold,0,.22,1.31,.13,.10,.26);box(root,dark,0,.28,1.17,.16,.12,.44);
   for(const s of [-1,1]){ell(root,gold,s*.34,.23,.92,.11,.10,.12);engines.push(ell(root,glow,s*.12,.27,1.20,.055,.045,.18));}
  }else if(id==='owl'){
   // Soft rounded bird, independent flapping wing pivots and two visible harness straps.
-  ell(root,brown,0,3.14,.09,.46,.37,.54);ell(root,cream,0,3.12,-.20,.34,.30,.24);
-  ell(root,brown,0,3.48,-.27,.40,.34,.36);
+  const plum=mat(0x7352b8,0,0,.48),mint=mat(0x45cebd,0,0,.5),lilac=mat(0xc1a2ff,0,0,.48);
+  ell(root,plum,0,3.14,.09,.52,.40,.57);ell(root,cream,0,3.12,-.20,.37,.32,.26);
+  ell(root,plum,0,3.48,-.27,.43,.37,.39);
   for(const s of [-1,1]){
    eye(ell(root,cream,s*.17,3.49,-.54,.18,.19,.085),s);
    eye(ell(root,gold,s*.17,3.49,-.61,.112,.12,.045),s);
    eye(ell(root,black,s*.17,3.49,-.65,.064,.073,.025),s);
    eye(ell(root,white,s*.15,3.53,-.67,.021,.025,.014),s);
-   const ear=put(root,new T.ConeGeometry(.11,.24,6),brown,s*.25,3.77,-.23);ear.rotation.z=-s*.24;
+   const ear=put(root,new T.ConeGeometry(.11,.24,6),plum,s*.25,3.77,-.23);ear.rotation.z=-s*.24;
    const wing=new T.Group();wing.position.set(s*.34,3.18,.08);wing.name=s<0?'mountWingL':'mountWingR';root.add(wing);wings.push(wing);
-   ell(wing,brown,s*.35,0,.02,.48,.105,.29);
-   for(let j=0;j<5;j++){const feather=ell(wing,j%2?cream:brown,s*(.47+j*.13),-.025,.20+j*.045,.30,.072,.13);feather.rotation.y=-s*.22;}
+   ell(wing,plum,s*.35,0,.02,.54,.13,.34);
+   for(let j=0;j<5;j++){const feather=ell(wing,j<2?lilac:j===4?mint:plum,s*(.49+j*.14),-.025,.20+j*.045,.34,.079,.15);feather.rotation.y=-s*.25;}
    rod(root,gold,[s*.19,2.88,.12],[s*.25,2.47,.30],.055);
    // Grip bars at the lifted hands; the safety harness also crosses the upper torso.
    rod(root,dark,[s*.25,2.47,.30],[s*.39,2.94,.10],.026);
    ell(root,gold,s*.24,2.89,.11,.09,.07,.12);
   }
   const beak=put(root,new T.ConeGeometry(.10,.18,5),gold,0,3.35,-.63);beak.rotation.x=-Math.PI/2;
-  for(let i=0;i<3;i++)ell(root,brown,(i-1)*.12,3.08,.61,.12,.08,.28);
+  for(let i=0;i<3;i++)ell(root,i===1?mint:lilac,(i-1)*.15,3.08,.66,.14,.09,.34);
  }else if(id==='duck'){
   // A running duck, not a jet-powered rubber duck. Bright feet and tail stay
   // readable from the actual rear chase camera; grip points remain authored.
@@ -207,26 +221,32 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   const tail=new T.Group();tail.position.set(0,1.03,.76);root.add(tail);tails.push(tail);ell(tail,mane,0,-.15,.28,.19,.24,.44).rotation.x=.45;ell(tail,pink,0,-.24,.48,.13,.15,.25).rotation.x=.48;
   ell(root,gold,0,1.63,-1.35,.045,.04,.02);
  }else if(id==='broom'){
-  const violet=mat(0x9455e8,0,0,.43),straw=mat(0xffca63,0,0,.75),rose=mat(0xff77aa,0,0,.5),spark=mat(0xfff29a,.1,0xc78b30);
-  rod(root,brown,[0,.88,-1.43],[0,.75,.83],.085);ell(root,violet,0,1.24,.31,.28,.11,.41);
+  const violet=mat(0x8650e8,0,0,.42),straw=mat(0xffc74a,0,0,.55),rose=mat(0xff659e,0,0,.44),spark=mat(0xffee80,.1,0xc78b30);
+  rod(root,brown,[0,.88,-1.58],[0,.75,.88],.085);ell(root,violet,0,1.24,.31,.32,.12,.43);
   rod(root,brown,[-.25,1.30,-.50],[.25,1.30,-.50],.055);rod(root,gold,[0,.82,-.48],[0,1.30,-.50],.04);
   const brush=new T.Group();brush.position.set(0,.73,.65);root.add(brush);tails.push(brush);
-  for(let i=0;i<9;i++){const a=i*Math.PI*2/9;ell(brush,i%3?straw:rose,Math.cos(a)*.17,Math.sin(a)*.14,.45,.10,.10,.54).rotation.y=Math.cos(a)*.14;}
+  for(let i=0;i<9;i++){const a=i*Math.PI*2/9;ell(brush,i%3?straw:rose,Math.cos(a)*.23,Math.sin(a)*.17,.48,.12,.12,.62).rotation.y=Math.cos(a)*.22;}ell(brush,straw,0,0,.68,.25,.17,.51);
   const band=cylinder(root,violet,0,.73,.79,.26,.26,.13);band.rotation.x=Math.PI/2;
   const star=put(root,new T.OctahedronGeometry(.17),spark,0,1.01,-1.49);engines.push(star);
-  for(const side of [-1,1])engines.push(ell(root,glow,side*.15,.63,1.15,.07,.07,.11));
+  for(const side of [-1,1]){ell(brush,violet,side*.18,.02,.19,.12,.13,.12);ell(brush,gold,side*.19,.02,.32,.055,.07,.09);}
  }else if(id==='carpet'){
-  const ruby=mat(0xff557c,0,0,.65),indigo=mat(0x7353cf,0,0,.65),aqua=mat(0x42d5d1,0,0,.55),sun=mat(0xffdb65,0,0,.5);
-  // Fabric deck with curved ends and a symmetric woven geometric motif.
-  const cloth=new T.PlaneGeometry(1.42,2.28,6,12);cloth.rotateX(-Math.PI/2);const a=cloth.getAttribute('position');
-  for(let i=0;i<a.count;i++){const z=a.getZ(i);a.setY(i,.41+.12*Math.pow(Math.abs(z)/1.14,3));}cloth.computeVertexNormals();ruby.side=T.DoubleSide;put(root,cloth,ruby,0,0,0);
-  box(root,indigo,0,.422,0,1.13,.035,1.69);const med=box(root,aqua,0,.45,0,.55,.03,.55);med.rotation.y=Math.PI/4;
-  for(const side of [-1,1]){box(root,sun,side*.64,.445,0,.065,.035,1.80);for(let i=0;i<3;i++){const jewel=box(root,sun,side*.34,.451,-.56+i*.56,.15,.025,.15);jewel.rotation.y=Math.PI/4;}
-   const edge=new T.Group();edge.position.set(side*.54,.48,1.02);root.add(edge);wings.push(edge);
-   ell(edge,ruby,0,0,.08,.16,.045,.18);
-   for(let i=0;i<3;i++)ell(edge,sun,(i-1)*.085,-.015,.20,.037,.038,.12);
+  const ruby=mat(0xff527f,0,0,.54),indigo=mat(0x7448d6,0,0,.56),aqua=mat(0x28d9c5,0,0,.48),sun=mat(0xffda54,0,0,.46);
+  // Seven overlapping cloth panels with attached embroidery. The central deck
+  // remains level under the rider; the ends form a continuous travelling wave.
+  for(let i=0;i<7;i++){
+   const z=(i-3)*.32,section=new T.Group();
+   section.position.set(0,.42+.10*Math.pow(Math.abs(z)/.96,4),z);section.userData.restY=section.position.y;
+   section.name='mountIdleCloth'+i;root.add(section);cloth.push(section);
+   box(section,ruby,0,0,0,1.48,.038,.38);box(section,indigo,0,.023,0,1.17,.018,.38);
+   for(const side of [-1,1]){box(section,sun,side*.68,.027,0,.09,.018,.38);box(section,aqua,side*.42,.035,0,.13,.016,.13).rotation.y=Math.PI/4;}
+   if(i===3)box(section,aqua,0,.036,0,.45,.017,.26);
+   if(i===0||i===6){for(let j=0;j<5;j++)ell(section,sun,(j-2)*.24,0,(i===0?-1:1)*.21,.045,.037,.13);}
   }
-  for(const z of [-1,1]){const tassel=new T.Group();tassel.position.set(0,.50,z*1.08);root.add(tassel);tails.push(tassel);for(let i=0;i<5;i++)ell(tassel,sun,(i-2)*.18,0,z*.12,.038,.035,.15);}
+  for(const side of [-1,1]){
+   const edge=new T.Group();edge.position.set(side*.64,.49,.98);root.add(edge);wings.push(edge);ell(edge,ruby,0,0,.10,.13,.04,.15);
+  }
+  const tassel=new T.Group();tassel.position.set(0,.49,1.04);root.add(tassel);tails.push(tassel);
+  for(let i=0;i<3;i++)ell(tassel,sun,(i-1)*.22,0,.15,.043,.039,.14);
  }else if(id==='toilet'){
   const porcelain=mat(0xfffbf1,0,0,.25),aqua=mat(0x43d5f5,0,0,.32),ruby=mat(0xff5d82,0,0,.48);
   // Closed ceramic shell, hollow-looking seat, tank and a tiny golden flush lever.
@@ -248,20 +268,20 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   snack=new T.Group();snack.name='mountBananaSnack';snack.visible=false;root.add(snack);ell(snack,yellow,0,0,.06,.055,.07,.14).rotation.x=-.3;ell(snack,cream,0,.035,-.05,.039,.05,.07);for(const s of [-1,1])ell(snack,yellow,s*.04,-.055,.12,.025,.07,.07).rotation.z=s*.7;
   box(root,pink,0,1.03,1.36,.35,.17,.035);engines.push(ell(root,glow,0,.51,1.32,.10,.08,.07));
  }else if(id==='eagle'){
-  const chest=mat(0xb57642,0,0,.58),wingMat=mat(0x805332,0,0,.66),ivory=mat(0xfff1d4,0,0,.48),beakMat=mat(0xffbd36,0,0,.35);
-  ell(root,chest,0,3.14,.09,.47,.35,.57);ell(root,ivory,0,3.44,-.40,.33,.30,.35);
+  const chest=mat(0xe29542,0,0,.48),wingMat=mat(0x673f5d,0,0,.53),ivory=mat(0xfff1d4,0,0,.45),beakMat=mat(0xffb229,0,0,.35),accent=mat(0xff714e,0,0,.44);
+  ell(root,chest,0,3.14,.09,.51,.38,.59);ell(root,ivory,0,3.44,-.40,.37,.33,.38);
   const beak=put(root,new T.ConeGeometry(.14,.25,8),beakMat,0,3.34,-.70);beak.rotation.x=-Math.PI/2;
   for(const s of [-1,1]){
    eye(ell(root,white,s*.22,3.48,-.61,.11,.12,.075),s);eye(ell(root,black,s*.25,3.48,-.67,.065,.075,.035),s);
    const brow=box(root,ivory,s*.22,3.58,-.62,.24,.065,.12);brow.rotation.z=s*.16;
-   const wing=new T.Group();wing.position.set(s*.37,3.20,.02);root.add(wing);wings.push(wing);ell(wing,chest,s*.32,.03,.12,.52,.13,.36);
-   for(let i=0;i<5;i++){const feather=ell(wing,i%2?chest:wingMat,s*(.50+i*.16),-.01,.19+i*.045,.34,.07,.14);feather.rotation.y=-s*.25;}
+   const wing=new T.Group();wing.position.set(s*.37,3.20,.02);root.add(wing);wings.push(wing);ell(wing,chest,s*.37,.03,.12,.58,.14,.40);
+   for(let i=0;i<5;i++){const feather=ell(wing,i===4?accent:i<2?chest:wingMat,s*(.55+i*.19),-.01,.19+i*.045,.42,.085,.16);feather.rotation.y=-s*.30;}
    // Talons wrap a shoulder harness, never the neck. Two claws and matching grip straps.
    rod(root,beakMat,[s*.20,2.91,.14],[s*.28,2.40,.25],.065);ell(root,beakMat,s*.28,2.37,.25,.12,.09,.15);
    for(let i=0;i<3;i++){const x=s*.28+(i-1)*.07;rod(root,beakMat,[x,2.38,.21],[x,2.22,.10],.036);rod(root,beakMat,[x,2.22,.10],[x,2.18,.25],.032);}
    rod(root,gold,[s*.28,2.18,.25],[s*.34,2.82,.15],.035);rod(root,dark,[s*.28,2.18,.25],[s*.39,2.13,.40],.047);
   }
-  const tail=new T.Group();tail.position.set(0,3.06,.53);root.add(tail);tails.push(tail);for(let i=0;i<3;i++)ell(tail,ivory,(i-1)*.13,0,.25,.13,.07,.34);
+  const tail=new T.Group();tail.position.set(0,3.06,.53);root.add(tail);tails.push(tail);for(let i=0;i<3;i++)ell(tail,i===1?ivory:accent,(i-1)*.16,0,.27,.15,.08,.39);
  }else if(id==='cart'){
   const red=mat(0xff526e,0,0,.43),aqua=mat(0x72e3d4,0,0,.48),yellow=mat(0xffd75c,0,0,.48);
   // Open cage: rider stands on the floor INSIDE the basket, never buried under groceries.
@@ -322,7 +342,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
  // Record authored engine dimensions so each unique nozzle pulses without distortion.
  engines.forEach((o,i)=>{o.userData.restZ=o.scale.z;o.name='mountIdleEngine'+i;});
  const spirit=withSpirit?makeMountSpirit(id,root,materials):null;
- const result={root,materials,wings,engines,tails,legs,rollers,snack,spirit,time:0,phase:0,voiceAt:-Infinity};
+ const result={root,materials,wings,engines,tails,legs,rollers,cloth,snack,spirit,time:0,phase:0,voiceAt:-Infinity};
  stepMountStride(result,id,0,0,false,true,0);
  return result;
 }
@@ -337,10 +357,21 @@ export function stepMountStride(m,id,speed,dt,boost=false,still=false,bob=0){
  m.legs.forEach((leg,i)=>{const p=poses[i];leg.rotation.x=p.hip;leg.userData.strideKnee.rotation.x=p.knee;leg.userData.strideFoot.rotation.x=p.foot;});
 }
 
+// Shared player / near-AI cloth motion. All panels/ornaments are created once.
+export function stepMountFlight(m,id,time,boost=false,reduced=false){
+ if(id!=='carpet')return;
+ for(const section of m.cloth){
+  const p=carpetFabricPose(section.position.z,time,boost,reduced);
+  section.position.y=section.userData.restY+p.y;section.rotation.x=p.pitch;
+ }
+ // Keep rear tassels attached to the moving trailing edge.
+ const p=carpetFabricPose(.96,time,boost,reduced);
+ for(const o of [...m.tails,...m.wings])o.position.y=.49+p.y;
+}
 // Bind only cloned showroom nodes. No shared material mutation, no new frame geometry.
 export function createMountIdleRig(model,id){
  const root=model.getObjectByName('mountIdleRoot:'+id);if(!root)return null;
- const nodes=[];root.traverse(o=>{if(/^mountIdle(?:Head|Eye[LR]|Wing\d+|Tail\d+|Leg\d+|Roller\d+|Engine\d+|Glow)$/.test(o.name))nodes.push({o,rotation:o.rotation.clone(),scale:o.scale.clone()});});
+ const nodes=[];root.traverse(o=>{if(/^mountIdle(?:Head|Eye[LR]|Wing\d+|Tail\d+|Leg\d+|Roller\d+|Engine\d+|Cloth\d+|Glow)$/.test(o.name))nodes.push({o,rotation:o.rotation.clone(),scale:o.scale.clone()});});
  return {id,model,nodes,y:model.position.y,roll:model.rotation.z,pose:mountIdlePose(id,0,true)};
 }
 export function stepMountIdle(rig,time,reduced=false,dragging=false,reactionAge=Infinity){
@@ -356,6 +387,7 @@ export function stepMountIdle(rig,time,reduced=false,dragging=false,reactionAge=
   else if(o.name.startsWith('mountIdleLeg'))o.rotation.x+=(Number(o.name.slice(-1))%2?1:-1)*p.headX;
   else if(o.name.startsWith('mountIdleRoller'))o.rotation.x+=p.glow-1;
   else if(o.name.startsWith('mountIdleEngine'))o.scale.z*=p.glow;
+  else if(o.name.startsWith('mountIdleCloth')){const f=carpetFabricPose(o.position.z,time,false,reduced||dragging);o.position.y=o.userData.restY+f.y;o.rotation.x=f.pitch;}
   else if(o.name==='mountIdleGlow')o.scale.y*=p.glow;
  }
  return p.yaw;

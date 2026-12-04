@@ -50,7 +50,7 @@ export function bodyMechanics(hero=true){const b=batch(),n=hero?24:12;
 export const mountProfiles=Object.freeze([
  {id:'sport',name:'赛道摩托',family:'bike',posture:'seated',recovery:'righting',wheels:[true,true],mechanical:true},
  {id:'cruiser',name:'巡航重机',family:'bike',posture:'seated',recovery:'righting',wheels:[true,true],mechanical:true},
- {id:'cloud',name:'筋斗云',family:'hover',posture:'seated',recovery:'righting',wheels:[false,false],mechanical:false},
+ {id:'cloud',name:'筋斗云',family:'hover',posture:'seated',recovery:'righting',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.28,jetY:.66,jetZ:1.10},
  {id:'hover',name:'悬浮摩托',family:'hover',posture:'seated',recovery:'righting',wheels:[false,false],mechanical:false},
  {id:'trike',name:'趣味三轮车',family:'bike',posture:'seated',recovery:'righting',wheels:[true,false],mechanical:false},
  {id:'shuttle',name:'疾风穿梭机',family:'hover',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.54,jetY:.68,jetZ:1.06},
@@ -62,7 +62,7 @@ export const mountProfiles=Object.freeze([
  {id:'fish',name:'摸鱼专线',family:'comedy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.51,jetX:.20,jetY:.36,jetZ:1.33},
  {id:'horse',name:'快乐小马 · 马上出发',family:'creature',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.14,jetX:.29,jetY:.30,jetZ:1.05},
  {id:'broom',name:'魔女扫把 · 不扫地号',family:'fantasy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.13,jetX:.18,jetY:.58,jetZ:1.22},
- {id:'carpet',name:'波斯魔毯 · 随心飞',family:'fantasy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.53,jetX:.40,jetY:.42,jetZ:1.15},
+ {id:'carpet',name:'波斯魔毯 · 随心飞',family:'fantasy',posture:'standing',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.25,jetX:.40,jetY:.42,jetZ:1.15},
  {id:'toilet',name:'思考者号 · 哲学冲刺',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.12,jetX:.32,jetY:.39,jetZ:1.10},
  {id:'banana',name:'香蕉单车 · 彪起来',family:'comedy',posture:'cockpit',recovery:'board',wheels:[false,false],mechanical:false,custom:true,lift:.10,jetX:.27,jetY:.44,jetZ:1.35},
  {id:'eagle',name:'猛鹰快递 · 爪爪航空',family:'creature',posture:'hanging',recovery:'harness',wheels:[false,false],mechanical:false,custom:true,lift:.40,jetX:.45,jetY:3.0,jetZ:.72},
@@ -142,20 +142,31 @@ export function recoveryGait(distance,speed,stage='approach',u=1){
  return {hip,knee,arm,lean:stage==='rise'?-.32*(1-k):stage==='brace'?-.25*k:stage==='mount'?-.25*(1-k):-.12*a,bob:stage==='approach'?(1-Math.cos(phase*2))*.027*a:0};
 }
 
+// Flexible carpet edge wave: central standing deck stays still, with smooth
+// displacement and derivative towards the tips. Pure visual; no altitude/physics.
+export function carpetFabricPose(z,time=0,boost=false,reduced=false){
+ const x=Number.isFinite(z)?clamp(z,-1.2,1.2):0,t=Number.isFinite(time)?time:0;
+ if(reduced)return {y:0,pitch:0};
+ const a=boost?.115:.075,k=3.3,w=boost?7:4.4,u=x/1.2,phase=t*w-k*x;
+ const y=a*u*u*Math.sin(phase);
+ const dy=a*(2*u/1.2*Math.sin(phase)-k*u*u*Math.cos(phase));
+ return {y,pitch:-Math.atan(dy)};
+}
 // Visual-only, frame-rate-independent motion. The physics altitude is unchanged.
 export function creativeMountMotion(id,t,speed,boost=false,down=false,reduced=false){
  const time=Number.isFinite(t)?t:0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/90,0,1):0;
  if(down||reduced)return {bob:0,wing:.10,engine:1,bank:0,tail:0};
- const bird=id==='owl'||id==='eagle',duck=id==='duck',dragon=id==='dragon',fish=id==='fish',horse=id==='horse',magic=id==='broom'||id==='carpet';
- const flutter=duck?.24:dragon?.48:bird&&!boost&&v>.65?.14:boost?.36:.59;
+ const bird=id==='owl'||id==='eagle',duck=id==='duck',dragon=id==='dragon',fish=id==='fish',horse=id==='horse',magic=id==='broom'||id==='carpet'||id==='cloud'||id==='sword';
+ const flutter=duck?.24:dragon?.48:bird&&!boost&&v>.65?(id==='eagle'?.09:.14):bird&&id==='eagle'?.47:boost?.36:.59;
  return {bob:Math.sin(time*(horse?10:magic?3:bird?6:duck?5:fish?4.4:3.4))*(horse?.052:magic?.045:bird?.055:duck?.045:.035),
-  wing:.12+Math.sin(time*(boost?12:8))*flutter,engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08,
+  wing:.12+Math.sin(time*(id==='eagle'?(boost?8:5.4):boost?12:8))*flutter,engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08,
   tail:dragon||fish||horse||magic||id==='bath'||id==='banana'||id==='eagle'?Math.sin(time*(boost?11:6))*(.12+.22*v):0};
 }
 
 
 // MOUNTS IV: presentation only, fixed authored palette and bounded pool.
 const spiritProfiles=Object.freeze(Object.fromEntries([
+ ['cloud','sparks',0xffdf75,0xe1fbff,[[440,880,.25,.045,'sine',0],[660,1100,.20,.035,'triangle',.10]]],
  ['duck','sparks',0xffcf36,0xfff4b0,[[410,255,.12,.048,'square',0],[475,290,.14,.040,'triangle',.14]]],
  ['dragon','breath',0x3ee5a4,0xffc66b,[[105,62,.23,.055,'sawtooth',0],[210,85,.20,.026,'triangle',.04]]],
  ['chair','paper',0xfff1d6,0xb8d9ff,[[330,480,.09,.035,'triangle',0],[660,810,.12,.031,'sine',.10]]],
@@ -202,7 +213,7 @@ export function mountSpiritSample(id,index,time){
 
 
 // MOUNTS V: showroom-only personality, independent of race animation and physics.
-const idleLines=Object.freeze({duck:'嘎嘎！今天也要快乐出发。',dragon:'再睡一小会儿，就能飞升啦。',owl:'咕？你也在看我吗？',chair:'下班倒计时，随时准备起飞。',fish:'别看我这样，我还会扑腾。',sword:'灵气已就绪，御剑待发。',shuttle:'系统自检完成，等待发车。',horse:'嘶——今天也要撒欢跑！',broom:'本扫把只负责飞，不负责扫地。',carpet:'风一吹，毯子就想去旅行。',toilet:'我在思考，为什么人生如此堵车。',banana:'香蕉管够，脚踏实地！',eagle:'鹰师傅接单，双爪安全带已就绪。',cart:'结账？先冲过终点再说！',bath:'泡澡时间到，谁也别催。'});
+const idleLines=Object.freeze({cloud:'云朵就绪，今天也要自在飞！',duck:'嘎嘎！今天也要快乐出发。',dragon:'再睡一小会儿，就能飞升啦。',owl:'咕？你也在看我吗？',chair:'下班倒计时，随时准备起飞。',fish:'别看我这样，我还会扑腾。',sword:'灵气已就绪，御剑待发。',shuttle:'系统自检完成，等待发车。',horse:'嘶——今天也要撒欢跑！',broom:'本扫把只负责飞，不负责扫地。',carpet:'风一吹，毯子就想去旅行。',toilet:'我在思考，为什么人生如此堵车。',banana:'香蕉管够，脚踏实地！',eagle:'鹰师傅接单，双爪安全带已就绪。',cart:'结账？先冲过终点再说！',bath:'泡澡时间到，谁也别催。'});
 export function mountIdleLine(id){return Object.hasOwn(idleLines,id)?idleLines[id]:'';}
 export function mountIdlePose(id,time=0,reduced=false,dragging=false){
  const p={bob:0,roll:0,yaw:0,headX:0,headY:0,headZ:0,blink:1,wing:0,tail:0,glow:1};
@@ -211,7 +222,8 @@ export function mountIdlePose(id,time=0,reduced=false,dragging=false){
  // Smooth windows avoid snapping at the end of an occasional action.
  const pulse=(period,start,duration)=>{const x=(t%period-start)/duration;return x>0&&x<1?Math.sin(Math.PI*x)**2:0;};
  const blink=pulse(4.7,2.0,.24);
- if(id==='duck'){p.bob=.035*Math.sin(t*3);p.headY=.24*Math.sin(t*2.5);p.headZ=.11*Math.sin(t*3.1);p.wing=.10*Math.sin(t*4);p.blink=1-.93*blink;}
+ if(id==='cloud'){p.bob=.055*Math.sin(t*2.3);p.roll=.045*Math.sin(t*1.8);p.tail=.17*Math.sin(t*2.1);p.glow=1+.13*Math.sin(t*2.4);}
+ else if(id==='duck'){p.bob=.035*Math.sin(t*3);p.headY=.24*Math.sin(t*2.5);p.headZ=.11*Math.sin(t*3.1);p.wing=.10*Math.sin(t*4);p.blink=1-.93*blink;}
  else if(id==='dragon'){const nap=pulse(9,3,3.8);p.bob=.035*Math.sin(t*1.8);p.headX=.24*nap+.045*Math.sin(t*2);p.headY=.09*Math.sin(t*1.4);p.blink=1-.94*Math.max(nap,blink);p.wing=.075*Math.sin(t*2);p.tail=.16*Math.sin(t*2.2);}
  else if(id==='owl'){const curious=pulse(6,1.2,3);p.bob=.045*Math.sin(t*2.2);p.headZ=.24*curious*Math.sin(t*1.6);p.headY=.30*curious;p.blink=1-.94*blink;p.wing=.08*Math.sin(t*2.4);}
  else if(id==='chair'){p.yaw=dragging?0:.58*Math.sin(t*.75);p.bob=.012*Math.sin(t*2);p.glow=1+.17*Math.sin(t*2.6);}
@@ -232,6 +244,7 @@ export function mountIdlePose(id,time=0,reduced=false,dragging=false){
 
 // MOUNTS VI: one transient showroom reaction, never a reward or saved state.
 const greetings=Object.freeze({
+ cloud:Object.freeze({line:'腾云驾雾，出发！',duration:1.4}),
  duck:Object.freeze({line:'嘎嘎嘎！收到你的快乐！',duration:1.25}),
  dragon:Object.freeze({line:'啊！醒啦醒啦，这就出发！',duration:1.5}),
  owl:Object.freeze({line:'咕！原来是你呀。',duration:1.35}),
@@ -250,7 +263,8 @@ export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
  const g=mountGreeting(id);if(!g||reduced||dragging||!Number.isFinite(elapsed)||elapsed<=0||elapsed>=g.duration)return idle;
  const u=elapsed/g.duration,w=Math.sin(Math.PI*u)**2,beat=Math.sin(u*Math.PI*6);
  const p={...idle},mix=(k,v)=>{p[k]=idle[k]+(v-idle[k])*w;};
- if(id==='duck'){mix('wing',.43*Math.sin(u*Math.PI*10));mix('bob',.12+.035*beat);mix('headZ',.17*beat);mix('blink',1);}
+ if(id==='cloud'){mix('bob',.15);mix('tail',.24*beat);mix('roll',.075*beat);}
+ else if(id==='duck'){mix('wing',.43*Math.sin(u*Math.PI*10));mix('bob',.12+.035*beat);mix('headZ',.17*beat);mix('blink',1);}
  else if(id==='dragon'){mix('headX',-.26);mix('blink',1);mix('bob',.16);mix('wing',.32*beat);mix('tail',.25*beat);}
  else if(id==='owl'){mix('headY',-.48);mix('headZ',.24*Math.sin(u*Math.PI*2));mix('blink',1);mix('wing',.24*beat);}
  else if(id==='chair'){mix('yaw',.92*Math.sin(u*Math.PI*2));mix('glow',1.55);mix('bob',.045);}
@@ -271,7 +285,7 @@ export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
 
 // MOUNTS FINAL: authored contact targets and bounded camera/preview presentation.
 const contactGrips=Object.freeze(Object.fromEntries([
- ['shuttle',[.42,1.26,-.55]],['duck',[.40,1.40,-.56]],['dragon',[.40,1.40,-.53]],
+ ['cloud',[.38,1.40,-.54]],['shuttle',[.42,1.26,-.55]],['duck',[.40,1.40,-.56]],['dragon',[.40,1.40,-.53]],
  ['chair',[.41,1.40,-.55]],['owl',[.34,2.82,.15]],['horse',[.30,1.55,-.58]],['broom',[.25,1.30,-.50]],['banana',[.34,1.30,-.57]],['eagle',[.34,2.82,.15]],['cart',[.42,1.83,-.62]],['bath',[.44,1.36,-.48]]
 ].map(([id,v])=>[id,Object.freeze(v)])));
 export function mountGrip(id,side,lift){
@@ -280,7 +294,7 @@ export function mountGrip(id,side,lift){
  return [(side<0?-1:1)*p[0],p[1]-(Number.isFinite(lift)?lift:0),p[2]];
 }
 const framing=Object.freeze({
- owl:Object.freeze([1.24,.58]),fish:Object.freeze([1.08,.18]),sword:Object.freeze([1.08,.12]),
+ cloud:Object.freeze([1.10,.09]),owl:Object.freeze([1.24,.58]),fish:Object.freeze([1.08,.18]),sword:Object.freeze([1.08,.12]),
  duck:Object.freeze([1.05,.03]),dragon:Object.freeze([1.08,.07]),chair:Object.freeze([1.06,.08]),shuttle:Object.freeze([1.06,.02]),horse:Object.freeze([1.13,.12]),broom:Object.freeze([1.12,.08]),carpet:Object.freeze([1.14,.15]),toilet:Object.freeze([1.12,.08]),banana:Object.freeze([1.12,.08]),eagle:Object.freeze([1.25,.58]),cart:Object.freeze([1.16,.15]),bath:Object.freeze([1.13,.08])
 });
 export function mountCameraFrame(id,aspect=16/9){
