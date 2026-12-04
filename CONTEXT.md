@@ -1,0 +1,67 @@
+# ROAD FURY XI · 当前开发上下文
+> MEMORY REVOLUTION · 记忆永恒 / 2026-12-04（UTC日期，查询时分未单独记录）。main 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
+
+## 0. 基线与规范
+- repo Frica01/road-fury-xi；实际安装 Game Dev Studio V4.4，已读主Skill、分层管理/迁移/模板、来源核查、模块索引和权限预检；纯文档无需引擎/专业模块。项目Skill原V3.0固定源 c1452c689ed5b1998688aa87f44c6f63a16e0c47，保留实际CI III，不迁移V4.2 relay或V4.3原生窄CI。
+- 观察 main 80cea430c9179f8ed1cd86706e1e4fa75e907299 / tree 4761f4e7c2d46d93b12eb015f1aeb20d176d6856；SMART push 47263299672 attempt1 / workflow 439474570，FAST success，SMART/FULL skipped；累计基线 607e6865b839f8e6a2c70d3f756521ea16b6d6bd 至 main 只有开发文档6行追加。最近游戏代码已验收主线即607e6865b839f8e6a2c70d3f756521ea16b6d6bd，tree c01e78edb95b25c018750c0db275573f16ede3f8，push 47263167516 成功复用同一实际树的PR56证据。
+- PR56 closed/merged，head 83035dbadb5b649e69689903717c89c67befa933 (ux-hotfix/more-back)，base 4df663a3847da71ee36965fe3cba10b33a6089f3；搜索及REST开放PR均为空，最近PR45–56均已合并，无已知待验候选；历史分支不视为活动候选，不修改旧HEAD。本地工作区/生产服务器不可见。迁移自身 pending-commit / 自身CI pending，提交后回复或下次实质更新回填，禁止伪造自引用。
+- 原档案固定版本及blob/字符清单见开发文档末尾 MEMORY REVOLUTION；[TEST_REPORT](TEST_REPORT.md)、[CHANGELOG](CHANGELOG.md)、[README](README.md)、[上线验收清单](上线验收清单.md)、[DEPLOYMENT](DEPLOYMENT.md)按职责保留。历史§11/12与旧“当前/最新”只作历史。
+
+## 1. 目标、冻结、版本
+- 3D卡通公路格斗街机：速度、打击、随机冒险、创意座驾、好友联机；手机第一、好上手、“再来一局”，避免低龄和堆功能。frozen：UX HOTFIX FINAL已收官，本轮仅明确授权的文档迁移，之后仅明确授权实际故障/发布阻塞修复。不新增玩法、不改运行时、不升级版本、不重打APK、不自动部署。
+- runtime 13.6-RC1 / package 13.6.0-rc.1 / protocol 6 / SW v136rc1p95（实际package.json/sw.js核对），备份 road-fury-save v1、save.mounts可选兼容；非RC2正式发布。网页升级与原生壳正式签名分离。
+- APK归档 downloads/ROAD-FURY-XI.apk（blob 6f4239c441e0f70cb61111cb73419d60986e0ef0）、ROAD-FURY-XI-SHA256.txt、android-update.json。实际元数据 com.frica.roadfuryxi.android / versionCode 3 / 1680210 bytes / SHA256 dfa95b26acd6421d8f6bc3fb4f3d6725569ba29e1324420c4191a8ccc746ef06 / signer SHA256 83621d808df986c94d846dd80dc14ffd47d8defdfd04bccf30e54b72cfeaba23；两摘要文本一致，本轮未重新验证二进制。历史正式签名构建47114088095、FULL47115486839成功；旧preview/edgepreview与正式包独立，临时密钥不可恢复，不保证跨包迁移。实际线上版本、地址、安装状态unknown，无生产操作。
+
+## 2. 现行决策及替代关系
+- DEC-01 active 18单机地图/54岔路、17骑手统一衣橱、20座驾；六模式item/classic/pure/time/free/survival，3/6km、自由无终点、生涯6场18星。经典/道具/生存共享道路资源（AI金币不写玩家现金），纯竞速/计时/自由/联机隔离。随机天气、加减速地板、危险前置漫画提醒、断桥惩罚；单机72新增坡每图4，联机/计时保留旧6坡；腾空不因高度/落地冲击摔车，真实碰撞/缺口惩罚保留。五类AI性格，难度及固定配置驱动，不按名次/差距给速度或位置。依据 FUN REVOLUTION/AIRBORNE/PLAYER'S CHOICE/MOBILE CONTROL II。
+- DEC-02 active 20车五维差异（极速/加速/操控/氮效/抗轻中撞；百分比预算和0、无全面支配），不改严重碰撞/攻击范围；联机sport中性，趣味AI造型不改AI性能。5初始/7金币(900/1200/1500/1800/2100/2400/2800)/5单局挑战/3长期成就。正式save.mounts仅合法兑换、条件达成、旧存档迁移；重复扣费/失败回滚保护，保留cash/level/stage/历史/幽灵/已装备权益。frica大小写不敏感仅单机无限氮气+全车临时试驾，NORMAL恢复合法座驾；娱乐局污点整局锁存，联机强制禁用，试驾不授所有权/正式奖励。独立引擎强化标签，level0–5费用300×(level+1)。旧NITRO999、全免费/同质座驾均superseded（SECRET MODE/LEGENDARY GARAGE III/IV）。自愿纯收藏荣誉，不强制签到/体力。模拟经济/720场性能不是实战。
+- DEC-03 active 手机首页起逻辑横屏、旋转坐标映射；浏览器首次有效交互全屏而非开赛，不抢用户退出；PWA不重复申请。原生WebView edge-to-edge、挖孔/手势分别避让控件，整画布无挖孔padding，IME临时底部避让，单向数字注入、无JSInterface；API30+ ALWAYS、28–29 SHORT_EDGES；系统栏可临时显示，原生回调传网页，不争夺全屏。旧根容器padding/扇形布局superseded。网页能修则不重打APK。
+- DEC-04 active 右手攻击左上、飞跃右上、复位左下、氮气右下，左手镜像，三档大小/透明度，隐藏攻击不重排；844×390标准88/64/64/50px（氮气/飞跃/攻击/复位），横纵中心86px，内移16–26px；原生HUD两侧最大安全距对称，浮动摇杆、双指独立输入、长按攻击遵守冷却。保留视角键、速度/排名/雷达/漫画警报，顶部仅视角/暂停，自动油门移入暂停；统一横屏弹窗，禁用触控手势只限比赛。系统输入法调整提案已撤销（玩家满意）。首页单一开始、整卡世界选择/草稿确认、底部联机/生涯/车库/成就，更多单列11入口、标题关闭固定、44px行/64×44更多；子层关闭恢复父层/滚动/焦点，练习开赛不恢复；src/ui.js task-level setTimeout(0)防止捕获微任务提前恢复；APK隐藏网页下载。依据 HUD/HOME/UX FINAL。
+- DEC-05 active 联机protocol6，2–8真人/6–12数字房号保留前导0，pure/combat/item 2/3圈每圈6km、5秒同步倒计时、11图排除rift、标准摩托基础引擎晴天、10Hz快照/客户端插值；AI补位0/8/12/21总车手默认12，AI不格斗/碰撞/拾取；combat服务器裁决，item唯一共享道具/护盾及软接触；非权威物理/完整反作弊。escape固定侏罗纪1圈6km/5分钟、无AI/真人攻防、全员成功与救援独立。仅全员opt-in pure：120秒席位、原身份/seq、AI代驾简化轨迹、暂离/重返，sessionStorage私有ticket不进URL/云存档/日志；永久离房/超时移除席位他人继续、房主移交，重连不夺权，重赛清票，结算冻结名单、恢复氮气清零；其他模式旧退出规则。旧完全无续赛superseded。安卓攻击SVG居中；21人名单单滚动区/固定头尾，房主下一场、非房主等待，不强制离房。单机竞速首名冲线30秒截止或玩家完赛立即结算（暂停不计时）；联机竞速首名真人/AI完赛30秒截止或全体真人提前完赛、拒迟到包。未完赛无完赛奖励/纪录/荣誉/座驾解锁，已入账金币保留，生存末位淘汰优先且未兑现不发；联机未完赛/代驾不计友谊积分；计时/自由/逃亡不改。
+- DEC-06 active 原创声音，默认BGM/座驾/特效65/65/80保留用户值含0；专属拟声、5主题配乐、危险优先、按需PCM/有界缓存/静音生命周期。画质/帧率/分辨率可选、减少动态、自适应/流式chunk；WebGPU仅实验未迁移主场景，WebP试验未替换原PNG；裂隙650m预取、每帧最多1离屏区块、复用/分帧回收。真机温度/FPS待验。
+- DEC-07 active 存档四键roadfury8/rf105records/rf11ghosts/rf11settings，3km ghost key |3000；游客本地、手动云快照/确认恢复、密钥哈希、If-Match冲突、不自动上传合并，SQLite guest_saves.sqlite3/ROAD_FURY_DATA。网络可靠消息不丢、弱网与旧socket隔离、同源Origin/文本4096字节限制，不记录私有恢复凭证。详原§3/12及后续增量。
+- DEC-08 active APK Shell03 正式签名稳定包：固定同域下载、长度/SHA256/包名/严格递增versionCode/当前证书、系统安装器用户确认，无自动安装；HTTP不证明来源，不扩信任边界或擅自要求HTTPS。旧手工上传/debug包只作历史。生产Docker同域Three.js相对导入（无Import Map启动）、15秒慢提示/60秒最终超时、不覆盖真实错误，保留原存档/协议。
+
+## 3. 工程入口及门禁
+- index.html、styles/base.css/refined.css、src/ui.js/viewport.js/boot.js 入口布局/横屏/启动；src/game.js共享核心，racecraft/session/drive-feel/terrain/routes/performance/vehicleart/vehiclefx；src/online.js/online-race.js与server/app.py/online_ai.py/online_combat.py/online_world.py/online_escape.py；quality.js/cloud-save.js/server/saves.py；sw.js/src/pwa.js；tools/vendorize.py、android/、downloads三件套。不复制菜单DOM/ID。
+- npm test (node tests/run.cjs)、tests/ci_ui_smoke.py、playability_ui_test.py、fullscreen_ui_test.py、release_browser_test.py、audio_browser_test.py、android_download_test.py、online_*_test.py、guest_save_test.py、tools/smoke.py；实际分类 .github/ci/policy.json/plan.cjs/smart.sh，release-gate.cjs正式门禁。FAST累计可证明祖先、实际checkout树；根/docs/.agents Markdown无累计代码只FAST；UI+PWA、独立audio/apk/balance/performance按实际依赖；核心/原生/签名/未知/依赖/CI迁移FULL，混合并集。原FULL regression/container及正式独立FULL保留，不迁移分类器。真实WS/HTTP/软件WebGL分别报告。Windows deploy.bat/compose.local.yaml独立卷；生产 deploy.sh/rollback.sh/DEPLOYMENT.md，核对ECR override、备份回滚，不自动部署。
+
+## 4. 玩家反馈
+| ID | 实际反馈 | 状态/历史来源 |
+|---|---|---|
+| FB-01 | 8位同事：首页不突出、车库选择/强化难找、地图少、赛道乐趣/天气不足；后续认可座驾，AI太易、点击无反馈、选世界难滑 | 已实施/历史CI验；FUN REVOLUTION/PLAYER'S CHOICE/HOME POLISH，真人长期平衡待验 |
+| FB-02 | iPhone连续攻击缩放、安卓联机攻击图标偏出圆圈、赛后名单不能滚动只能离房 | HOTFIX 指尖无界/联机触控与连续比赛：长按冷却、SVG、独立滚动/同房再赛；实体及公网复测未闭环 |
+| FB-03 | 雪域经幡碰撞、危险预警过晚、飞跃落地摔车 | SURVIVAL/AIRBORNE/DANGER ALERT已调整；真机待核实 |
+| FB-04 | 荣耀APK顶部留白、裂隙卡顿、动作区内移放大/攻跳互换/对称、首名30秒结束 | Shell03/MOBILE CONTROL II–IV/HUD POLISH 已实施、软件WebGL验，真机卡顿/安全区/温度待验 |
+| FB-05 | PC正常、手机网页及APK Three.js超时 | PR49已修，用户确认手机可加载；实际线上根因未完全证实，IME满意撤销改造 |
+| FB-06 | 更多横向不便、按钮裁切、APK首个系统返回先显栏 | PR56网页已验；原生回调JS模拟通过，真实首个手势reported/unresolved，不保证一次必达 |
+
+## 5. 最近验收与累计风险
+| PR/阶段 | 精确候选HEAD | 历史CI/结论 |
+|---|---|---|
+| #42 传奇车库 | 2bff8eaf947119430b099cf18f035cb003d13c94 | 47070629330/47070639181 regression/container成功 |
+| #48 坡道/裂隙 | 9b786cc16b80dc71b133d0c5aa15ea137dc985ee | 47136995831 FAST/full两组通过，复用33区块/缺口0，CPU manual step非真机FPS |
+| #49 手机启动 | d3b6ee3427f6a8fd09107094234a8f5ba1bfc284 | 47145899539 FAST/logic/docker/pwa/ui/visual成功 |
+| #50 HUD III | 1f1f73eddf01ebc0af7b10722763e76e0604383a | 47161936440 FAST/full两组成功 |
+| #52 HUD IV/30秒 | 6091a6281f8271a453aa741f8043cc2f547e4af3 | 47179874644 FAST/full两组成功 |
+| #53 CI III | 7af2b71f1f06cd9f3f83108388a02f65364f4c10 | 47183768932 FAST/full两组成功，tree b6af09278f16c115a373cf58bcad800da74bb72a |
+| #54 HUD POLISH | 3035fdc165b05da76f338b96c7ec899ce3c91a89 | 47249695115 FAST/full两组成功，tree aa0ecdcc16d7dafe23f5b513b198baeb5d62c37f |
+| #55 HOME POLISH | 31ae582652522cb95cdd8bb4eeea14b76f830d7a | 47256743542 FAST/UI/Visual/Logic/PWA/Docker成功，tree 6c2508549ac099d77669c435e5a6cf03935ad0ce |
+| #56 UX FINAL | 83035dbadb5b649e69689903717c89c67befa933 | [47261923587](https://github.com/Frica01/road-fury-xi/actions/runs/47261923587) attempt1 FAST/UI/PWA/Docker成功，tree c01e78edb95b25c018750c0db275573f16ede3f8；71PNG artifact15806762779 SHA256 68234252a80921ddd789c570b7a2bfed1986e5049df760b66eb1f71abd5de384，收据15807131473 |
+- 旧记录取自原档案，本轮未重跑/重新目视；旧attempt未知按原run核实，artifact会过期。最新main文档CI [47263299672](https://github.com/Frica01/road-fury-xi/actions/runs/47263299672) 已实时核查；累计已知未验代码/开放PR为空，不等于全部风险清零。
+- 最近失败闭环：47175490299截图推进越过130秒阈值→分离截图与边界；47177040057原生HUD CSS优先级→对称复验；47179916929隐藏select→实际横屏选择器；47247945983 pip缓存post失败→仅实际安装依赖七组缓存，后续47261923587 PWA post成功；47255778696首页网格溢出→47256743542；47260170312练习误恢复More→83035db任务级fallback、47261923587成功。原断言保留；最近3视口/36布局/6双指/11入口/返回/练习通过。精确最新SHA独立FULL未执行。
+- RISK-01 OPEN：安卓实体边缘返回/三键/挖孔/IME、iOS微信全屏限制、长按双指实际触感、长局FPS/温度/音色/裂隙/贴图，模拟不替代。逻辑旋转时赛道氮气标牌曾与左键视觉交叠（几何通过），不主动美术优化。
+- RISK-02 OPEN：公网HTTPS/WSS（不擅改现有HTTP）、真实多设备/连续联机/重连/房主交接、弱网/多房间压力、Windows Docker Desktop、生产备份回滚；旧版可能清洗新ID，旧成绩基于旧坡/车辆不可直接公平比较；真实经济/难度长期玩家验收。
+- RISK-03 OPEN：公开素材/第三方依赖权利核查、固定干净SHA正式独立FULL、原设备/公网/用户批准、签名与产物回执、生产目标未知；V4.2 relay及V4.3原生窄CI未集成验证，不使用。权限scope不可完整查询，凭实际读写/CI确认，不索取秘密。
+- RISK-04 OPEN（非阻塞）：Node20 action弃用/缓存路径警告，未授权CI优化；本轮迁移文档FAST待回读，若失败仅修实际文档问题。不得以摘要消除历史失败。
+
+## 6. 下一步
+无新玩法/阶段，保持冻结。仅用户明确授权真实反馈或发布阻塞修复时行动。下次先核实真实main/PR/CI及本迁移文档FAST，必要时展开历史和实际源码；正式发布须精确目标独立FULL及设备、权利、备份回滚与Codex独立批准。无授权不重打APK、不升级、不部署、不造无意义轮询按钮。
+
+## 7. 历史索引
+固定迁移前 [开发档案](https://github.com/Frica01/road-fury-xi/blob/80cea430c9179f8ed1cd86706e1e4fa75e907299/开发文档.md)（现文件保留原前缀）：
+- HIST-01 L17–134 产品/架构/§11–12旧压缩摘要：旧12图、5车、无续赛、旧PWA/ZIP及逐轮等待只作历史。
+- HIST-02 L135–451 RC2/世界/收藏/RELEASE/MOUNTS/PERFORMANCE：原创、WebGPU实验、设备限制。
+- HIST-03 L452–654 移动/ONLINE/PLAYABILITY/音频/彩蛋/联机触控；HIST-04 L655–833 DOPAMINE/FUN/PLAYER'S CHOICE/LEGENDARY GARAGE及反馈。
+- HIST-05 L834–918 CI/Android Download/Shell03/手机启动/MOBILE CONTROL II–IV；HIST-06 L919–991 CI III组合/HUD/HOME/UX最终完整SHA/证据。
+- HIST-07 [原AGENTS全文](docs/history/AGENTS-pre-memory-v4.4.md)；独有阶段授权完整归档，不自动解冻。迁移清单/校验见开发档案末尾。
