@@ -80,8 +80,8 @@ with sync_playwright() as p:
         page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
         page.wait_for_function('window.roadEngineReady===true && !!window.roadQA',timeout=120000)
         page.evaluate("document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'))")
-        inspect_home(page,w,h)
         page.screenshot(path=str(out/f'home-polish-{w}x{h}.png'))
+        inspect_home(page,w,h)
         page.screenshot(path=str(out/f'smart-menu-{w}x{h}.png'))
         # Actual landscape selector, existing mode disable rules and one-screen longest copy.
         for mode in ('survival','free','item'):

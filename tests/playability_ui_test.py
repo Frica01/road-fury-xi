@@ -1,6 +1,6 @@
 """Actual Chromium DOM; extracted race-menu functions with engine state doubles."""
 from pathlib import Path
-import re, shutil
+import re, shutil, os
 from playwright.sync_api import sync_playwright
 
 root=Path(__file__).resolve().parents[1]
@@ -32,7 +32,10 @@ with sync_playwright() as w:
         for key in ('onlineOpen','careerOpen','wardrobeOpen','achievementOpen'):
             assert p.locator('#'+key).evaluate("e=>getComputedStyle(e,'::before').maskImage!=='none'")
         assert p.locator('#start').is_visible()
-        assert p.locator('.home-polish .play-nav').evaluate("e=>e.offsetTop>e.parentElement.querySelector('.menu-layout').offsetTop")
+        home_evidence=Path(os.environ.get('RF_UI_EVIDENCE','artifacts/home-polish'));home_evidence.mkdir(parents=True,exist_ok=True)
+        p.screenshot(path=str(home_evidence/f'home-dom-{width}x{height}.png'))
+        rows=p.evaluate("""()=>{const n=document.querySelector('.home-polish .play-nav'),l=document.querySelector('.home-polish .menu-layout');return {navTop:n.offsetTop,layoutTop:l.offsetTop,layoutHeight:l.offsetHeight,navRow:getComputedStyle(n).gridRow,layoutRow:getComputedStyle(l).gridRow}}""")
+        assert rows['navTop']>=rows['layoutTop']+rows['layoutHeight']-1 and rows['navRow']=='3' and rows['layoutRow']=='2',rows
         assert p.locator('#worldOpen').evaluate("e=>e.parentElement.id==='sceneHero'")
         assert p.locator('#homeMoreOpen').is_visible()
         # Download entry: never expose a broken APK URL or treat an HTML error page as an installer.

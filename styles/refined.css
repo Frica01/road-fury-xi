@@ -1097,3 +1097,31 @@ body.landscape-ui #overlay .home-polish .world-brief{font-size:10px;margin:4px 0
  body:not(.landscape-ui) #overlay .home-polish .menu-header{flex-wrap:wrap}
  body:not(.landscape-ui) #overlay .home-polish .play-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* HOME POLISH FINAL: the old landscape row-2 navigation must not share the content row.
+   Explicitly size the only visible grid item against the overlay's available height. */
+#overlay.home-polish-overlay{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-content:stretch;align-items:center;justify-items:center}
+#overlay.home-polish-overlay .home-polish{grid-area:1/1;box-sizing:border-box;height:100%;max-height:630px;min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+#overlay.home-polish-overlay .home-polish .menu-layout{grid-row:2;min-height:0}
+#overlay.home-polish-overlay .home-polish .play-nav{grid-row:3}
+body.landscape-ui #overlay.home-polish-overlay .home-polish{max-height:none;align-self:stretch}
+body.landscape-ui #overlay.home-polish-overlay .home-polish .menu-header{grid-row:1}
+body.landscape-ui #overlay.home-polish-overlay .home-polish .menu-layout{grid-row:2}
+body.landscape-ui #overlay.home-polish-overlay .home-polish .play-nav{grid-row:3}
+#overlay.home-polish-overlay .home-polish .setup-panel{position:relative;box-sizing:border-box}
+#overlay.home-polish-overlay .home-polish .home-sr-only{top:0;left:0}
+#overlay.home-polish-overlay .home-polish .world-panel #sceneHero{flex:1 1 0;min-height:95px;height:auto;box-sizing:border-box}
+#overlay.home-polish-overlay .home-polish #settings{flex:0 0 auto}
+#overlay.home-polish-overlay .home-polish #start{padding:6px 10px;line-height:1.2}
+body.landscape-ui #overlay.home-polish-overlay .home-polish #modeDescription{padding:4px 6px;line-height:1.25}
+@media(orientation:landscape) and (max-height:520px){
+ body:not(.landscape-ui) #overlay.home-polish-overlay .home-polish{max-height:none}
+ body:not(.landscape-ui) #overlay.home-polish-overlay .home-polish #settings{gap:5px}
+ body:not(.landscape-ui) #overlay.home-polish-overlay .home-polish #modeDescription{padding:4px 6px;line-height:1.25}
+}
+@media(orientation:portrait) and (max-width:640px){
+ body:not(.landscape-ui) #overlay.home-polish-overlay{grid-template-rows:auto;align-items:start}
+ body:not(.landscape-ui) #overlay.home-polish-overlay .home-polish{height:auto;max-height:none}
+ body:not(.landscape-ui) #overlay.home-polish-overlay .home-polish .world-panel #sceneHero{flex:auto;min-height:230px}
+}
