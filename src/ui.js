@@ -417,12 +417,32 @@ applyTouchPreferences();
  const more=make('dialog','rc2-settings home-more-dialog');more.id='homeMoreDialog';more.setAttribute('aria-labelledby','homeMoreTitle');
  const head=make('header','rc2-dialog-head'),title=make('h2','','更多功能'),close=make('button','','返回主页');
  title.id='homeMoreTitle';close.id='homeMoreClose';close.type='button';close.onclick=()=>more.close();head.append(title,close);
- const grid=make('div','home-more-grid');more.append(head,grid);document.body.append(more);
- const open=make('button','home-more-open','更多 ···');open.id='homeMoreOpen';open.type='button';open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls',more.id);open.onclick=()=>{if(!more.open)more.showModal();};header.append(open);
+ const grid=make('div','home-more-grid');grid.setAttribute('aria-label','功能列表');more.append(head,grid);document.body.append(more);
+ const open=make('button','home-more-open','更多');open.id='homeMoreOpen';open.type='button';open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls',more.id);open.onclick=()=>{if(!more.open){more.showModal();grid.scrollTop=0;}};header.append(open);
  const management=setup.querySelector('.rc2-management');
  // Move nodes (not copies) to the new top-layer dialog. Hidden native download stays hidden.
  $('advancedOpen').textContent='游戏设置 ›';$('saveOpen').textContent='存档与云备份 ›';
  grid.append($('advancedOpen'),$('saveOpen'),$('guestSaveOpen'),$('guideOpen'),$('androidDownload'),$('pwaOpen'),$('menuTools'));
  if(management)management.hidden=true;
- more.addEventListener('click',e=>{const target=e.target.closest('button');if(target?.matches('#advancedOpen,#saveOpen,#guestSaveOpen,#guideOpen,#androidDownload,#pwaOpen,#gpuLabOpen,#recordsOpen')&&!target.disabled)more.close();},true);
+ // Close the parent before opening a child. The installed Android shell's
+ // Back callback closes the current dialog directly, so restore the parent
+ // on the child's native close event, not only on its visible close button.
+ const routes={advancedOpen:'advancedSettings',saveOpen:'saveDialog',guestSaveOpen:'saveDialog',guideOpen:'accessGuide',androidDownload:'androidDownloadDialog',pwaOpen:'pwaDialog',gpuLabOpen:'gpuLabDialog',recordsOpen:'recordsDialog'};
+ let pending=null;
+ function restore(route){
+  if(pending!==route)return;pending=null;
+  if(document.body.classList.contains('playing')||document.querySelector('dialog[open]'))return;
+  more.showModal();grid.scrollTop=route.scroll;
+  if(route.trigger.isConnected&&!route.trigger.hidden)route.trigger.focus({preventScroll:true});
+ }
+ more.addEventListener('click',e=>{
+  const trigger=e.target.closest('button'),id=routes[trigger?.id];if(!id||trigger.disabled)return;
+  const route={id,trigger,scroll:grid.scrollTop};pending=route;more.close();
+  // Existing entry handlers synchronously open their dialog. If an action is
+  // currently unavailable, keep the user in More rather than losing context.
+  queueMicrotask(()=>{if(!$(id)?.open)restore(route);});
+ },true);
+ document.addEventListener('close',e=>{if(pending&&e.target.id===pending.id&&!e.target.open)restore(pending);},true);
+ // Practice is a deliberate transition to the race, not a return to tools.
+ document.addEventListener('click',e=>{if(e.target.closest('#guidePractice,#start')&&!e.target.closest('button')?.disabled)pending=null;},true);
 })();

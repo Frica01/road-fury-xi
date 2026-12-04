@@ -43,6 +43,7 @@ with sync_playwright() as w:
         assert p.locator('#homeMoreDialog').is_visible()
         entry=p.locator('#androidDownload')
         assert entry.is_visible() and entry.evaluate('e=>e.offsetHeight>=44')
+        entry.scroll_into_view_if_needed()
         bounds=entry.bounding_box()
         assert bounds['x']>=-2 and bounds['y']>=-2 and bounds['x']+bounds['width']<=width+2 and bounds['y']+bounds['height']<=height+2,bounds
         apk='http://rf-ui.test/downloads/ROAD-FURY-XI.apk'
@@ -51,14 +52,16 @@ with sync_playwright() as w:
         p.wait_for_function("document.querySelector('#androidDownloadStatus').textContent.includes('暂未上传')")
         assert p.locator('#androidDownloadLink').is_hidden()
         p.locator('#androidDownloadClose').click()
+        p.wait_for_function("document.querySelector('#homeMoreDialog').open")
         p.unroute(apk)
         p.route(apk,lambda route:route.fulfill(status=200,headers={'Content-Type':'application/vnd.android.package-archive','Content-Length':'1048576'},body=''))
-        p.locator('#homeMoreOpen').click()
         entry.click()
         p.wait_for_function("!document.querySelector('#androidDownloadLink').hidden")
         assert p.locator('#androidDownloadLink').get_attribute('href')=='downloads/ROAD-FURY-XI.apk'
         assert '1.00 MB' in p.locator('#androidDownloadStatus').inner_text()
         p.locator('#androidDownloadClose').click()
+        p.wait_for_function("document.querySelector('#homeMoreDialog').open")
+        p.locator('#homeMoreClose').click()
         p.unroute(apk)
         print('PASS Android download availability and header layout',width,height,flush=True)
         # Trusted clicks only; native actions still fire, no persistent effect nodes.
@@ -104,11 +107,12 @@ with sync_playwright() as w:
         assert p.locator('#accessGuide').is_visible() and p.locator('#guidePractice').is_disabled()
         assert p.locator('#resultEquip').get_attribute('hidden') is not None
         p.locator('#guideClose').click()
+        p.wait_for_function("document.querySelector('#homeMoreDialog').open")
         # Practice switches only the live form, without a persisted change event.
         p.evaluate("""()=>{const s=document.querySelector('#start'),m=document.querySelector('#raceType');s.disabled=false;window.practiceChanges=0;window.practiceStarts=0;m.addEventListener('change',()=>window.practiceChanges++);s.addEventListener('click',()=>window.practiceStarts++,{once:true});m.value='classic';syncModeDescription();}""")
-        p.locator('#homeMoreOpen').click()
         p.locator('#guideOpen').click()
         p.locator('#guidePractice').click()
+        assert not p.locator('#homeMoreDialog').is_visible()
         assert p.evaluate("window.roadPracticePrevious==='classic' && window.roadPracticeRequested && document.querySelector('#raceType').value==='free' && window.practiceChanges===0 && window.practiceStarts===1")
         p.evaluate("window.roadPracticeRequested=false;window.roadPracticePrevious=null;document.querySelector('#raceType').value='item';syncModeDescription();document.querySelector('#start').disabled=true")
         p.evaluate("document.querySelector('#touchHand').value='left';document.querySelector('#touchHand').dispatchEvent(new Event('change'))")
