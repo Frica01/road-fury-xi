@@ -183,23 +183,23 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   for(let j=0;j<3;j++){const spike=put(root,new T.ConeGeometry(.085,.17,6),coral,0,1.18-j*.06,.61+j*.15);spike.rotation.x=.18;}
  }else if(id==='chair'){
   // Office chair, five caster pairs, padded back and visible rocket hardware.
-  const fabric=mat(0x354664,0,0,.92),edge=mat(0x819ab8,.22,0,.63),rubber=mat(0x202330,0,0,.9);
+  const fabric=mat(0x6555b6,0,0,.78),edge=mat(0x42d7be,.18,0,.45),rubber=mat(0x202330,0,0,.9);
   box(root,fabric,0,1.24,.40,.68,.19,.70);
   ell(root,edge,0,1.30,.38,.34,.09,.34);
   const back=box(root,fabric,0,1.65,.82,.70,.73,.18);back.rotation.x=-.12;
-  box(root,edge,0,1.94,.80,.45,.17,.20);
-  box(root,paint,0,1.52,.92,.39,.25,.07);
+  ell(root,edge,0,1.98,.80,.38,.15,.12);
+  box(root,cream,0,1.62,.94,.44,.25,.035);box(root,paint,0,1.62,.97,.28,.065,.035);box(root,paint,0,1.62,.97,.065,.16,.035);
   cylinder(root,metal,0,.77,.40,.10,.12,.76);
   cylinder(root,dark,0,.36,.40,.19,.19,.16);
   for(let i=0;i<5;i++){
    const a=i*Math.PI*2/5,x=Math.sin(a)*.46,z=.40+Math.cos(a)*.46;
    rod(root,metal,[0,.35,.40],[x,.20,z],.058);
-   for(const s of [-1,1])ell(root,rubber,x+s*.047,.12,z,.07,.11,.11);
+   const caster=new T.Group();caster.position.set(x,.12,z);root.add(caster);rollers.push(caster);for(const s of [-1,1]){const wheel=cylinder(caster,rubber,s*.057,0,0,.11,.11,.075);wheel.rotation.z=Math.PI/2;}const hub=cylinder(caster,gold,0,0,0,.064,.064,.21);hub.rotation.z=Math.PI/2;box(caster,cream,0,.078,0,.22,.025,.035);
   }
   box(root,metal,0,.76,-.18,.58,.08,.38);
   for(const s of [-1,1]){
    rod(root,metal,[s*.32,1.19,.48],[s*.43,1.51,.37],.045);
-   box(root,dark,s*.43,1.51,.24,.13,.10,.45);
+   box(root,edge,s*.43,1.51,.24,.13,.10,.45);
    rod(root,metal,[s*.34,1.35,-.04],[s*.41,1.40,-.55],.035);
    ell(root,paint,s*.52,.67,.42,.17,.19,.43);
    const nozzle=cylinder(root,metal,s*.52,.67,.83,.17,.19,.16);nozzle.rotation.x=Math.PI/2;
@@ -248,14 +248,13 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   const tassel=new T.Group();tassel.position.set(0,.49,1.04);root.add(tassel);tails.push(tassel);
   for(let i=0;i<3;i++)ell(tassel,sun,(i-1)*.22,0,.15,.043,.039,.14);
  }else if(id==='toilet'){
-  const porcelain=mat(0xfffbf1,0,0,.25),aqua=mat(0x43d5f5,0,0,.32),ruby=mat(0xff5d82,0,0,.48);
+  const porcelain=mat(0xfffbf1,0,0,.25),aqua=mat(0x36d6dc,0,0,.32),ruby=mat(0xff5d82,0,0,.48);
   // Closed ceramic shell, hollow-looking seat, tank and a tiny golden flush lever.
   ell(root,porcelain,0,.34,.31,.34,.23,.48);cylinder(root,porcelain,0,.57,.21,.29,.23,.35);
   ell(root,porcelain,0,.92,.04,.53,.37,.69);ell(root,dark,0,1.17,-.04,.40,.10,.46);
-  const seat=ring(root,porcelain,0,1.18,-.04,.46);seat.rotation.x=Math.PI/2;seat.scale.set(1,1.24,3);
-  box(root,porcelain,0,1.17,.78,.76,.65,.35);box(root,porcelain,0,1.52,.78,.83,.10,.42);
-  box(root,ruby,0,1.27,.995,.29,.15,.035);rod(root,gold,[.36,1.38,.76],[.49,1.42,.73],.035);ell(root,gold,.49,1.42,.73,.06,.05,.05);
-  for(const s of [-1,1]){ell(root,aqua,s*.34,.40,.85,.16,.16,.26);engines.push(ell(root,glow,s*.34,.40,1.10,.10,.10,.08));}
+  const seat=put(root,new T.TorusGeometry(.43,.073,8,24),aqua,0,1.18,-.04);seat.rotation.x=Math.PI/2;seat.scale.set(1,1.23,.65);
+  box(root,porcelain,0,1.17,.78,.80,.65,.35);ell(root,porcelain,0,1.52,.78,.46,.10,.25);
+  box(root,aqua,0,1.23,.975,.63,.27,.035);ell(root,ruby,0,1.23,1.005,.13,.10,.035);const flush=new T.Group();flush.position.set(.36,1.38,.76);root.add(flush);tails.push(flush);rod(flush,gold,[0,0,0],[.13,.04,-.03],.035);ell(flush,gold,.13,.04,-.03,.06,.05,.05);
   rod(root,gold,[-.35,1.37,-.32],[-.35,1.2,-.04],.035);
  }else if(id==='banana'){
   const yellow=mat(0xffcc29,.08,0,.37),green=mat(0x1fcba6,.12,0,.38),pink=mat(0xff588b,0,0,.42);
@@ -283,48 +282,46 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   }
   const tail=new T.Group();tail.position.set(0,3.06,.53);root.add(tail);tails.push(tail);for(let i=0;i<3;i++)ell(tail,i===1?ivory:accent,(i-1)*.16,0,.27,.15,.08,.39);
  }else if(id==='cart'){
-  const red=mat(0xff526e,0,0,.43),aqua=mat(0x72e3d4,0,0,.48),yellow=mat(0xffd75c,0,0,.48);
+  const red=mat(0xff526e,0,0,.43),aqua=mat(0x36c9bd,0,0,.48),yellow=mat(0xffd75c,0,0,.48),violet=mat(0x7960c8,0,0,.43);
   // Open cage: rider stands on the floor INSIDE the basket, never buried under groceries.
   box(root,metal,0,.47,.15,1.02,.09,1.54);box(root,red,0,1.08,-.72,.88,.28,.09);
   for(const s of [-1,1]){
-   for(const z of [-.63,.83]){const wheel=new T.Group();wheel.position.set(s*.49,.20,z);root.add(wheel);rollers.push(wheel);const tire=put(wheel,new T.TorusGeometry(.15,.055,6,16),dark,0,0,0);tire.rotation.y=Math.PI/2;cylinder(wheel,gold,0,0,0,.085,.085,.08).rotation.z=Math.PI/2;rod(root,metal,[s*.48,.29,z],[s*.48,.45,z],.04);}
+   for(const z of [-.63,.83]){const wheel=new T.Group();wheel.position.set(s*.49,.20,z);root.add(wheel);rollers.push(wheel);const tire=put(wheel,new T.TorusGeometry(.15,.055,6,16),dark,0,0,0);tire.rotation.y=Math.PI/2;cylinder(wheel,gold,0,0,0,.085,.085,.08).rotation.z=Math.PI/2;box(wheel,yellow,0,.07,0,.13,.035,.06);rod(root,metal,[s*.48,.29,z],[s*.48,.45,z],.04);}
    for(let i=0;i<5;i++){const z=-.60+i*.31;rod(root,metal,[s*.46,.52,z],[s*.56,1.17,z],.024);}
-   for(const y of [.62,.90,1.17])rod(root,metal,[s*.55,y,-.63],[s*.55,y,.91],.027);
+   for(const y of [.62,.90,1.17])rod(root,y===1.17?red:metal,[s*.55,y,-.63],[s*.55,y,.91],.027);
    rod(root,red,[s*.48,.51,-.68],[s*.42,1.83,-.62],.04);
-   ell(root,red,s*.57,.50,.83,.16,.17,.39);engines.push(ell(root,glow,s*.57,.50,1.20,.10,.10,.08));
   }
   rod(root,aqua,[-.42,1.83,-.62],[.42,1.83,-.62],.055);
   // A few groceries stay at the rear, leaving the standing area clear.
-  box(root,yellow,-.28,.70,.76,.25,.37,.24);box(root,aqua,.27,.71,.78,.27,.40,.24);ell(root,red,0,.68,.78,.14,.14,.14);
+  for(const y of [.62,.90,1.17])rod(root,y===1.17?red:metal,[-.55,y,.91],[.55,y,.91],.027);for(const x of [-.43,.43])rod(root,metal,[x,.52,.91],[x,1.17,.91],.024);const groceries=new T.Group();groceries.position.set(0,.52,.75);root.add(groceries);tails.push(groceries);box(groceries,yellow,-.27,.20,0,.25,.38,.24);box(groceries,violet,.27,.21,.01,.26,.40,.24);box(groceries,cream,-.27,.22,.13,.20,.12,.025);box(groceries,cream,.27,.24,.14,.20,.14,.025);ell(groceries,red,0,.16,.03,.14,.14,.14);ell(groceries,aqua,0,.30,.02,.045,.07,.045);box(root,aqua,0,.79,.94,.34,.16,.035);
  }else if(id==='bath'){
-  const ceramic=mat(0xfff3f5,0,0,.32),pink=mat(0xff92c6,0,0,.44),foam=mat(0xffffff,0,0,.68),yellow=mat(0xffd631,0,0,.38);
-  ell(root,ceramic,0,.69,.16,.64,.40,.94);ell(root,pink,0,.98,.16,.63,.13,.93);ell(root,glow,0,1.02,.16,.52,.07,.80);
+  const ceramic=mat(0xfff3f5,0,0,.32),pink=mat(0xff82bd,0,0,.44),foam=mat(0xffffff,0,0,.68),yellow=mat(0xffd631,0,0,.38);
+  ell(root,ceramic,0,.64,.16,.64,.36,.94);const rim=put(root,new T.TorusGeometry(.56,.092,8,24),pink,0,1.00,.16);rim.rotation.x=Math.PI/2;rim.scale.set(1,1.50,.75);ell(root,mat(0x60d8de,.05,0,.30),0,.96,.16,.52,.075,.81);
   for(const s of [-1,1]){
    for(const z of [-.55,.76]){ell(root,gold,s*.46,.28,z,.12,.16,.12);ell(root,gold,s*.47,.15,z,.17,.075,.15);}
    rod(root,gold,[s*.44,1.08,-.38],[s*.44,1.36,-.48],.034);
    for(let i=0;i<4;i++)ell(root,foam,s*(.44+i%2*.08),1.08+(i%2)*.06,-.54+i*.38,.15,.11,.18);
-   engines.push(ell(root,glow,s*.46,.48,1.13,.10,.10,.10));
   }
   rod(root,gold,[.51,.98,.64],[.51,1.44,.64],.035);rod(root,gold,[.51,1.44,.64],[.35,1.44,.47],.035);
+  for(const s of [-1,1])ell(root,pink,s*.25,.78,.97,.15,.13,.035);
   const duck=new T.Group();duck.position.set(-.36,1.13,-.53);root.add(duck);tails.push(duck);ell(duck,yellow,0,0,0,.15,.11,.20);ell(duck,yellow,0,.12,-.11,.11,.12,.11);ell(duck,gold,0,.10,-.22,.08,.04,.08);for(const s of [-1,1])ell(duck,black,s*.08,.15,-.15,.02,.025,.02);
  }else if(id==='fish'){
   // Deadpan salted fish: pale belly, silver scales, tiny fins and swaying fork tail.
-  const silver=mat(0x9aadb4,.28,0,.41),belly=mat(0xf4e2bd,0,0,.72),fin=mat(0x6c8995,.12,0,.64),scale=mat(0xc8d4d2,.25,0,.38);
+  const silver=mat(0x83bfc4,.16,0,.42),belly=mat(0xffe8bd,0,0,.72),fin=mat(0x6b59a9,.06,0,.56),scale=mat(0xc9efde,.12,0,.4);
   ell(root,silver,0,.34,-.13,.43,.30,1.01);
   ell(root,belly,0,.22,-.14,.38,.19,.86);
   ell(root,silver,0,.37,-.95,.35,.27,.38);
   box(root,paint,0,.59,.25,.60,.085,.85);for(const s of [-1,1])box(root,dark,s*.16,.642,.34,.23,.025,.49);
   for(const s of [-1,1]){
-   ell(root,white,s*.29,.44,-1.06,.085,.094,.10);
-   ell(root,black,s*.35,.44,-1.09,.038,.052,.06);
+   ell(root,white,s*.29,.44,-1.06,.115,.13,.13);
+   ell(root,black,s*.35,.44,-1.09,.057,.071,.075);
    rod(root,dark,[s*.17,.27,-1.23],[s*.05,.25,-1.29],.018);
-   ell(root,fin,s*.39,.30,-.12,.23,.055,.32).rotation.y=-s*.38;
+   ell(root,fin,s*.39,.30,-.12,.28,.065,.34).rotation.y=-s*.38;
    for(let j=0;j<4;j++)ell(root,scale,s*(.40-.012*j),.39+(j%2)*.06,-.43+j*.23,.026,.10,.09);
-   engines.push(ell(root,glow,s*.20,.36,1.20,.07,.06,.12));
   }
   const tail=new T.Group();tail.position.set(0,.34,.72);root.add(tail);tails.push(tail);
   ell(tail,fin,0,0,.19,.18,.13,.30);
-  for(const s of [-1,1])ell(tail,fin,0,s*.15,.41,.095,.18,.29).rotation.x=s*.42;
+  for(const s of [-1,1])ell(tail,fin,0,s*.19,.45,.105,.23,.34).rotation.x=s*.46;
  }
  // Isolate head and eyes at their authored pivots, preserving all world transforms.
  const pivot=id==='duck'?[0,1.14,-.69]:id==='dragon'?[0,1.16,-.68]:id==='owl'?[0,3.37,-.25]:id==='horse'?[0,1.55,-.80]:id==='eagle'?[0,3.37,-.40]:null;
@@ -410,7 +407,7 @@ export function makeSimpleRivalMount(id){
   for(const s of [-1,1]){ell(dark,s*.30,1.37,-.87,.075,.092,.06);ell(0xffee78,s*.54,.84,.19,.18,.23,.43);ell(0xff7928,s*.34,.27,.20,.09,.23,.10);ell(0xff7928,s*.34,.09,.10,.18,.08,.24);}ell(0x18bda9,0,1.27,.38,.34,.10,.34);ell(0xffed87,0,1.07,1.00,.23,.23,.29);
  }else if(id==='toilet'){
   ell(white,0,.42,.21,.33,.35,.46);ell(white,0,.92,.04,.53,.37,.69);ell(dark,0,1.17,-.04,.40,.10,.46);
-  box(white,0,1.17,.78,.76,.65,.35);box(0xff5d82,0,1.27,.97,.29,.15,.035);
+  box(white,0,1.17,.78,.80,.65,.35);box(0x36d6dc,0,1.23,.975,.63,.27,.035);ell(0xff6a82,0,1.23,1.005,.13,.10,.035);ell(0x36d6dc,0,1.18,-.04,.47,.045,.54);
  }else if(id==='broom'){
   box(0x987047,0,.81,-.25,.15,.15,2.30);ell(0x9455e8,0,1.24,.31,.28,.11,.41);
   ell(0xffca63,0,.73,1.1,.29,.23,.58);box(0x9455e8,0,.73,.79,.43,.43,.13);box(gold,0,1.01,-1.49,.17,.17,.17).rotation.z=Math.PI/4;
@@ -420,7 +417,7 @@ export function makeSimpleRivalMount(id){
  }else if(id==='cart'){
   box(metal,0,.47,.15,1.02,.09,1.54);box(0xff526e,0,1.08,-.72,.88,.28,.09);
   for(const s of [-1,1]){box(metal,s*.55,.90,.14,.055,.53,1.54);for(const z of [-.63,.83])ell(dark,s*.49,.20,z,.08,.15,.15);}
-  box(0x72e3d4,0,1.83,-.62,.84,.09,.09);box(gold,0,.71,.77,.45,.40,.24);
+  box(0x36c9bd,0,1.83,-.62,.84,.09,.09);box(gold,-.27,.72,.75,.25,.38,.24);box(0x7960c8,.27,.73,.76,.26,.40,.24);box(0x36c9bd,0,.79,.94,.34,.16,.035);
  }
  return root;
 }

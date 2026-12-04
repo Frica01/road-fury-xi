@@ -146,7 +146,7 @@ export function recoveryGait(distance,speed,stage='approach',u=1){
 // displacement and derivative towards the tips. Pure visual; no altitude/physics.
 export function carpetFabricPose(z,time=0,boost=false,reduced=false){
  const x=Number.isFinite(z)?clamp(z,-1.2,1.2):0,t=Number.isFinite(time)?time:0;
- if(reduced)return {y:0,pitch:0};
+ if(reduced||x===0)return {y:0,pitch:0};
  const a=boost?.115:.075,k=3.3,w=boost?7:4.4,u=x/1.2,phase=t*w-k*x;
  const y=a*u*u*Math.sin(phase);
  const dy=a*(2*u/1.2*Math.sin(phase)-k*u*u*Math.cos(phase));
@@ -160,7 +160,7 @@ export function creativeMountMotion(id,t,speed,boost=false,down=false,reduced=fa
  const flutter=duck?.24:dragon?.48:bird&&!boost&&v>.65?(id==='eagle'?.09:.14):bird&&id==='eagle'?.47:boost?.36:.59;
  return {bob:Math.sin(time*(horse?10:magic?3:bird?6:duck?5:fish?4.4:3.4))*(horse?.052:magic?.045:bird?.055:duck?.045:.035),
   wing:.12+Math.sin(time*(id==='eagle'?(boost?8:5.4):boost?12:8))*flutter,engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08,
-  tail:dragon||fish||horse||magic||id==='bath'||id==='banana'||id==='eagle'?Math.sin(time*(boost?11:6))*(.12+.22*v):0};
+  tail:dragon||fish||horse||magic||id==='bath'||id==='banana'||id==='eagle'?Math.sin(time*(boost?11:6))*(.12+.22*v):id==='toilet'?Math.sin(time*(boost?9:2.4))*(boost?.30:.045):id==='cart'?Math.sin(time*(boost?8:4))*(boost?.12:.055):0};
 }
 
 
@@ -377,6 +377,8 @@ export function riderShowPose(id,time=0,{speed=0,steer=0,boost=false,attack=fals
  if(id==='toilet'){pitch+=.07;roll+=.08*Math.sin(t*1.8);yaw+=.07*Math.sin(t*1.1);}
  else if(id==='banana'){pitch+=.06*Math.sin(t*(3+v*8));roll+=.07*Math.sin(t*5);}
  else if(id==='eagle'||id==='owl'){yaw+=.09*Math.sin(t*2.3);roll+=.06*Math.sin(t*4.4);}
+ else if(id==='chair'){pitch-=.045*v;roll+=.06*Math.sin(t*5);}
+ else if(id==='fish'){pitch+=.045*Math.sin(t*4.4);roll+=.065*Math.sin(t*6);}
  else if(id==='cart'){pitch-=.04*v;roll+=.06*Math.sin(t*7);}
  else if(id==='bath'){pitch+=.055*Math.sin(t*2.2);yaw+=.10*Math.sin(t*1.9);}
  else {pitch+=.035*v*Math.sin(t*4);roll+=.035*v*Math.sin(t*3);}

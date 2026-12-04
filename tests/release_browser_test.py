@@ -418,6 +418,13 @@ with sync_playwright() as p:
     assert not state['down'] and {'approach','brace','mount'}<=phases, (state,phases)
     print('PASS actual crash recovery', sorted(phases),flush=True)
     page.evaluate('roadQA.menu();roadQA.step(1)')
+    # Manual QA steps update simulation but do not submit a render. Capture actual WebGL.
+    def mount_frame(name):
+        ux_evidence.mkdir(parents=True,exist_ok=True)
+        result=page.evaluate('roadQA.renderEvidence(0)')
+        assert result['colors']>=16 and result['triangles']>100 and result['chunks']>0,result
+        (ux_evidence/name).write_bytes(base64.b64decode(result['png'].split(',',1)[1]))
+    comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
         info=page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));return roadQA.diagnostic().mount;}""",mount)
@@ -452,27 +459,39 @@ with sync_playwright() as p:
             assert not audit['nativeJets'],audit
             if mount=='carpet': assert len(audit['cloth'])==7 and any(abs(p[1])>.001 for p in audit['cloth']),audit
             ux_evidence.mkdir(parents=True,exist_ok=True)
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-ii-{mount}-rear-a.png'),timeout=90000)
+            mount_frame(f'mount-revolution-ii-{mount}-rear-a.png')
             page.evaluate('roadQA.step(5)')
             second=page.evaluate('roadQA.mountAudit()')
             if mount=='carpet': assert second['cloth']!=audit['cloth'],second
             if mount in ('owl','eagle'): assert second['wings']!=audit['wings'],second
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-ii-{mount}-rear-b.png'),timeout=90000)
+            mount_frame(f'mount-revolution-ii-{mount}-rear-b.png')
         if mount in ('duck','banana','horse','dragon'):
             ux_evidence.mkdir(parents=True,exist_ok=True)
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-rear-a.png'),timeout=90000)
+            mount_frame(f'mount-revolution-i-{mount}-rear-a.png')
             page.evaluate('roadQA.step(5)')
             second=page.evaluate('roadQA.mountAudit()')
             if mount=='banana': assert max(second['pedalError'])<.002,second
             else: assert second['strideFeet']!=audit['strideFeet'],second
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-rear-b.png'),timeout=90000)
+            mount_frame(f'mount-revolution-i-{mount}-rear-b.png')
+        if mount in comedy:
+            assert not audit['nativeJets'],audit
+            if mount=='chair': assert len(audit['rollers'])==5 and any(abs(x)>.01 for x in audit['rollers']),audit
+            else: assert len(audit['tails'])==1,audit
+            mount_frame(f'mount-revolution-iii-{mount}-rear-a.png')
+            page.evaluate('roadQA.step(5)')
+            second=page.evaluate('roadQA.mountAudit()')
+            if mount=='chair': assert second['rollers']!=audit['rollers'],second
+            else: assert second['tails']!=audit['tails'],second
+            mount_frame(f'mount-revolution-iii-{mount}-rear-b.png')
         assert audit['triangles']<18000,audit
         assert audit['spirit']=={'id':mount,'count':0,'visible':False,'finite':True},audit
         page.evaluate("roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(8)")
         if mount in ('duck','banana','horse','dragon'):
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-boost.png'),timeout=90000)
+            mount_frame(f'mount-revolution-i-{mount}-boost.png')
         if mount in ('cloud','sword','owl','eagle','broom','carpet'):
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-ii-{mount}-boost.png'),timeout=90000)
+            mount_frame(f'mount-revolution-ii-{mount}-boost.png')
+        if mount in comedy:
+            mount_frame(f'mount-revolution-iii-{mount}-boost.png')
         spirit=page.evaluate('roadQA.mountAudit().spirit')
         assert spirit=={'id':mount,'count':8,'visible':True,'finite':True},spirit
         page.emulate_media(reduced_motion='reduce')
@@ -499,6 +518,10 @@ with sync_playwright() as p:
         if mount in ('cloud','sword','owl','eagle','broom','carpet'):
             page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
             page.screenshot(path=str(ux_evidence/f'mount-revolution-ii-{mount}-garage.png'),timeout=90000)
+            page.locator('#wardrobeClose').click()
+        if mount in comedy:
+            page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            page.screenshot(path=str(ux_evidence/f'mount-revolution-iii-{mount}-garage.png'),timeout=90000)
             page.locator('#wardrobeClose').click()
         print(f'PASS independent mount, movement, crash and return: {mount}',flush=True)
     page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='shuttle';el.dispatchEvent(new Event('change'));}""")
