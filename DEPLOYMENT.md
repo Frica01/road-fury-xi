@@ -52,3 +52,6 @@ SMART 分组：logic、audio、pwa、ui、visual、server、docker。规则 .git
 
 ## V4 APK 一体化交付
 正式签名成功且独立FULL验收后，将 `downloads/ROAD-FURY-XI.apk`、`ROAD-FURY-XI-SHA256.txt`、`android-update.json` 同一提交发布；标准/ECR Dockerfile已COPY该目录，白名单保留。部署每次启动后从容器内部 HTTP 校验三件套与目标 commit 元数据（HEAD/GET/MIME/长度/SHA256/版本/校验文件/no-store，不跟随跳转）。配置RF_PUBLIC_HEALTH_URL的生产切换在公网健康后再做同样HTTPS检查；失败即时恢复旧容器且不清理旧镜像。历史回滚读取历史commit自己的APK元数据，不误用新checkout版本。无需后台同步或玩家请求GitHub；首次V4必须新网页手动下载安装。当前仍为V3下载产物，待正式签名V4更新。未部署。
+
+## V4.8.1 · 正式 APK Actions 自动归档
+在 Android Stable Personal APK 中选择已批准 android-build/ 候选分支，version_code 严格递增。archive_run_id 留空才新建签名；已有正式成功产物填实际 run ID，仅复用归档。源 SHA 独立 FULL 须在签名前成功；真实证书/版本/ZIP/三件套校验通过后一个普通 Git 提交写入 downloads，独立 job 请求新归档SHA的FULL（实际run通过才可合并发布）。不需要Codex单独上传APK；生产仅另行批准，保留现有依赖Git的部署及回滚路径，未验证无Git快照前不切换。

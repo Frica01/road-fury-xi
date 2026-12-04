@@ -41,3 +41,6 @@ gh run download RUN_ID -R Frica01/road-fury-xi -n ROAD-FURY-XI-Android-Stable -D
 Shell 03 的 `versionCode` 为 3，后续稳定版须递增。Actions 比对已发布 APK 的签名和版本，使用 Frica 密钥签名，再检查包名、版本、签名方案和文件校验值。仅当运行成功时，从同一次运行取出 `ROAD-FURY-XI.apk`、`ROAD-FURY-XI-SHA256.txt` 和 `android-update.json`，一起替换 `downloads/` 中的对应文件。合并 `main` 后 GitHub Pages 发布下载。其他项目可参考 [签名工作流](../.github/workflows/android-stable.yml)，按各自 APK 路径、包名和版本配置。
 
 当前正式签名命令（精确候选独立FULL和Android验收通过后）：`gh workflow run android-stable.yml -R Frica01/road-fury-xi --ref android-build/v4-https-road -f version_code=4`。签名后核对同一证书与APK/摘要/metadata三件套，再提交下载文件并复验；不自动部署。
+
+### Actions 统一归档（V4.8.1）
+手动运行 Android Stable Personal APK：选择 android-build/ 发布候选，填写 version_code；已有签名产物时填写 archive_run_id（V4: 47338544951），不重打包。自动验证精确源FULL、原签名、真实文件后同提交更新downloads并请求归档SHA独立FULL。通过后按原门禁合并；不自动部署。普通Web更新不执行此workflow。

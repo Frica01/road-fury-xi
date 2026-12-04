@@ -95,3 +95,6 @@
 ## APK V4 FINAL · 一体化交付
 - Android CI47304272236 build/emulator成功，实际同证书debug覆盖保留应用数据与OK(3 tests)，非正式签名/非实体设备。累计47304307113 FAST/regression成功，容器隔离Caddy真实CA验证HTTPS/WSS/旧V3 APK HEAD/GET成功，后续PWA浏览器阶段29分钟未完成导致取消（具体阻塞点无进一步日志）。增加有界激活检查、实际CA验证叶证书SPKI局部信任、步骤/进程超时与进度，不降低PWA断言。
 - 用户确认服务器没有安装包，授权一体化交付：原正式签名后GitHub downloads三件套同提交，Docker原COPY生效。部署切换内置真实容器HTTP检查及生产HTTPS检查，对照精确目标commit的元数据，拒绝错误长度/MIME/哈希/元数据/校验文件/跳转；失败恢复旧服务不清理。历史回滚使用自己commit的三件套；新增公网下载失败mock及隔离TLS实际门禁测试。无GitHub运行时拉取、无额外同步服务。不迁移旧存档、不升级网页、不部署；正式V4签名产物尚未生成，现有V3不伪装成V4；connector不能直接dispatch独立FULL/签名，需授权gh/Codex或GitHub UI触发。
+
+## APK V4 · GitHub Actions 统一归档（V4.8.1）
+- 用户明确要求 Actions 签名后直接写入项目 downloads，不让 Codex 搬运。签名源 d93c4b34bafcee6accce957c283ac248d4224c4e tree865c2898；独立FULL47335681559 attempt1成功，正式签名47338544951 attempt1成功，artifact15842645930 ZIP SHA256 0ec30129aa92e3dd8b27aa73560556517ac0dca6368effde7a48e5b47a2c4675。当前仍V3，禁止重打V4。原workflow新增archive_run_id（本次填47338544951、version_code=4，分支android-build/v4-https-road），跳过签名、验证实际源FULL/签名job/ZIP/原证书与元数据，原导入脚本验证后原子提交三件套至候选分支，正常push，独立job请求新归档SHA FULL。未来仅明确正式workflow运行，原签名job独立只读、不增加签名密钥权限；普通网页更新不打包。新动作待真实验收，不能声明已归档/合并。PR70、GPU和生产不动。
