@@ -233,3 +233,48 @@ export function createResourceTrend(limit=120,intervalMs=5000){
   report(){return {intervalMs:period,limit:cap,total,first:first?{...first}:null,last:last?{...last}:null,peaks:{...peaks},points:points.map(p=>({...p})),delta:first&&last?Object.fromEntries(keys.map(k=>[k,first[k]===null||last[k]===null?null:last[k]-first[k]])):null};}
  };
 }
+
+// REBIRTH GPU I: fixed, nonoverlapping visual sectors. Never owns collision chunks.
+// An incomplete sector stays in its original representation. The adapter owns
+// merged resources; release restores originals before any source chunk is evicted.
+export function createSectorBatches({step=10,width=3,assemble,release}){
+ if(!Number.isFinite(step)||step<=0||!Number.isInteger(width)||width<2||width>4||typeof assemble!=='function'||typeof release!=='function')throw Error('invalid sector adapter');
+ const span=step*width,entries=new Map();let built=0,released=0,failed=0,snapshot=null,settled=false,scans=0,fastHits=0;
+ const key=z=>Math.floor(z/span)*span;
+ function invalidate(z){settled=false;const k=key(z);if(!entries.has(k))return;const e=entries.get(k);entries.delete(k);if(e){release(e);released++;}}
+ function clear(){for(const k of [...entries.keys()])invalidate(k);snapshot=null;settled=false;}
+ function sync(chunks,budget=1){
+  // Stable topology fast path: no sorted key arrays or sector member arrays.
+  // Compare references too; equal size/replaced chunk must invalidate old geometry.
+  if(settled&&snapshot&&snapshot.size===chunks.size){
+   let same=true;for(const [z,o] of chunks)if(snapshot.get(z)!==o||!snapshot.has(z)){same=false;break;}
+   if(same){fastHits++;return 0;}
+  }
+  scans++;
+  for(const k of entries.keys())for(let i=0;i<width;i++){const z=k+i*step;if(!chunks.has(z)||(snapshot&&snapshot.get(z)!==chunks.get(z))){invalidate(k);break;}}
+  let n=0,pending=false;for(const k of [...new Set([...chunks.keys()].map(key))].sort((a,b)=>a-b)){
+   if(entries.has(k))continue;
+   const members=Array.from({length:width},(_,i)=>chunks.get(k+i*step));if(members.some(x=>!x))continue;
+   if(n>=budget){pending=true;break;}
+   const e=assemble(members,k);entries.set(k,e||null);n++;if(e)built++;else failed++;
+  }
+  snapshot=new Map(chunks);settled=!pending;return n;
+ }
+ return {sync,invalidate,clear,report(){const active=[...entries.values()].filter(Boolean);return {sectors:active.length,attempted:entries.size,built,released,failed,scans,fastHits,sources:active.reduce((s,e)=>s+e.sources,0),meshes:active.reduce((s,e)=>s+e.meshes,0),avoided:active.reduce((s,e)=>s+e.sources-e.meshes,0)};}};
+}
+
+// QA-only temporary pass instrumentation. CPU wall time is inclusive and is
+// NOT GPU time. Nested shadow rows are part of their parent scene row.
+export function measureRenderCalls(targets,read,clock,run){
+ const patches=[],rows=[];
+ try{
+  for(const {name,target,method='render',nested=false} of targets){
+   if(!target||typeof target[method]!=='function')continue;
+   const original=target[method],own=Object.hasOwn(target,method);
+   const row={name,nested,invocations:0,calls:0,triangles:0,cpuMs:0};rows.push(row);
+   target[method]=function(...args){const a=read(),start=clock();try{return original.apply(this,args);}finally{const b=read();row.invocations++;row.calls+=b.calls-a.calls;row.triangles+=b.triangles-a.triangles;row.cpuMs+=Math.max(0,clock()-start);}};
+   patches.push({target,method,original,own});
+  }
+  const value=run();return {value,passes:rows};
+ }finally{for(const {target,method,original,own} of patches.reverse()){if(own)target[method]=original;else delete target[method];}}
+}
