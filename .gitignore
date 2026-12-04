@@ -1,5 +1,32 @@
+# Local runtime state (never commit saves or credentials).
 data/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+# Build, dependency and local test outputs; tracked development evidence stays.
 __pycache__/
 *.pyc
+.venv/
 node_modules/
+.pytest_cache/
+.gradle/
+android/local.properties
+android/**/build/
+/artifacts/
+/test-results/
+/playwright-report/
+*.log
+.DS_Store
+Thumbs.db

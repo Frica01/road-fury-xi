@@ -74,3 +74,7 @@
 - SITE ICON（独立接力提交，基于PR67原候选8160906）：用户追加网站标签页ICO；原创橙金赛车头盔/青色护目镜，assets/favicon.ico 16/32/48px，SVG源稿，HTML显式链接与PWA缓存、HTTP smoke及ICO格式断言；仅站点图标，不改变APK图标、游戏版本或原生壳。缓存键p97。原PR67独立FULL仍保留，新候选待验。
 
 - DEPLOY FINAL PATCH：PR67 HEAD 816090628c6c3dae59683a9ffd6ff796d4e17518 CI47291592049 FAST/regression通过（包含deploy_cleanup和fullscreen真实浏览器）；container真实WebGL在resultRetry点击时被homeMoreDialog遮挡，真实Docker部署步骤跳过。保留原断言；仅当More真正打开才记录子层返回，race enter事件清除过期状态并关闭More，新增GPU实验室程序化入口关闭后不恢复More及结算无遮挡断言；实际根因修复待CI复核。用户另授权ICO已并入新候选（先前独立图标提交），不改GPU实验、不重打APK、不部署。
+
+## DEPLOY SLIM · 极致精简（累计候选）
+- 前序PR67 HEAD e2f0f56d03553d0e7553a69057f0a27a209908f3 / CI47292456243：FAST、部署安全mock成功；regression静态资源检查明确失败 assets/favicon.svg 未进入PWA清单，已将SVG源稿移至docs/art/favicon.svg（ICO不变），原检查保留；container查询时仍运行，不取消。独立分支 deploy-revolution/slim-context 继承PR67，累计FULL通过后按最新候选合并main，避免重复合并旧PR。原GPU PR66不改。
+- 实施 .gitignore 密钥/本地数据/构建输出、.dockerignore 默认拒绝与双Dockerfile COPY输入白名单（保留正式APK/ICO）；不删Git历史和开发档案、不变游戏版本/缓存键。新增真实BuildKit过滤导出（合成隐私/开发文件）、ECR实际构建启动/HTTP/WS/APK/ICO、不同历史SHA重建回滚及真实云存档/SQLite备份专项，保留原全部门禁。执行状态待新CI，未生产部署/未重打APK/未合并main。

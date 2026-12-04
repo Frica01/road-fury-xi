@@ -145,6 +145,8 @@ jobs:
           docker image inspect rf-unrelated-ci:keep >/dev/null
           python tools/smoke.py http://127.0.0.1:18080 --rooms
           find "$RF_STATE_DIR/backups" -name '*.sqlite3' -type f | grep .
+      - name: DEPLOY SLIM — actual context, ECR and historical SHA rollback
+        run: python tests/deploy_slim_test.py
       - if: always()
         run: docker compose -f compose.yaml logs --tail=100
       - if: always()

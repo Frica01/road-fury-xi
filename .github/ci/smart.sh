@@ -85,6 +85,7 @@ case "${1:-}" in
     docker image inspect rf-unrelated-ci:keep >/dev/null
     python tools/smoke.py http://127.0.0.1:18080 --rooms
     find "$RF_STATE_DIR/backups" -name '*.sqlite3' -type f | grep .
+    python tests/deploy_slim_test.py
     ;;
   *) echo 'Unknown SMART group' >&2; exit 2 ;;
 esac
