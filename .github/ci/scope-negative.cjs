@@ -52,6 +52,7 @@ try{
  assert.equal(S.findScope(fake,adapter,b,docs,4,fixtureEnv,'balance'),null);
  plans[3]=plan(newer,['full']);assert.deepEqual(S.cumulative(fake,adapter,b,docs,4,[]),['full']);
  incomplete=true;assert.throws(()=>S.cumulative(fake,adapter,b,docs,4,[]));
+ incomplete=false;const approval={...run(3,'action_required'),event:'pull_request',head_branch:'android-build/fixture'};history=[b,partial,approval];jj[3]=[];adapter.diff=()=>['downloads/ROAD-FURY-XI.apk','downloads/ROAD-FURY-XI-SHA256.txt','downloads/android-update.json'];assert.deepEqual(S.cumulative(fake,adapter,b,docs,4,[]),['apk','balance','docker','https','pwa']);assert.equal(S.findScope(fake,adapter,b,docs,4,fixtureEnv,'balance')?.jobId,22);jj[3]=[job('FAST CI','failure')];assert.throws(()=>S.cumulative(fake,adapter,b,docs,4,[]));
  console.log('PASS actual Git fingerprints with fixture API: partial success retained, latest failure blocks reuse, FULL and incomplete history fail closed');
  console.log('PASS real Git different-tree docs, isolated audio, shared core, added/deleted resources, modes and CI changes');
 }finally{fs.rmSync(tmp,{recursive:true,force:true})}

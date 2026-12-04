@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "contract": "v4.7-scopes-2",
+  "contract": "v4.7-scopes-3",
   "groups": {
     "balance": {
       "mode": "isolated",

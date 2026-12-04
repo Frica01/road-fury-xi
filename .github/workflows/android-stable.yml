@@ -178,7 +178,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$ARCHIVE_COMMIT"
           # A skipped signing job must not suppress validation of a successful archive-only job.
           # Idempotent re-invocation may repair missing dispatch without rebuilding the APK.
-          existing="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/smart-ci.yml/runs?head_sha=$ARCHIVE_COMMIT&event=workflow_dispatch&per_page=100" --jq '[.workflow_runs[] | select(.head_branch == env.GITHUB_REF_NAME)] | sort_by(.id) | last | if . == null then "" else (.status + ":" + (.conclusion // "")) end')"
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/smart-ci.yml/runs?head_sha=$ARCHIVE_COMMIT&event=workflow_dispatch&per_page=100" | jq -r --arg branch "$GITHUB_REF_NAME" '[.workflow_runs[] | select(.head_branch == $branch)] | sort_by(.id) | last | if . == null then "" else (.status + ":" + (.conclusion // "")) end')"
           case "$existing" in
             queued:*|in_progress:*|requested:*|waiting:*|pending:*|completed:success) echo "Exact archive CI already active or successful"; exit 0 ;;
           esac

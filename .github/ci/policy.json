@@ -344,7 +344,7 @@
     "https"
   ],
   "formalBaseline": "fa866f2c15ca9edfad136f20ab394848f3e94451",
-  "scopeContract": "v4.7-scopes-2",
+  "scopeContract": "v4.7-scopes-3",
   "scopeGroups": [
     "balance",
     "pwa"

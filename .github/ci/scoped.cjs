@@ -101,11 +101,23 @@ function inspect(E,ad,r){
  if(['push','workflow_dispatch'].includes(rr.event)&&p.head!==rr.head_sha||rr.event==='pull_request'&&(c.parents?.length!==2||c.parents[1].sha!==rr.head_sha))throw Error('Scoped checkout mismatch');
  return {run:rr,plan:p,jobs:ad.jobs(rr)};
 }
+// GitHub may require approval for a bot-generated PR event before any job runs.
+ // It is never evidence of success. If no job executed, recover affected groups
+ // from actual Git ancestry/diff and execute them, rather than inventing a FULL failure.
+function unexecuted(E,ad,r,baseRun){
+ if(r.conclusion!=='action_required')return null;
+ const rr=ad.run(r.id);
+ if(rr.workflow_id!==ad.smartId||rr.repository?.full_name!==E.cfg.repository||rr.head_repository?.full_name!==E.cfg.repository||rr.event!=='pull_request'||rr.status!=='completed'||rr.conclusion!=='action_required'||rr.run_attempt!==r.run_attempt||rr.path?.split('@')[0]!=='.github/workflows/smart-ci.yml'||ad.jobs(rr).length||!E.ancestor(baseRun.head_sha,rr.head_sha))throw Error('Unverifiable unexecuted PR');
+ ad.commit(rr.head_sha);
+ return E.classify(ad.diff(baseRun.head_sha,rr.head_sha));
+}
 function cumulative(E,ad,baseRun,head,id,required){
  if(required.includes('full'))return ['full'];
  const groups=new Set(required);
  for(const r of relatedRuns(E,ad,baseRun,head,id)){
   if(r.id===baseRun.id)continue;
+  const unrun=unexecuted(E,ad,r,baseRun);
+  if(unrun){if(unrun.includes('full'))return ['full'];for(const g of unrun)groups.add(g);continue;}
   // A newer incomplete run is not a successful baseline, even if its diff was
   // reverted. Never clear previously required FULL or unresolved groups.
   const x=inspect(E,ad,r);
@@ -119,6 +131,8 @@ function findScope(E,ad,baseRun,head,id,env,group){
  if(!eligible.includes(group))return null;
  if(!env||!env.imageOS||!env.imageVersion)return null;
  for(const r of relatedRuns(E,ad,baseRun,head,id)){
+  const unrun=unexecuted(E,ad,r,baseRun);
+  if(unrun){if(unrun.includes('full')||unrun.includes(group))return null;continue;}
   const x=inspect(E,ad,r),p=x.plan;
   if(!p.required.includes(group)&&!p.required.includes('full'))continue;
   // Latest relevant failure, cancellation, skipped job or unverifiable source

@@ -25,18 +25,10 @@ with tempfile.TemporaryDirectory() as temp:
             time.sleep(1)
         else:raise RuntimeError('Local Caddy TLS not ready')
         env=dict(os.environ,SSL_CERT_FILE=str(ca))
-        # Current main's smoke.py supports root only; exercise the real prefix independently.
-        import asyncio,websockets
-        async def ping():
-            async with websockets.connect('wss://localhost:18443/road/ws',origin='https://localhost:18443',ssl=ssl.create_default_context(cafile=str(ca)),open_timeout=5) as ws:
-                hello=json.loads(await asyncio.wait_for(ws.recv(),5));assert hello['protocol']==6
-                await ws.send(json.dumps(dict(type='ping',stamp=123)))
-                while True:
-                    msg=json.loads(await asyncio.wait_for(ws.recv(),5))
-                    if msg.get('type')=='pong':assert msg['stamp']==123;break
-        asyncio.run(asyncio.wait_for(ping(),15))
-        print('PASS real CA-verified prefix WSS',flush=True)
+        run(sys.executable,'tools/smoke.py',BASE,'--rooms',env=env)
         run(sys.executable,'tests/android_download_test.py',BASE,env=env)
+        expected=json.loads((ROOT/'downloads/android-update.json').read_text())
+        run(sys.executable,'tools/apk_delivery_check.py',BASE,json.dumps(expected),env=env)
         # Obtain the actual leaf over CA-verified TLS; Chromium exception is only
         # for this ephemeral leaf public key, not arbitrary TLS certificates.
         with socket.create_connection(('localhost',18443),timeout=5) as raw:
