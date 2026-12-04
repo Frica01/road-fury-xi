@@ -927,6 +927,12 @@ with sync_playwright() as p:
             view=drift.evaluate('roadQA.renderEvidence()')
             assert view['colors']>12 and view['triangles']>0,view.keys()
             (evidence/('rebirth-drift-'+m+'.png')).write_bytes(base64.b64decode(view['png'].split(',',1)[1]))
+            # Real input and frame loop, isolated experimental race.
+            sample=drift.evaluate("""()=>{let best=80;for(let d=80;d<230;d++)if(Math.abs(roadQA.driftLayoutAudit(d,0,70).curve)>Math.abs(roadQA.driftLayoutAudit(best,0,70).curve))best=d;const a=roadQA.driftLayoutAudit(best,0,70);roadQA.scenario({d:best,x:0,v:70,clearTraffic:true});const k=a.curve>0?'d':'a';roadQA.keys(k,true);roadQA.keys('w',true);roadQA.step(12);const entered=roadQA.driftAudit();roadQA.keys(k,false);roadQA.keys(k==='d'?'a':'d',true);roadQA.step(8);const counter=roadQA.driftAudit();roadQA.keys(k==='d'?'a':'d',false);roadQA.keys('w',false);roadQA.pause();const paused=roadQA.driftAudit();return {entered,counter,paused,state:roadQA.state()}}""")
+            assert sample['entered']['phase'] in ('entry','slide') and abs(sample['entered']['slip'])>.025,sample
+            assert abs(sample['counter']['slip'])<abs(sample['entered']['slip']) and sample['paused']['slip']==0 and sample['state']['finite'],sample
+            drift.evaluate('roadQA.resume()')
+            # Previous map screenshots are retained; handling state tested separately.
             drift.evaluate('roadQA.menu()')
             assert not drift.evaluate('roadQA.driftLayoutAudit().experimental')
         assert not drift_errors,drift_errors

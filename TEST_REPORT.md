@@ -587,3 +587,7 @@
 ## REBIRTH 02 追加源码合同修复（独立后继）
 - PR58 CI47269399870 regression failure，实际job144828087269日志明确：tests/ride_test.mjs L13 profile赋值次数3!==2；tests/landmarks_test.mjs L18 缺少原roadCenter(d,raceTerrain.id)调用字面。两个新增REBIRTH Node测试实际均PASS；其余container查询时运行。不是新数值断言失败。保留原测试不改：菜单退实验仅剥除rebirth属性并保留同一profile字段；正常bank/center调用显式保持原表达式，实验分支单独传true。实际源码静态复查原赋值次数2、9个landmark token均保留；完整Node待CI。
 - PR59 HEAD 802f28913ad4e08de2d5cb4138c7e1f58e946bf5 tree 16882ea5487a8bf6c6a8d387d50d4fae429e1570 / CI47269596384运行中，保留原候选不修改/取消。新累积候选rebirth/02-contract-fix，不合并main，不改原CI/版本/存档/协议/APK、不部署。待实际候选FULL、三图截图及动态净空验收。
+
+
+## REBIRTH 03 DRIFT II
+144状态机组合、34560帧断言通过V8，详[DRIFT-03](docs/rebirth/DRIFT-03.md)。新增真实键盘浏览器回归/原门禁保留，实际Node/FULL/截图/真机待验。
