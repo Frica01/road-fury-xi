@@ -984,20 +984,28 @@ html body.mobile.playing #touch .actionPad button:is(.active,:active):not(:disab
  html body.mobile.playing #touch .actionPad button:is(.active,:active){transform:none}
 }
 
-/* MOBILE CONTROL IV — inward, larger primary controls; keep the native shell untouched. */
+/* HUD POLISH — equal row/column centre pitch, different button diameters.
+   At 844x390 standard: attack/jump 64, nitro 88, rescue 50, pitch 86 CSS px.
+   Absolute anchors deliberately reserve the attack slot when combat is disabled. */
 html body.mobile.playing #touch .actionPad{
- --pad-size:clamp(48px,calc(var(--game-h)*.165),84px);
- --rescue-size:clamp(44px,calc(var(--pad-size)*.76),61px);
+ --pad-size:clamp(48px,calc(var(--game-h)*.1641),84px);
+ --boost-size:calc(var(--pad-size)*1.375);
+ --rescue-size:clamp(44px,calc(var(--pad-size)*.78125),61px);
+ --action-pitch:calc(var(--pad-size)*1.34375);
  --inward:clamp(16px,calc(var(--game-w)*.028),26px);
+ width:calc(var(--action-pitch) + (var(--pad-size) + var(--boost-size))/2);
+ height:calc(var(--action-pitch) + (var(--pad-size) + var(--boost-size))/2);
  right:calc(max(18px,var(--safe-r)) + var(--inward));
 }
 html body.mobile[data-touch-size=compact].playing #touch .actionPad{--pad-size:clamp(46px,calc(var(--game-h)*.145),73px)}
 html body.mobile[data-touch-size=large].playing #touch .actionPad{--pad-size:clamp(53px,calc(var(--game-h)*.182),90px)}
 html body.mobile[data-touch-hand=left].playing #touch .actionPad{right:auto;left:calc(max(18px,var(--safe-l)) + var(--inward))}
-html body.mobile.playing #touch .actionPad #jumpBtn{right:calc((var(--boost-size) - var(--pad-size))/2);bottom:calc(var(--boost-size) + 8px)}
-html body.mobile.playing #touch .actionPad #attackBtn{right:calc(var(--boost-size) + 10px);bottom:calc(var(--rescue-size) + 8px)}
+html body.mobile.playing #touch .actionPad #jumpBtn{right:calc((var(--boost-size) - var(--pad-size))/2);bottom:calc(var(--action-pitch) + (var(--boost-size) - var(--pad-size))/2)}
+html body.mobile.playing #touch .actionPad #attackBtn{right:calc(var(--action-pitch) + (var(--boost-size) - var(--pad-size))/2);bottom:calc(var(--action-pitch) + (var(--boost-size) - var(--pad-size))/2)}
+html body.mobile.playing #touch .actionPad #rescueBtn{right:calc(var(--action-pitch) + (var(--boost-size) - var(--rescue-size))/2);bottom:calc((var(--boost-size) - var(--rescue-size))/2)}
 html body.mobile[data-touch-hand=left].playing #touch .actionPad #jumpBtn{right:auto;left:calc((var(--boost-size) - var(--pad-size))/2)}
-html body.mobile[data-touch-hand=left].playing #touch .actionPad #attackBtn{right:auto;left:calc(var(--boost-size) + 10px)}
+html body.mobile[data-touch-hand=left].playing #touch .actionPad #attackBtn{right:auto;left:calc(var(--action-pitch) + (var(--boost-size) - var(--pad-size))/2)}
+html body.mobile[data-touch-hand=left].playing #touch .actionPad #rescueBtn{right:auto;left:calc(var(--action-pitch) + (var(--boost-size) - var(--rescue-size))/2)}
 /* Match both telemetry edges to the largest native physical cutout. The old shell
    injects #hud padding with !important; higher specificity is required here.
    Keep gestures in the action-pad insets and do not change the canvas or centre warning. */

@@ -6,6 +6,67 @@ from playwright.sync_api import sync_playwright
 base=sys.argv[1].rstrip('/')
 assert urlsplit(base).hostname in ('127.0.0.1','localhost')
 out=Path(os.environ['RF_UI_EVIDENCE']);out.mkdir(parents=True,exist_ok=True)
+
+def set_pad(page,hand,size):
+    page.evaluate("([hand,size])=>{for(const [id,value] of [['touchHand',hand],['touchSize',size]]){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'))}}",[hand,size])
+
+def inspect_pad(page,hand,combat,w,h,size):
+    audit=page.evaluate("""([hand,combat])=>{
+        const el=id=>document.getElementById(id),pad=document.querySelector('#touch .actionPad');
+        const rect=e=>e.getBoundingClientRect(),overlap=(a,b)=>Math.min(a.right,b.right)>Math.max(a.left,b.left)+1&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)+1;
+        const buttons=['nitroBtn','jumpBtn','attackBtn','rescueBtn'].map(el);
+        const visible=buttons.filter(e=>getComputedStyle(e).display!=='none');
+        const positions=Object.fromEntries(visible.map(e=>[e.id,{x:e.offsetLeft+e.offsetWidth/2,y:e.offsetTop+e.offsetHeight/2,w:e.offsetWidth,h:e.offsetHeight}]));
+        const n=positions.nitroBtn,j=positions.jumpBtn,a=positions.attackBtn,r=positions.rescueBtn;
+        const boxes=visible.map(rect),inside=boxes.every(b=>b.left>=-1&&b.top>=-1&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1);
+        const horizontal=Math.abs(n.x-r.x),vertical=n.y-j.y,style=getComputedStyle(document.body);
+        const safe=side=>parseFloat(style.getPropertyValue('--safe-'+side))||0;
+        const edge=hand==='right'?roadViewport.width-pad.offsetLeft-pad.offsetWidth:pad.offsetLeft;
+        const native=document.documentElement.classList.contains('rf-native-edge');
+        const left=el('hud'),rank=el('right'),toolbar=document.querySelector('#touch .top'),hp=getComputedStyle(left);
+        return {positions,inside,separate:boxes.every((b,i)=>boxes.slice(i+1).every(c=>!overlap(b,c))),
+          aligned:Math.abs(j.x-n.x)<2&&Math.abs(r.y-n.y)<2&&(!combat||(a&&Math.abs(a.x-r.x)<2&&Math.abs(a.y-j.y)<2)),
+          equalPitch:Math.abs(horizontal-vertical)<2&&vertical>0,
+          gap:vertical-(n.h+j.h)/2>=4&&horizontal-(n.w+r.w)/2>=4&&(!combat||horizontal-(a.w+j.w)/2>=4&&vertical-(a.h+r.h)/2>=4),
+          mirror:hand==='right'?r.x<n.x:r.x>n.x,
+          boost:n.w>=j.w*1.35,rescue:r.w>=44,
+          attackVisible:visible.includes(el('attackBtn'))===combat,
+          inward:edge>=Math.max(18,safe(hand==='right'?'r':'l'))+15,
+          bottomSafe:roadViewport.height-pad.offsetTop-pad.offsetHeight>=Math.max(18,safe('b'))-1,
+          joystick:!overlap(rect(pad),rect(el('joystickZone'))),
+          nativeHUD:!native||(Math.abs(parseFloat(hp.paddingLeft)-parseFloat(hp.paddingRight))<1&&Math.abs(rect(rank).right-rect(toolbar).right)<1),
+          pitch:[horizontal,vertical],edge,visible:visible.map(e=>e.id)};
+      }""",[hand,combat])
+    assert all(audit[k] for k in ('inside','separate','aligned','equalPitch','gap','mirror','boost','rescue','attackVisible','inward','bottomSafe','joystick','nativeHUD')),(w,h,hand,size,combat,audit)
+    if (w,h)==(844,390) and size=='standard':
+        for key,expected in (('nitroBtn',88),('jumpBtn',64),('rescueBtn',50)):
+            assert abs(audit['positions'][key]['w']-expected)<=1,audit
+        if combat: assert abs(audit['positions']['attackBtn']['w']-64)<=1,audit
+        assert all(abs(p-86)<2 for p in audit['pitch']),audit
+    print('PASS aligned action pad',w,h,hand,size,'combat' if combat else 'peaceful',audit,flush=True)
+    return audit['positions']
+
+def dual_touch(page,w,h,hand):
+    z=page.locator('#joystickZone').bounding_box();n=page.locator('#nitroBtn').bounding_box()
+    x,y=z['x']+z['width']/2,z['y']+z['height']/2
+    p1={'x':x,'y':y,'id':1};p2={'x':n['x']+n['width']/2,'y':n['y']+n['height']/2,'id':2}
+    cdp=page.context.new_cdp_session(page)
+    try:
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[p1]})
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[p1,p2]})
+        p1={**p1,**({'x':x+30} if w>=h else {'y':y+30})}
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[p1,p2]})
+        assert page.evaluate("roadQA.touchAudit().joyX>0 && document.querySelector('#nitroBtn').classList.contains('active')")
+        page.screenshot(path=str(out/f'aligned-dual-touch-{hand}-{w}x{h}.png'),timeout=90000)
+    finally:
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        cdp.detach()
+    assert page.evaluate("roadQA.touchAudit().joyPointer===null && roadQA.touchAudit().joyX===0 && !document.querySelector('#nitroBtn').classList.contains('active')")
+    print('PASS aligned dual touch',w,h,hand,flush=True)
+
+def start_mode(page,mode):
+    page.evaluate("""mode=>{roadQA.menu();document.querySelector('#raceType').value=mode;syncModeDescription();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true});roadQA.step(3);roadQA.renderEvidence()}""",mode)
+
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for w,h in ((844,390),(640,360),(390,844)):
@@ -29,7 +90,32 @@ with sync_playwright() as p:
         assert page.locator('#secretKeyboard').evaluate("""d=>{const r=d.getBoundingClientRect();return d.scrollHeight<=d.clientHeight+2&&[...d.querySelectorAll('button')].every(b=>{const q=b.getBoundingClientRect();return b.offsetHeight>=44&&q.top>=r.top-2&&q.bottom<=r.bottom+2&&q.left>=r.left-2&&q.right<=r.right+2})}"""),(w,h)
         page.locator('#secretKeyConfirm').click()
         assert '无限氮气已启用' in page.locator('#secretStatus').inner_text()
-        page.evaluate("document.querySelector('#advancedSettings').close();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true});roadQA.step(3);roadQA.renderEvidence()")
+
+        page.evaluate("document.querySelector('#advancedSettings').close()")
+        start_mode(page,'classic')
+        page.wait_for_function("roadViewport.mobile && roadViewport.width>roadViewport.height")
+        if w>=h:
+            edge=(Path(__file__).resolve().parents[1]/'android/app/src/main/assets/edge-insets.js').read_text()
+            page.evaluate(edge+f'({w},{h},36,0,0,0,36,42,14,12)')
+            assert page.locator('#touch .top').evaluate('e=>e.offsetTop<=5')
+            assert page.evaluate("document.documentElement.classList.contains('rf-native-edge')")
+        # Real WebGL in all three modes of sizing, both handedness settings and both combat states.
+        reference={}
+        for combat in (True,False):
+            if not combat: start_mode(page,'free')
+            for hand in ('right','left'):
+                for size in ('compact','standard','large'):
+                    set_pad(page,hand,size)
+                    pos=inspect_pad(page,hand,combat,w,h,size)
+                    key=(hand,size)
+                    if combat: reference[key]=pos
+                    else:
+                        for btn in ('nitroBtn','jumpBtn','rescueBtn'):
+                            assert pos[btn]==reference[key][btn],(w,h,hand,size,btn,pos,reference[key])
+                    page.screenshot(path=str(out/f'aligned-{"combat" if combat else "peaceful"}-{hand}-{size}-{w}x{h}.png'),timeout=90000)
+                    if combat and size=='standard': dual_touch(page,w,h,hand)
+        start_mode(page,'classic')
+        set_pad(page,'right','standard')
         assert page.locator('#touch .top button:visible').count()==2
         assert page.locator('#touch [data-key=v]').is_visible()
         page.locator('#touch [data-key=escape]').click(timeout=90000)
