@@ -100,3 +100,28 @@
 - 用户明确要求 Actions 签名后直接写入项目 downloads，不让 Codex 搬运。签名源 d93c4b34bafcee6accce957c283ac248d4224c4e tree865c2898；独立FULL47335681559 attempt1成功，正式签名47338544951 attempt1成功，artifact15842645930 ZIP SHA256 0ec30129aa92e3dd8b27aa73560556517ac0dca6368effde7a48e5b47a2c4675。当前仍V3，禁止重打V4。原workflow新增archive_run_id（本次填47338544951、version_code=4，分支android-build/v4-https-road），跳过签名、验证实际源FULL/签名job/ZIP/原证书与元数据，原导入脚本验证后原子提交三件套至候选分支，正常push，独立job请求新归档SHA FULL。未来仅明确正式workflow运行，原签名job独立只读、不增加签名密钥权限；普通网页更新不打包。新动作待真实验收，不能声明已归档/合并。PR70、GPU和生产不动。
 
 - Actions归档实际失败47349929813（versionCode4）/47350264901（误填5，签名源仍V4）：Git默认quotePath转义开发文档.md，真实差异仅6个允许归档文件，触发误拒绝；真实本地Git复现并改为NUL分隔路径，真实运行时变化仍拒绝。实际下载artifact15842645930 ZIP digest匹配，三件套外含apksigner的APK.idsig辅助文件；允许且仅忽略该已知辅助文件，未知/重复路径仍拒绝，三件套原签名校验不变。实际APK versionCode4、1680210 bytes、SHA256 fa2cd7cee8306a470fa8715c93c102d142f980b5dceacd8cba58f643a0c7ec71。旧失败保留，修复后待新实际CI与手动归档（4/47338544951），不重打、不合并未验收、不部署、不动PR70。
+
+## CI REVOLUTION V · 精准验收（独立PR70迁移候选，Game Dev Studio V4.8.1）
+- main d82bc73712c2c57d00edf4265fe9dd8922f70741 tree802ddba98bf0d0bb5b85b3e9a599f59581c4f269 已合并PR69正式V4，归档216c99458cbbc2c51dc11092442e2a3ccac4f768，source d93c4b3/FULL47335681559/签名47338544951/实际归档47352998518；三件套Git blob完全一致，SHA256 fa2cd7cee8306a470fa8715c93c102d142f980b5dceacd8cba58f643a0c7ec71。main47355403106查询时FAST通过、regression/container仍运行，不取消。旧PR70 30bf5bac/47318349273八必要作业全部通过，实际Balance/PWA收据及指纹已复算；跨SHA真实正向仍未证明。
+- 非强推合并最新main至PR70候选，保留V4 APK字节、HTTPS/road/、三项Android仪器测试及旧部署/回滚、原FULL任务，并增加独立已签APK实际证书/HTTP门禁。签名前独立FULL不变；归档后SMART显式SHA dispatch（修复传递依赖signed skipped导致validate_archive隐式success()跳过），同SHA在运行/成功不重复触发；初次迁移或无基线仍FULL。archive-only日常下载三件套仅APK+Docker+HTTPS，真实源FULL/run/attempt/artifact ZIP digest、签名源与归档父diff、实际Git三件套/元数据/版本/证书逐字节核验；未知/部分三件套或原生/签名工作流变更以及--formal仍要求原独立FULL。旧产物过期/不可读保守阻断，普通Web更新不重打包。人工批准/实体设备/公网/回滚与生产分离。
+- 保留Balance/PWA隔离闭包与10组观察合同，验证真实最新run/attempt，增加真实Git对象+模拟API的部分失败隔离、较新失败、累计FULL、分页不全负例；实际正向跨run/主线/受信任发布尚待新CI和迁移验收。不能称已启用。仅CI/测试/文档，正式APK不重打、不动PR66、不部署，不自动合并未验收PR70。
+
+- 合并冲突复核：原main的HTTPS测试额外覆盖完整smoke --rooms及真实apk_delivery_check，独立HTTPS组采用main实际完整测试原文，不减断言。自动调度查询使用jq显式branch参数；bot PR action_required仅在真实API确认同仓库/最新attempt/零job/实际Git祖先时恢复受影响组并实际执行（不是成功证据），未知/曾执行/缺权限回退保守门禁。专项合同scopes-3；真实CI待回读。
+
+## 历史索引 · PR70前序CI迁移记录（以本轮真实状态为准）
+## CI REVOLUTION · 极简放行（V4.6，独立候选）
+- 基于已验收main fa866f2c15ca9edfad136f20ab394848f3e94451（PR68/CI47298769155完整成功，main47301885609同树复用）。PR69 APK V4 HEAD d93c4b34bafcee6accce957c283ac248d4224c4e / CI47311564429 不改、不取消；GPU PR66不动。当前仅CI/测试/文档，不升级、不重打正式APK、不部署。
+- 独立Android（复用真实debug构建和模拟器）、APK（原签名证书/包名/版本/三件套及真实HTTP）、HTTPS（隔离Caddy CA验证WSS/HTTP/PWA scope）、Docker（原完整部署/清理/回滚/ECR）路径分类。正式签名/原生及安装包变更在独立FULL未覆盖时仍硬门禁；CI迁移/核心/未知FULL。FULL原regression/container保留并增加真实Android和HTTPS。
+- schema4收据绑定run/attempt/实际树、base run/attempt及reuse source，发布器验证真实workflow id、仓库、精确当前main、Git commit/tree、累计diff、必需job及递归FULL祖先；同树PR可复用，缺失/过期/错误attempt/失败/跳过拒绝。首次迁移自身完整FULL，不冒充已生效；原正式--formal保持精确独立FULL。候选自测与真实CI待回读。
+
+## CI REVOLUTION IV · 精准制导（V4.7 独立候选）
+- 直接读取插件发布4.7.0（pluginrel_6b12940dbc488191820beecd10714baf）的SKILL与专项/迁移合同。前序PR70 ac299f7 CI47313347388 attempt1 FAST、regression、container、https、Android build/emulator全部真实成功；保留，不取消。PR69 d93c4b3、GPU PR66 17fac0a不动。
+- 实际源码核对：Balance四个原测试仅Node builtin及src/racecraft、online-race、vehiclefx、drive-feel、game.js文本（VM截取），package.json模块类型；隔离临时目录执行，不安装未使用的three。SHA256记录输入路径/模式/字节、完整CI/锁配置、实际Node二进制/版本、runner image/arch/kernel；复用仅先验证Balance，浏览器/Docker/Android工具链可变不宣称等价。增加独立实际Balance workflow（FULL与SMART），保留原全量门禁，固定已观察的Node/action版本。新候选待CI。
+- 在原证据链上扩展scope artifact/源run attempt job ID、复算Git输入和目标环境，最新相关失败/取消/缺收据或分页不全阻断；累计未验组保留，旧FULL失败不拆成任意成功组。发布检查器与planner共享验证。初次迁移必须真实FULL及主线/跨SHA/部分失败/负例演练；本轮仅试点代码，其他组跨SHA未实现，尚未全面生效、不合并、不签名、不升级、不部署。
+
+## CI REVOLUTION IV · 各司其职（接力候选）
+前序c24f2ae CI47316187339 attempt1 FAST、regression、https、Android构建/模拟器、独立Balance通过；container查询时仍运行，不取消。实际下载artifact15831037152 ZIP SHA256 ae7c307e5c8cd1b3defe2f5994185e59fe229ad8b34778ea3f72e6d5fe5e688c匹配，JSON checkout2106696332c80efbd575e5d11f518079c6b95b22 tree9d358d3 fingerprint d424cbd1edc04638c7d6f7823dcad3a958fff869209898b6f097ef97b5f5a7bc复算一致。跨SHA实测仍待验。
+新增12组scope-contracts.json，Balance/PWA静态组真实隔离命令与文件/资源/CI/锁/Node及Python环境指纹，PWA原真实浏览器仍HTTPS。其他组完整tracked输入观察合同，SMART实际成功后独立观察收据（Android复用原实际构建/模拟器证据）；可变浏览器/SDK/Docker等不开放跨SHA。修正PWA受Dockerfile/smoke影响、Balance受racecraft/drive-feel影响，原生Java/Manifest/XML信任边界保守FULL。新增真实Git临时index负例：文档不同树、共享、增删、模式、CI变更。接力分支保留原CI，待完整迁移、真实跨SHA及失败/取消/主线演练，不合并、不改PR69/GPU、不部署。
+
+
+- 归档只读验收增加真实git archive三件套普通文件/完整字节校验，拒绝LFS/export-ignore/非普通文件；单独记录tar SHA256，此为仅三件套测试快照，不是生产全源码归档。

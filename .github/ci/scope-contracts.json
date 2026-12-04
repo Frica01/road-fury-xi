@@ -1,0 +1,110 @@
+{
+  "schema": 2,
+  "contract": "v4.7-scopes-3",
+  "groups": {
+    "balance": {
+      "mode": "isolated",
+      "files": [
+        "package.json",
+        "src/game.js",
+        "src/drive-feel.js",
+        "src/online-race.js",
+        "src/racecraft.js",
+        "src/vehiclefx.js",
+        "tests/mount_balance_test.mjs",
+        "tests/nitro_balance_test.mjs",
+        "tests/rival_balance_test.mjs",
+        "tests/shared_loot_test.mjs"
+      ],
+      "commands": [
+        [
+          "node",
+          "tests/mount_balance_test.mjs"
+        ],
+        [
+          "node",
+          "tests/nitro_balance_test.mjs"
+        ],
+        [
+          "node",
+          "tests/rival_balance_test.mjs"
+        ],
+        [
+          "node",
+          "tests/shared_loot_test.mjs"
+        ]
+      ],
+      "reason": "Four original tests, Node builtin and reviewed JS/text inputs; no npm/browser/network"
+    },
+    "pwa": {
+      "mode": "isolated",
+      "files": [
+        "package.json",
+        "index.html",
+        "sw.js",
+        "manifest.webmanifest",
+        "Dockerfile",
+        "Dockerfile.ecr",
+        "tools/smoke.py",
+        "tools/release_check.py",
+        "tests/pwa_test.cjs"
+      ],
+      "prefixes": [
+        "src/",
+        "assets/",
+        "styles/"
+      ],
+      "commands": [
+        [
+          "python",
+          "tools/release_check.py"
+        ],
+        [
+          "node",
+          "tests/pwa_test.cjs"
+        ]
+      ],
+      "reason": "Static precache consistency and worker simulation, all resource bytes and relative imports; actual browser activation stays HTTPS"
+    },
+    "audio": {
+      "mode": "observe",
+      "reason": "Chromium OfflineAudioContext and Node assertions, browser and OS dependencies unpinned"
+    },
+    "ui": {
+      "mode": "observe",
+      "reason": "Full page/engine/assets/server/browser fixtures, dynamic DOM and Docker"
+    },
+    "visual": {
+      "mode": "observe",
+      "reason": "Real software WebGL, all client resources and server/container/browser dependencies"
+    },
+    "logic": {
+      "mode": "observe",
+      "reason": "npm test dynamic suite and dependencies; shared core"
+    },
+    "server": {
+      "mode": "observe",
+      "reason": "ASGI/WS protocol, save storage, browser and integration dependencies"
+    },
+    "docker": {
+      "mode": "observe",
+      "reason": "Mutable standard base images, ECR, build context, tools, Git historical SHA, SQLite rollback"
+    },
+    "apk": {
+      "mode": "observe",
+      "reason": "Signed bytes, Android SDK/build-tools, HTTP and Docker"
+    },
+    "android": {
+      "mode": "observe",
+      "reason": "SDK/Gradle/emulator and APK replacement, trust and signing boundaries remain FULL"
+    },
+    "https": {
+      "mode": "observe",
+      "reason": "Caddy mutable image, CA TLS, WSS, browser/full application"
+    },
+    "performance": {
+      "mode": "observe",
+      "reason": "Software WebGL/frame samples, driver/runner/browser/all production inputs"
+    }
+  }
+}

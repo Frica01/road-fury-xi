@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -66,6 +67,7 @@ def full_before(sha,branch,deadline):
     run=api(f"actions/runs/{candidates[0]['id']}")
     require(trusted(run,workflow,sha,branch) and run['status']=='completed' and run['conclusion']=='success'
             and run['updated_at']<=deadline,'Latest independent FULL not passed before signing')
+    require(api('git/commits/'+sha)['tree']['sha']==git('rev-parse',sha+'^{tree}'),'FULL source tree mismatch')
     policy=json.loads(git('show',sha+':.github/ci/policy.json'))
     js=jobs(run)
     require(all(j['status']=='completed' and j['conclusion']=='success'
@@ -80,7 +82,8 @@ def signed_artifact(run_id,branch,target):
     workflow=api('actions/workflows/android-stable.yml')
     source=run['head_sha']
     require(trusted(run,workflow,source,branch),'Wrong signing workflow/repo/branch/event')
-    current=run_id==os.environ['GITHUB_RUN_ID']
+    current=run_id==os.environ.get('GITHUB_RUN_ID')
+    require(run.get('actor',{}).get('login','').lower()=='frica01','Signing run was not owner-dispatched')
     require((current and source==target and run['run_attempt']==int(os.environ['GITHUB_RUN_ATTEMPT']))
             or (not current and run['status']=='completed' and run['conclusion']=='success'),'Source run not successful')
     require(subprocess.run(['git','merge-base','--is-ancestor',source,target]).returncode==0,'Source not an ancestor')
@@ -152,11 +155,74 @@ def archive():
         print('commit='+commit,'changed=true',sep='\n',file=out)
     print('ARCHIVED',commit,'tree',git('rev-parse','HEAD^{tree}'),'version',version,'SHA256',meta['sha256'],flush=True)
 
+
+def verify_committed():
+    """Read-only proof for archive-only CI/release; never signs or pushes."""
+    target=git('rev-parse','HEAD')
+    history=git('log','-n','100','--format=%H',target,'--',*sorted(PATHS)).splitlines()
+    require(history,'Missing actual APK archive history')
+    pattern=re.compile(r'Source ([0-9a-f]{40}); FULL ([0-9]+) attempt ([0-9]+); signed ([0-9]+) attempt ([0-9]+); artifact ([0-9]+); APK SHA256 ([0-9a-f]{64})')
+    chosen=None
+    for commit in history:
+        msg=git('show','-s','--format=%B',commit)
+        match=pattern.search(msg)
+        if not match:
+            continue
+        chosen=(commit,match.groups())
+        break
+    require(chosen is not None,'No traceable signed archive commit')
+    commit,fields=chosen
+    source,full_id,full_attempt,run_id,run_attempt,artifact_id,digest=fields
+    parents=git('rev-list','--parents','-n','1',commit).split()
+    require(len(parents)==2,'Archive must be a single-parent Git commit')
+    parent=parents[1]
+    changed=set(filter(None,git('diff','--name-only','--no-renames','-z',parent,commit).split('\0')))
+    require(changed==PATHS,'Archive commit changed anything other than the three files')
+    require(not git('diff','--name-only',commit,target,'--',*sorted(PATHS)),'Archived APK bytes changed after verified archive')
+    run=api('actions/runs/'+run_id)
+    branch=run['head_branch']
+    require(branch.startswith('android-build/'),'Invalid signed source branch')
+    run,full,artifact,raw=signed_artifact(run_id,branch,parent)
+    require(run['head_sha']==source and str(run['run_attempt'])==run_attempt
+            and str(full['id'])==full_id and str(full['run_attempt'])==full_attempt
+            and str(artifact['id'])==artifact_id,'Archive message differs from actual source evidence')
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        entries=z.namelist()
+        require(len(entries)==len(set(entries)) and set(NAMES)<=set(entries)<=set(NAMES)|{NAMES[0]+'.idsig'},
+                'Unexpected archive artifact paths')
+        for name in NAMES:
+            info=z.getinfo(name)
+            require(0<info.file_size<=32*1024*1024,'Invalid archive artifact size')
+            expected=z.read(name)
+            actual=subprocess.check_output(['git','show',commit+':downloads/'+name])
+            live=subprocess.check_output(['git','show',target+':downloads/'+name])
+            require(actual==expected==live,'Committed APK artifact bytes mismatch: '+name)
+        meta=json.loads(z.read(NAMES[2]))
+        apk=z.read(NAMES[0])
+        require(meta['packageName']=='com.frica.roadfuryxi.android' and meta['signerSha256']==CERT
+                and type(meta['versionCode']) is int and meta['versionCode']>=3
+                and meta['size']==len(apk) and meta['sha256']==digest==hashlib.sha256(apk).hexdigest()
+                and z.read(NAMES[1]).decode().split()==[digest,NAMES[0]],'Archive metadata/hash mismatch')
+        previous=json.loads(subprocess.check_output(['git','show',parent+':downloads/'+NAMES[2]]))
+        require(previous['signerSha256']==CERT and previous['versionCode']<meta['versionCode'],'Archive version did not increase')
+    snapshot=subprocess.check_output(['git','archive','--format=tar',target,'--',*sorted(PATHS)])
+    with tarfile.open(fileobj=io.BytesIO(snapshot),mode='r:') as tar:
+        files=[member for member in tar.getmembers() if not member.isdir()]
+        require(len(files)==3 and {member.name for member in files}==PATHS and all(member.isfile() for member in files),
+                'Git archive missing APK trio or nonregular member')
+        for member in files:
+            require(tar.extractfile(member).read()==subprocess.check_output(['git','show',target+':'+member.name]),
+                    'Git archive bytes differ from tracked APK trio')
+    print('PASS real git archive APK trio, regular files, SHA256',hashlib.sha256(snapshot).hexdigest(),flush=True)
+    print('PASS actual signed archive provenance',commit,'target',target,'FULL',full_id,'signed',run_id,'artifact',artifact_id,'SHA256',digest,flush=True)
+
 if __name__=='__main__':
     if sys.argv[1:]==['--preflight']:
         b,s=owner_branch()
         current=api('actions/runs/'+os.environ['GITHUB_RUN_ID'])
         full_before(s,b,current['created_at'])
+    elif sys.argv[1:]==['--verify-committed']:
+        verify_committed()
     else:
         require(not sys.argv[1:],'Unexpected arguments')
         archive()

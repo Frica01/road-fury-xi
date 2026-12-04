@@ -44,3 +44,5 @@ Shell 03 的 `versionCode` 为 3，后续稳定版须递增。Actions 比对已�
 
 ### Actions 统一归档（V4.8.1）
 手动运行 Android Stable Personal APK：选择 android-build/ 发布候选，填写 version_code；已有签名产物时填写 archive_run_id（V4: 47338544951），不重打包。自动验证精确源FULL、原签名、真实文件后同提交更新downloads并请求归档SHA独立FULL。通过后按原门禁合并；不自动部署。普通Web更新不执行此workflow。
+
+CI REVOLUTION V 候选：归档成功后将请求精确SHA的SMART验收（无可信基线仍FULL）；正式签名前及重大正式发布独立FULL保持，旧版V4.8.1归档合同不降级。请以实际运行/发布门禁为准。

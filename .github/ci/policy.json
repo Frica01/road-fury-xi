@@ -2,9 +2,21 @@
   "repository": "Frica01/road-fury-xi",
   "fullJobs": [
     "regression",
-    "container"
+    "container",
+    "android / apk",
+    "android / emulator",
+    "https",
+    "balance / balance",
+    "pwa",
+    "apk"
   ],
   "rules": [
+    [
+      "^android/app/src/main/(?:AndroidManifest\\.xml$|java/|res/xml/)",
+      [
+        "full"
+      ]
+    ],
     [
       "^(?:src/(?:game|online|online-race|quality|cloud-save|secret-mode|vehiclefx)\\.js|server/app\\.py|requirements\\.txt|package\\.json|tests/run\\.cjs)$",
       [
@@ -58,9 +70,11 @@
       ]
     ],
     [
-      "^downloads/",
+      "^downloads/(?:ROAD-FURY-XI\\.apk|ROAD-FURY-XI-SHA256\\.txt|android-update\\.json)$",
       [
-        "full"
+        "apk",
+        "docker",
+        "https"
       ]
     ],
     [
@@ -97,6 +111,63 @@
       "^tests/(?:online_resilience_ui|online_escape_ui)_test\\.py$",
       [
         "server"
+      ]
+    ],
+    [
+      "^android/app/src/(?:main/(?:java/|res/|assets/|AndroidManifest\\.xml$)|androidTest/)",
+      [
+        "android",
+        "https"
+      ]
+    ],
+    [
+      "^android/tests/[^/]+\\.cjs$",
+      [
+        "android"
+      ]
+    ],
+    [
+      "^tests/(?:deploy_cleanup|deploy_slim)_test\\.py$",
+      [
+        "docker"
+      ]
+    ],
+    [
+      "^tests/(?:ci_https|https_prefix)_test\\.py$",
+      [
+        "https"
+      ]
+    ],
+    [
+      "^tools/apk_delivery_check\\.py$",
+      [
+        "apk",
+        "docker",
+        "https"
+      ]
+    ],
+    [
+      "^tools/verify_signed_apk\\.py$",
+      [
+        "apk"
+      ]
+    ],
+    [
+      "^tools/smoke\\.py$",
+      [
+        "https"
+      ]
+    ],
+    [
+      "^(?:tools/smoke\\.py|Dockerfile(?:\\.ecr)?)$",
+      [
+        "pwa"
+      ]
+    ],
+    [
+      "^src/(?:racecraft|drive-feel)\\.js$",
+      [
+        "balance"
       ]
     ]
   ],
@@ -142,7 +213,9 @@
     [
       "downloads/ROAD-FURY-XI.apk",
       [
-        "full"
+        "apk",
+        "docker",
+        "https"
       ]
     ],
     [
@@ -177,7 +250,8 @@
     [
       "android/app/src/main/assets/edge-insets.js",
       [
-        "full"
+        "android",
+        "https"
       ]
     ],
     [
@@ -193,6 +267,66 @@
       [
         "server"
       ]
+    ],
+    [
+      "android/app/build.gradle",
+      [
+        "full"
+      ]
+    ],
+    [
+      "android/app/src/main/java/com/frica/roadfuryxi/MainActivity.java",
+      [
+        "full"
+      ]
+    ],
+    [
+      "tools/deploy.py",
+      [
+        "docker"
+      ]
+    ],
+    [
+      "tools/smoke.py",
+      [
+        "docker",
+        "https",
+        "pwa"
+      ]
+    ],
+    [
+      "tests/deploy_slim_test.py",
+      [
+        "docker"
+      ]
+    ],
+    [
+      "tests/ci_https_test.py",
+      [
+        "https"
+      ]
+    ],
+    [
+      "src/racecraft.js",
+      [
+        "balance",
+        "logic",
+        "pwa",
+        "visual"
+      ]
+    ],
+    [
+      "Dockerfile",
+      [
+        "docker",
+        "pwa"
+      ]
+    ],
+    [
+      "android/app/src/main/AndroidManifest.xml",
+      [
+        "full"
+      ]
     ]
   ],
   "groups": [
@@ -205,6 +339,14 @@
     "docker",
     "apk",
     "balance",
-    "performance"
+    "performance",
+    "android",
+    "https"
+  ],
+  "formalBaseline": "fa866f2c15ca9edfad136f20ab394848f3e94451",
+  "scopeContract": "v4.7-scopes-3",
+  "scopeGroups": [
+    "balance",
+    "pwa"
   ]
 }

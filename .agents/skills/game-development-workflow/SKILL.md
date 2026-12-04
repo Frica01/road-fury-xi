@@ -108,3 +108,14 @@ description: 游戏项目的版本迭代、AI 接力、测试、GitHub 交付与
 | 核心/未知/依赖/CI迁移 | FULL | 首次迁移必须完整验收，正式独立FULL固定SHA门禁不变 |
 
 PR/main累计成功main可证明祖先差异；FAST实际checkout tree收据、SMART/FULL验证checkout树；仅同仓库成功PR相同树且FAST及全部必要作业成功才复用，缺收据或不符执行测试。下载缓存不替代安装/执行。每轮成果、真实证据、下一阶段2–4项及轻量预演、一键入口、适用原创动漫概念图明确非实机；纯CI不出图，不虚构阶段。PR52历史失败独立验收，版本13.6-RC1、协议6、APK及签名、无强推无自动部署。
+
+## V4.6 项目精准放行迁移候选
+以上历史独立FULL日常规则在本迁移全部门禁通过且合并后，由AGENTS.md末尾V4.6规则、.github/ci/policy.json、evidence.cjs、release-gate.cjs的实际执行合同取代。正式签名、重大版本、核心/未知、累计失败门禁保持；Android/APK/HTTPS/Docker专项真实执行，首次CI迁移FULL含新增作业，不修改APK V4待验分支。
+
+## V4.7 独立专项证据试点（候选）
+按AGENTS/CONTEXT及.github/ci/scoped.cjs实际合同；Balance先独立真实测试，其他组不假定跨SHA等价。首次完整FULL和真实主线/失败/跨SHA场景验收后才启用，签名/安全/未知及原未关闭FULL不降级。
+
+V4.7各司其职候选：Balance/PWA真实隔离组、其他组全tracked观察合同，FAST真实Git负例；不把未证明隔离或外部环境的观察收据当复用凭证。正式签名不降级。
+
+## CI REVOLUTION V · 精准归档（V4.8.1独立迁移候选）
+签名前精确独立FULL，正式--formal保持精确FULL。已签三件套后续日常归档需实际源/完整Git对象/签名和ZIP证据、FAST及APK/Docker/HTTPS；无基线、未知/原生/签名或CI迁移仍FULL。SMART新增精确SHA手动入口，仅批准android-build分支，归档job成功（即使signed skipped）才调度，实际验收和部署分离。最新run/attempt及累计失败验证，不因旧成功绕过；实际跨SHA/迁移门禁完成前不启用。不重打APK、不部署。

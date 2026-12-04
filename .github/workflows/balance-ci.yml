@@ -1,0 +1,31 @@
+name: Isolated Balance CI
+on:
+  workflow_call:
+    inputs:
+      expected_tree:
+        type: string
+        required: false
+        default: ''
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Verify actual checkout tree
+        env:
+          EXPECTED_TREE: ${{ inputs.expected_tree }}
+        run: test -z "$EXPECTED_TREE" || test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+      - name: Run actual isolated balance tests
+        run: node .github/ci/scoped.cjs --run
+      - name: Upload balance scope evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: balance-scope-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/balance-scope.json
+          if-no-files-found: error
