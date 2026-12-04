@@ -130,7 +130,9 @@ def archive():
         subprocess.run([sys.executable,'android/tools/import-signed-apk.py',str(folder),
                         '--apksigner',str(sdk/'apksigner'),'--aapt',str(sdk/'aapt'),
                         '--signer-sha256',CERT],check=True)
-    require(set(git('status','--porcelain').splitlines())=={' M '+p for p in PATHS},
+    require(set(git('diff','--name-only','--no-renames').splitlines())==PATHS
+            and not git('ls-files','--others','--exclude-standard')
+            and not git('diff','--cached','--name-only'),
             'Unexpected changed paths (expected only three tracked files)')
     subprocess.run(['git','add','--',*sorted(PATHS)],check=True)
     require(set(git('diff','--cached','--name-only').splitlines())==PATHS,'Unexpected staged paths')
