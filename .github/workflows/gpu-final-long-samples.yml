@@ -1,0 +1,84 @@
+name: GPU FINAL isolated long samples
+on:
+  push:
+    branches:
+      - qa/gpu-final-long-samples
+    paths:
+      - '.github/workflows/gpu-final-long-samples.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  samples:
+    name: GPU long / ${{ matrix.sector }} / ${{ matrix.view }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        sector: [legacy, batch]
+        view: [fixed, moving]
+    env:
+      ROAD_FURY_LOCAL_PORT: '18080'
+      SECTOR: ${{ matrix.sector }}
+      VIEW: ${{ matrix.view }}
+      TARGET_SHA: '17fac0a003c1434a5ddd0b0f56f8a81db0fe6908'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '17fac0a003c1434a5ddd0b0f56f8a81db0fe6908'
+          persist-credentials: false
+      - name: Verify immutable source and record provenance
+        run: |
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          test -z "$(git status --porcelain)"
+          mkdir -p "$RUNNER_TEMP/gpu-long"
+          git rev-parse HEAD > "$RUNNER_TEMP/gpu-long/source-sha.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/gpu-long/source-tree.txt"
+          uname -a > "$RUNNER_TEMP/gpu-long/runner.txt"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m pip show playwright >> "$RUNNER_TEMP/gpu-long/runner.txt"
+      - name: Start isolated loopback game
+        run: docker compose -f compose.local.yaml up -d --build --wait
+      - name: Collect actual software WebGL rAF samples
+        shell: bash
+        run: |
+          extra=()
+          if [ "$VIEW" = fixed ]; then extra+=(--fixed-view); fi
+          python tools/performance_benchmark.py http://127.0.0.1:18080 \
+            --suite rebirth-gpu --sector "$SECTOR" --repeats 3 --seconds 60 \
+            --device-label github-ubuntu-software "${extra[@]}" \
+            --output "$RUNNER_TEMP/gpu-long/report.json"
+      - name: Verify sample coverage, not hardware FPS
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'gpu-long'/'report.json'
+          r=json.loads(p.read_text())
+          assert r['complete'] and r['suite']=='rebirth-gpu' and r['repeats']==3
+          assert r['sector']==os.environ['SECTOR'] and r['fixedView']==(os.environ['VIEW']=='fixed')
+          expected={(m,q,i) for m in ('road','jungle','cyber') for q in ('eco','hd60') for i in (1,2,3)}
+          cases=r['cases']
+          assert len(cases)==18 and {(c['map'],c['preset'],c['repeat']) for c in cases}==expected
+          assert all(c['status']=='pass' and c['cleanup']['chunks']==c['cleanup']['pending']==0 for c in cases)
+          insufficient=[(c['map'],c['preset'],c['repeat'],c['capture']['frame']['count']) for c in cases if not c['sampleSufficient']]
+          print('Insufficient long windows:', insufficient)
+          assert not insufficient, 'Retain report and distinguish insufficient samples from rendering failure'
+          PY
+      - name: Preserve long sample report and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpu-long-${{ matrix.sector }}-${{ matrix.view }}
+          path: ${{ runner.temp }}/gpu-long/
+          if-no-files-found: error
+      - name: Stop isolated game
+        if: always()
+        run: docker compose -f compose.local.yaml down
