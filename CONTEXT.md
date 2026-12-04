@@ -98,3 +98,5 @@
 
 ## APK V4 · GitHub Actions 统一归档（V4.8.1）
 - 用户明确要求 Actions 签名后直接写入项目 downloads，不让 Codex 搬运。签名源 d93c4b34bafcee6accce957c283ac248d4224c4e tree865c2898；独立FULL47335681559 attempt1成功，正式签名47338544951 attempt1成功，artifact15842645930 ZIP SHA256 0ec30129aa92e3dd8b27aa73560556517ac0dca6368effde7a48e5b47a2c4675。当前仍V3，禁止重打V4。原workflow新增archive_run_id（本次填47338544951、version_code=4，分支android-build/v4-https-road），跳过签名、验证实际源FULL/签名job/ZIP/原证书与元数据，原导入脚本验证后原子提交三件套至候选分支，正常push，独立job请求新归档SHA FULL。未来仅明确正式workflow运行，原签名job独立只读、不增加签名密钥权限；普通网页更新不打包。新动作待真实验收，不能声明已归档/合并。PR70、GPU和生产不动。
+
+- Actions归档实际失败47349929813（versionCode4）/47350264901（误填5，签名源仍V4）：Git默认quotePath转义开发文档.md，真实差异仅6个允许归档文件，触发误拒绝；真实本地Git复现并改为NUL分隔路径，真实运行时变化仍拒绝。实际下载artifact15842645930 ZIP digest匹配，三件套外含apksigner的APK.idsig辅助文件；允许且仅忽略该已知辅助文件，未知/重复路径仍拒绝，三件套原签名校验不变。实际APK versionCode4、1680210 bytes、SHA256 fa2cd7cee8306a470fa8715c93c102d142f980b5dceacd8cba58f643a0c7ec71。旧失败保留，修复后待新实际CI与手动归档（4/47338544951），不重打、不合并未验收、不部署、不动PR70。

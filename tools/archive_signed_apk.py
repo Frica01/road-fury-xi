@@ -84,8 +84,9 @@ def signed_artifact(run_id,branch,target):
     require((current and source==target and run['run_attempt']==int(os.environ['GITHUB_RUN_ATTEMPT']))
             or (not current and run['status']=='completed' and run['conclusion']=='success'),'Source run not successful')
     require(subprocess.run(['git','merge-base','--is-ancestor',source,target]).returncode==0,'Source not an ancestor')
-    changes=set(git('diff','--name-only','--no-renames',source,target).splitlines())
-    require(changes<=ARCHIVE_ONLY|PATHS,'Signing source runtime/build inputs changed')
+    changes=set(filter(None,git('diff','--name-only','--no-renames','-z',source,target).split('\0')))
+    unexpected=changes-(ARCHIVE_ONLY|PATHS)
+    require(not unexpected,'Signing source runtime/build inputs changed: '+repr(sorted(unexpected)))
     full=full_before(source,branch,run['created_at'])
     signed=[j for j in jobs(run) if j['name']=='signed']
     require(len(signed)==1 and signed[0]['status']=='completed' and signed[0]['conclusion']=='success'
@@ -110,7 +111,11 @@ def archive():
     with tempfile.TemporaryDirectory(prefix='rf-signed-') as tmp:
         folder=Path(tmp)
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
-            require(sorted(z.namelist())==sorted(NAMES),'Unexpected artifact paths')
+            entries=z.namelist()
+            # apksigner also emits a v4 idsig sidecar. It is not a download-trio member.
+            allowed=set(NAMES)|{NAMES[0]+'.idsig'}
+            require(len(entries)==len(set(entries)) and set(NAMES)<=set(entries)<=allowed,
+                    'Unexpected or duplicate artifact paths: '+repr(entries))
             for name in NAMES:
                 info=z.getinfo(name)
                 require(0<info.file_size<=32*1024*1024,'Invalid artifact size')
