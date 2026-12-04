@@ -69,6 +69,30 @@ def inspect_home(page,w,h):
     assert all(state[k] for k in ('fit','noScroll','single','navBelow','worldCard','buttons','description')),(w,h,state)
     print('PASS compact home one-screen',w,h,state,flush=True)
 
+def inspect_more(page,w,h):
+    # Exercise actual scrolling; verify every visible row can enter the inner viewport
+    # and the title/close button stay fixed (including auto-rotated logical coordinates).
+    menu=page.locator('#homeMoreDialog')
+    grid=menu.locator('.home-more-grid')
+    before=menu.locator('.rc2-dialog-head').bounding_box()
+    buttons=grid.locator('button:visible')
+    assert buttons.count()>=6,(w,h,buttons.count())
+    rows=buttons.evaluate_all("bs=>bs.map(b=>({id:b.id,x:b.getBoundingClientRect().x,y:b.getBoundingClientRect().y,w:b.offsetWidth,h:b.offsetHeight}))")
+    assert all(x['h']>=44 for x in rows),rows
+    assert len({x['w'] for x in rows})==1,rows
+    for button in buttons.all():
+        button.evaluate("b=>b.scrollIntoView({block:'nearest',inline:'nearest'})")
+        assert button.evaluate("""b=>{const r=b.getBoundingClientRect(),g=b.closest('.home-more-grid').getBoundingClientRect();return r.left>=g.left-2&&r.right<=g.right+2&&r.top>=g.top-2&&r.bottom<=g.bottom+2}"""),(w,h,button.get_attribute('id'))
+        now=menu.locator('.rc2-dialog-head').bounding_box()
+        assert abs(before['x']-now['x'])<1 and abs(before['y']-now['y'])<1,(before,now)
+    assert grid.evaluate("g=>g.scrollHeight<=g.clientHeight+1||g.scrollTop>0")
+    print('PASS More single column, fixed header, every row reachable',w,h,rows,flush=True)
+
+def inspect_more_button(page,w,h):
+    state=page.evaluate("""()=>{const b=document.querySelector('#homeMoreOpen'),h=b.closest('.menu-header'),r=b.getBoundingClientRect(),q=h.getBoundingClientRect(),o=document.querySelector('#overlay').getBoundingClientRect();return {width:b.offsetWidth,height:b.offsetHeight,text:b.scrollWidth<=b.clientWidth+1,inside:r.left>=q.left-1&&r.right<=q.right+1&&r.top>=q.top-1&&r.bottom<=q.bottom+1,header:h.scrollWidth<=h.clientWidth+1,viewport:r.left>=o.left-1&&r.right<=o.right+1&&r.top>=o.top-1&&r.bottom<=o.bottom+1}}""")
+    assert state['width']>=64 and state['height']>=44 and all(state[k] for k in ('text','inside','header','viewport')),(w,h,state)
+    print('PASS More button complete',w,h,state,flush=True)
+
 def start_mode(page,mode):
     page.evaluate("""mode=>{roadQA.menu();document.querySelector('#raceType').value=mode;syncModeDescription();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true});roadQA.step(3);roadQA.renderEvidence()}""",mode)
 
@@ -82,6 +106,7 @@ with sync_playwright() as p:
         page.evaluate("document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'))")
         page.screenshot(path=str(out/f'home-polish-{w}x{h}.png'))
         inspect_home(page,w,h)
+        inspect_more_button(page,w,h)
         page.screenshot(path=str(out/f'smart-menu-{w}x{h}.png'))
         # Actual landscape selector, existing mode disable rules and one-screen longest copy.
         for mode in ('survival','free','item'):
@@ -105,19 +130,44 @@ with sync_playwright() as p:
             page.locator('#'+close).click()
         page.locator('#homeMoreOpen').click()
         page.screenshot(path=str(out/f'home-more-{w}x{h}.png'))
+        inspect_more(page,w,h)
+        page.screenshot(path=str(out/f'home-more-bottom-{w}x{h}.png'))
         page.locator('#saveOpen').click()
         assert page.locator('#saveDialog').is_visible() and not page.locator('#homeMoreDialog').is_visible()
         page.locator('#saveClose').click()
-        page.locator('#homeMoreOpen').click()
+        page.wait_for_function("document.querySelector('#homeMoreDialog').open")
         page.locator('#guideOpen').click()
-        assert page.locator('#accessGuide').is_visible()
+        assert page.locator('#accessGuide').is_visible() and not page.locator('#homeMoreDialog').is_visible()
         page.locator('#guideClose').click()
-        page.locator('#homeMoreOpen').click()
+        page.wait_for_function("document.querySelector('#homeMoreDialog').open")
+        # Execute the exact Java callback's JavaScript in the real browser;
+        # this verifies received Back events, not Android gesture delivery.
+        java=(Path(__file__).resolve().parents[1]/'android/app/src/main/java/com/frica/roadfuryxi/MainActivity.java').read_text()
+        native_back=java.split('String js="',1)[1].split('";',1)[0]
         page.locator('#advancedOpen').click()
-        assert page.locator('#advancedSettings').is_visible()
+        assert page.locator('#advancedSettings').is_visible() and not page.locator('#homeMoreDialog').is_visible()
         page.locator('[data-settings-category=cheats]').click()
         assert page.locator('#secretPanel').is_visible()
-        page.evaluate("document.querySelector('#advancedSettings').close()")
+        assert page.evaluate(native_back) is True
+        page.wait_for_function("document.querySelector('#homeMoreDialog').open")
+        assert not page.locator('#advancedSettings').is_visible()
+        # Browser's same-document Back follows the same hierarchy.
+        page.locator('#guideOpen').click()
+        page.evaluate('history.back()')
+        page.wait_for_function("document.querySelector('#homeMoreDialog').open && !document.querySelector('#accessGuide').open")
+        assert page.evaluate(native_back) is True
+        assert not page.locator('#homeMoreDialog').is_visible()
+        print('PASS More child close, native callback and browser Back hierarchy',w,h,flush=True)
+        # Native injection from the existing shell; preserve production UA/hidden rules.
+        if w>=h:
+            edge=(Path(__file__).resolve().parents[1]/'android/app/src/main/assets/edge-insets.js').read_text()
+            page.evaluate(edge+f'({w},{h},36,0,0,0,36,42,36,12)')
+            inspect_more_button(page,w,h)
+            page.locator('#homeMoreOpen').click()
+            assert page.locator('#androidDownload').is_hidden()
+            inspect_more(page,w,h)
+            page.screenshot(path=str(out/f'home-more-native-{w}x{h}.png'))
+            page.locator('#homeMoreClose').click()
         # Enter by the single visible action; retain all prior HUD tests.
         page.locator('#start').click(timeout=90000)
         page.wait_for_function("document.body.classList.contains('playing')",timeout=90000)
