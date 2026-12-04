@@ -11,3 +11,6 @@
 - Git：已授权路线滚动开发，不等待日常CI才开展下一已授权阶段；按依赖验收合并，默认合并main不等于发布。当前冻结/独立实验/禁止合并优先；精确HEAD证据、累计失败/取消不能跳过。FAST/SMART按实际路径并集，核心/未知/正式签名/原生/CI迁移等按本项目FULL，不擅用新窄门禁。纯Markdown无累计代码仅FAST；不强推、不自动skip CI、不改待验候选、不虚报。
 - 生产固定干净SHA独立FULL（regression/container）及原真机/公网/权利/回滚/用户批准；运行 node .github/ci/release-gate.cjs，不用SMART或旧SHA替代。ChatGPT开发、GitHub验收打包、Codex+SSH独立批准部署；核对实际Compose/ECR override，不自动部署或重打APK。保留road-fury-saves、独立road-fury-local-saves及SQLite一致性备份/配置，禁止 down -v、提交.env/密钥/真实玩家数据或未经授权覆盖存档。
 - 每轮实质变化增量刷新同分支CONTEXT并追加原档案；报告实际成果、证据、限制、交付状态；仅有已授权下一阶段才给具体预告、轻量预演与一键继续。FINAL冻结后不主动新增玩法/阶段。无实质变化不制造提交；未完成CI、未知SHA、未测事项明确标注。
+
+## V4.6 精准放行候选（独立CI迁移）
+迁移完整FULL（保留regression/container，新增真实Android及HTTPS）通过并合并前，原发布规则继续有效。迁移后日常发布使用精确main SMART的schema4 attempt收据及可证明FULL祖先；同树PR证据可复用，必须逐级核验真实run、attempt、job、Git树及累计diff。原生源码专项android+https，正式APK三件套apk+docker+https，未知/核心/构建依赖/CI变更FULL；正式签名及原生/签名产物变更自最近独立FULL基线以来未覆盖时，仍要求精确SHA独立FULL（--formal）；不允许纯文档掩盖。人工发布批准/设备/安全回滚不变。

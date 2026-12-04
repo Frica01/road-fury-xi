@@ -151,3 +151,21 @@ jobs:
         run: docker compose -f compose.yaml logs --tail=100
       - if: always()
         run: docker compose -f compose.yaml down
+
+  android:
+    uses: ./.github/workflows/android-build.yml
+    with:
+      expected_tree: ${{ inputs.expected_tree }}
+  https:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify actual checkout tree
+        env:
+          EXPECTED_TREE: ${{ inputs.expected_tree }}
+        run: test -z "$EXPECTED_TREE" || test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: bash .github/ci/smart.sh https

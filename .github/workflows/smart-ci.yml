@@ -19,6 +19,7 @@ jobs:
       full: ${{ steps.plan.outputs.full }}
       groups: ${{ steps.plan.outputs.groups }}
       tree: ${{ steps.plan.outputs.tree }}
+      android: ${{ steps.plan.outputs.android }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +36,7 @@ jobs:
           node .github/ci/plan.cjs --plan
       - uses: actions/upload-artifact@v4
         with:
-          name: ci-checkout-receipt
+          name: ci-checkout-receipt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-checkout-receipt.json
           if-no-files-found: error
   smart:
@@ -91,6 +92,13 @@ jobs:
           name: smart-${{ matrix.group }}-evidence
           path: ${{ runner.temp }}/rf-ui-evidence/
           if-no-files-found: ignore
+  android:
+    name: SMART android
+    needs: fast
+    if: ${{ needs.fast.outputs.full == 'false' && needs.fast.outputs.android == 'true' }}
+    uses: ./.github/workflows/android-build.yml
+    with:
+      expected_tree: ${{ needs.fast.outputs.tree }}
   full:
     name: FULL fallback
     needs: fast

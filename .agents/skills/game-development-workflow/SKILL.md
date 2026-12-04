@@ -108,3 +108,6 @@ description: 游戏项目的版本迭代、AI 接力、测试、GitHub 交付与
 | 核心/未知/依赖/CI迁移 | FULL | 首次迁移必须完整验收，正式独立FULL固定SHA门禁不变 |
 
 PR/main累计成功main可证明祖先差异；FAST实际checkout tree收据、SMART/FULL验证checkout树；仅同仓库成功PR相同树且FAST及全部必要作业成功才复用，缺收据或不符执行测试。下载缓存不替代安装/执行。每轮成果、真实证据、下一阶段2–4项及轻量预演、一键入口、适用原创动漫概念图明确非实机；纯CI不出图，不虚构阶段。PR52历史失败独立验收，版本13.6-RC1、协议6、APK及签名、无强推无自动部署。
+
+## V4.6 项目精准放行迁移候选
+以上历史独立FULL日常规则在本迁移全部门禁通过且合并后，由AGENTS.md末尾V4.6规则、.github/ci/policy.json、evidence.cjs、release-gate.cjs的实际执行合同取代。正式签名、重大版本、核心/未知、累计失败门禁保持；Android/APK/HTTPS/Docker专项真实执行，首次CI迁移FULL含新增作业，不修改APK V4待验分支。

@@ -46,3 +46,6 @@ SMART 分组：logic、audio、pwa、ui、visual、server、docker。规则 .git
 `.dockerignore` 默认拒绝，标准 Dockerfile 与 ECR 共用生产 COPY 白名单；仅运行源码/素材/下载三件套/入口/requirements/vendorize，排除开发文档、测试、Android工程、Git、CI以及允许目录中的密钥/数据库/本地缓存。`.gitignore` 扩展本地密钥、存档、构建输出；不删除已跟踪文件或历史，保留 `.env.example`、正式 APK、开发档案及服务器 checkout 的 `.git`（历史SHA回滚依赖）。图标SVG源稿移到 docs/art，实际ICO仍在assets并由PWA缓存。Docker context不等于服务器源码或镜像占用；不全局prune，不删除数据卷。CI 新增实际 BuildKit context export、标准/ECR容器HTTP、固定历史候选SHA重建及真实云存档/SQLite备份验证；只在GitHub-hosted runner执行，生产不自动运行。
 
 历史重建的 Git worktree 位于权限0700的私有状态目录中；仅检出源码时临时使用umask022，以匹配镜像非root进程读取源码所需模式。检出结束恢复077，备份、journal保持私有。不要用 `docker compose down --rmi all` 先删旧服务/镜像再构建，失败时将失去即时回退能力。
+
+## V4.6 日常精准放行（迁移候选）
+首次迁移FULL通过并合并前仍执行原规则。之后固定干净当前main，`node .github/ci/release-gate.cjs` 真实核验累计SMART/同树PR及FULL基线证据，普通变更不重复独立FULL；正式签名/重大发布用 `node .github/ci/release-gate.cjs --formal`，原生或签名产物变化未被独立FULL覆盖时默认也阻止窄放行。不能由绿色总状态、旧/过期收据、缺失作业或手工声明放行。通过后人工授权仍必要。保留原部署/备份/回滚；不修改现有生产域名，本分支与APK V4独立。

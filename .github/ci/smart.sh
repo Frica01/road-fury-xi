@@ -44,6 +44,9 @@ case "${1:-}" in
     for test in tests/online_race_rules_test.py tests/online_ai_test.py tests/online_combat_test.py tests/online_world_test.py tests/online_escape_test.py tests/online_reconnect_test.py tests/online_resilience_ui_test.py tests/online_escape_ui_test.py; do python "$test"; done
     ;;
   apk)
+    SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+    "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+    python tools/verify_signed_apk.py "$ANDROID_HOME/build-tools/35.0.0/apksigner" "$ANDROID_HOME/build-tools/35.0.0/aapt"
     python -m pip install -r requirements.txt httpx
     python tests/android_download_test.py
     trap 'docker compose -f compose.yaml down' EXIT
@@ -64,6 +67,13 @@ case "${1:-}" in
     docker compose -f compose.yaml up -d --build --wait
     mkdir -p "$RF_UI_EVIDENCE"
     python tools/performance_benchmark.py http://127.0.0.1:18080 --suite smoke --output "$RF_UI_EVIDENCE/performance.json"
+    ;;
+  https)
+    python -m pip install websockets==16.0 playwright
+    python -m playwright install --with-deps chromium
+    trap 'docker compose -f compose.yaml down' EXIT
+    docker compose -f compose.yaml up -d --build --wait
+    timeout 150s python -u tests/ci_https_test.py
     ;;
   docker)
     bash -n deploy.sh rollback.sh

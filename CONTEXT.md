@@ -86,3 +86,8 @@
 - CI47295298768 regression：新增真实Git权限测试通过，失败为旧mock断言只允许1条命令，实际隔离CI多两条只读健康/日志诊断。按普通服务器/hosted CI两个分支精确断言命令顺序，原恢复/禁止清理断言保留。仅测试与记录变更，运行代码不改；原容器作业不提前判通过。
 
 - CI47295298768 container已结束：原真实Docker部署、镜像清理、同SHA历史重建回滚、HTTP/WS、两次备份全部成功（历史检出权限修复有效）。新增BuildKit实际导出无缺失但意外放行tools/SLIM_PROBE及9个非生产脚本，原因是!tools/递归允许子文件。保留目录穿越后增加tools/**排除，仅重新放行tools/vendorize.py；原精确集合断言不变。ECR/不同SHA真实存档专项因该失败未执行。合并前序独立诊断mock修复fc319aad，最新完整CI待验。未改游戏、部署运行代码或GPU，不升级、不重打APK、不部署。
+
+## CI REVOLUTION · 极简放行（V4.6，独立候选）
+- 基于已验收main fa866f2c15ca9edfad136f20ab394848f3e94451（PR68/CI47298769155完整成功，main47301885609同树复用）。PR69 APK V4 HEAD d93c4b34bafcee6accce957c283ac248d4224c4e / CI47311564429 不改、不取消；GPU PR66不动。当前仅CI/测试/文档，不升级、不重打正式APK、不部署。
+- 独立Android（复用真实debug构建和模拟器）、APK（原签名证书/包名/版本/三件套及真实HTTP）、HTTPS（隔离Caddy CA验证WSS/HTTP/PWA scope）、Docker（原完整部署/清理/回滚/ECR）路径分类。正式签名/原生及安装包变更在独立FULL未覆盖时仍硬门禁；CI迁移/核心/未知FULL。FULL原regression/container保留并增加真实Android和HTTPS。
+- schema4收据绑定run/attempt/实际树、base run/attempt及reuse source，发布器验证真实workflow id、仓库、精确当前main、Git commit/tree、累计diff、必需job及递归FULL祖先；同树PR可复用，缺失/过期/错误attempt/失败/跳过拒绝。首次迁移自身完整FULL，不冒充已生效；原正式--formal保持精确独立FULL。候选自测与真实CI待回读。

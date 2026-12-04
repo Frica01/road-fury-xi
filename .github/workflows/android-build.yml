@@ -1,13 +1,19 @@
 name: Android Preview APK
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      expected_tree:
+        type: string
+        required: false
+        default: ''
   push:
     branches: ['android-build/**']
     paths: ['android/**', '.github/workflows/android-build.yml']
 permissions:
   contents: read
 concurrency:
-  group: android-preview-${{ github.ref }}
+  group: android-preview-${{ github.run_id }}-${{ github.run_attempt }}
   cancel-in-progress: true
 jobs:
   apk:
@@ -15,6 +21,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Verify actual checkout tree
+        env:
+          EXPECTED_TREE: ${{ inputs.expected_tree }}
+        run: test -z "$EXPECTED_TREE" || test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -48,6 +58,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs downloads/ROAD-FURY-XI.apk > apk/old-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs apk/ROAD-FURY-XI-Android-Preview.apk > apk/new-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging apk/ROAD-FURY-XI-Android-Preview.apk | grep "package: name='com.frica.roadfuryxi.android.test'"
+          python3 tools/verify_signed_apk.py "$ANDROID_HOME/build-tools/35.0.0/apksigner" "$ANDROID_HOME/build-tools/35.0.0/aapt"
           cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apk/edge-instrumentation.apk
       - uses: actions/upload-artifact@v4
         with:
