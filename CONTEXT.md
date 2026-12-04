@@ -91,3 +91,8 @@
 - 基于已验收main fa866f2c15ca9edfad136f20ab394848f3e94451（PR68/CI47298769155完整成功，main47301885609同树复用）。PR69 APK V4 HEAD d93c4b34bafcee6accce957c283ac248d4224c4e / CI47311564429 不改、不取消；GPU PR66不动。当前仅CI/测试/文档，不升级、不重打正式APK、不部署。
 - 独立Android（复用真实debug构建和模拟器）、APK（原签名证书/包名/版本/三件套及真实HTTP）、HTTPS（隔离Caddy CA验证WSS/HTTP/PWA scope）、Docker（原完整部署/清理/回滚/ECR）路径分类。正式签名/原生及安装包变更在独立FULL未覆盖时仍硬门禁；CI迁移/核心/未知FULL。FULL原regression/container保留并增加真实Android和HTTPS。
 - schema4收据绑定run/attempt/实际树、base run/attempt及reuse source，发布器验证真实workflow id、仓库、精确当前main、Git commit/tree、累计diff、必需job及递归FULL祖先；同树PR可复用，缺失/过期/错误attempt/失败/跳过拒绝。首次迁移自身完整FULL，不冒充已生效；原正式--formal保持精确独立FULL。候选自测与真实CI待回读。
+
+## CI REVOLUTION IV · 精准制导（V4.7 独立候选）
+- 直接读取插件发布4.7.0（pluginrel_6b12940dbc488191820beecd10714baf）的SKILL与专项/迁移合同。前序PR70 ac299f7 CI47313347388 attempt1 FAST、regression、container、https、Android build/emulator全部真实成功；保留，不取消。PR69 d93c4b3、GPU PR66 17fac0a不动。
+- 实际源码核对：Balance四个原测试仅Node builtin及src/racecraft、online-race、vehiclefx、drive-feel、game.js文本（VM截取），package.json模块类型；隔离临时目录执行，不安装未使用的three。SHA256记录输入路径/模式/字节、完整CI/锁配置、实际Node二进制/版本、runner image/arch/kernel；复用仅先验证Balance，浏览器/Docker/Android工具链可变不宣称等价。增加独立实际Balance workflow（FULL与SMART），保留原全量门禁，固定已观察的Node/action版本。新候选待CI。
+- 在原证据链上扩展scope artifact/源run attempt job ID、复算Git输入和目标环境，最新相关失败/取消/缺收据或分页不全阻断；累计未验组保留，旧FULL失败不拆成任意成功组。发布检查器与planner共享验证。初次迁移必须真实FULL及主线/跨SHA/部分失败/负例演练；本轮仅试点代码，其他组跨SHA未实现，尚未全面生效、不合并、不签名、不升级、不部署。

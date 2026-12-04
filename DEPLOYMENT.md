@@ -49,3 +49,5 @@ SMART 分组：logic、audio、pwa、ui、visual、server、docker。规则 .git
 
 ## V4.6 日常精准放行（迁移候选）
 首次迁移FULL通过并合并前仍执行原规则。之后固定干净当前main，`node .github/ci/release-gate.cjs` 真实核验累计SMART/同树PR及FULL基线证据，普通变更不重复独立FULL；正式签名/重大发布用 `node .github/ci/release-gate.cjs --formal`，原生或签名产物变化未被独立FULL覆盖时默认也阻止窄放行。不能由绿色总状态、旧/过期收据、缺失作业或手工声明放行。通过后人工授权仍必要。保留原部署/备份/回滚；不修改现有生产域名，本分支与APK V4独立。
+
+V4.7候选：日常Balance跨SHA仅在真实源job、最新attempt、完整累计范围、输入/环境指纹可复算且首次迁移与真实场景验收通过后可复用；其他组保守执行。正式签名/重大版本仍独立FULL。未完成迁移前保持已生效门禁。

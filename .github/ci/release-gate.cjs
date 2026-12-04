@@ -5,6 +5,7 @@ function fullAccepted(run,sha,id){return run.head_sha===sha&&['workflow_dispatch
 function isFormalChange(paths){return paths.some(p=>p.startsWith('android/')&&!p.endsWith('.md')||p.startsWith('downloads/')||p==='.github/workflows/android-stable.yml')}
 function selftest(){
  E.selftest();
+ require('./scoped.cjs').selftest();
  assert(isFormalChange(['downloads/ROAD-FURY-XI.apk']));assert(isFormalChange(['android/app/src/main/java/A.java']));assert(!isFormalChange(['README.md','src/ui.js']));
  const run={head_sha:'a'.repeat(40),workflow_id:9,event:'workflow_dispatch',status:'completed',conclusion:'success',path:'.github/workflows/ci.yml',id:1,run_attempt:1,repository:{full_name:cfg.repository},head_repository:{full_name:cfg.repository}};
  assert(fullAccepted(run,run.head_sha,9));assert(!fullAccepted({...run,event:'pull_request'},run.head_sha,9));assert(!fullAccepted({...run,workflow_id:8},run.head_sha,9));assert(!fullAccepted({...run,conclusion:'cancelled'},run.head_sha,9));

@@ -5,7 +5,8 @@
     "container",
     "android / apk",
     "android / emulator",
-    "https"
+    "https",
+    "balance / balance"
   ],
   "rules": [
     [
@@ -300,5 +301,9 @@
     "android",
     "https"
   ],
-  "formalBaseline": "fa866f2c15ca9edfad136f20ab394848f3e94451"
+  "formalBaseline": "fa866f2c15ca9edfad136f20ab394848f3e94451",
+  "scopeContract": "v4.7-balance-pilot-1",
+  "scopeGroups": [
+    "balance"
+  ]
 }

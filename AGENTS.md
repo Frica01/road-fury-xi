@@ -14,3 +14,6 @@
 
 ## V4.6 精准放行候选（独立CI迁移）
 迁移完整FULL（保留regression/container，新增真实Android及HTTPS）通过并合并前，原发布规则继续有效。迁移后日常发布使用精确main SMART的schema4 attempt收据及可证明FULL祖先；同树PR证据可复用，必须逐级核验真实run、attempt、job、Git树及累计diff。原生源码专项android+https，正式APK三件套apk+docker+https，未知/核心/构建依赖/CI变更FULL；正式签名及原生/签名产物变更自最近独立FULL基线以来未覆盖时，仍要求精确SHA独立FULL（--formal）；不允许纯文档掩盖。人工发布批准/设备/安全回滚不变。
+
+## V4.7 精准制导候选
+原V4.6约定保持直到V4.7真实迁移验收完成。试点仅Balance可证明闭包：四个原测试、五个读取/执行的src、package.json、CI/锁输入、固定Node/action与真实runner环境；通过独立临时目录实际执行。其他组仍执行原必要专项，不因哈希猜测隔离。新真实FULL含独立balance；schema4扩展scoped来源/环境，累计失败范围、实际run/attempt/job和Git输入SHA256复算，失败/过期/新attempt/不明环境拒绝。首次迁移FULL、主线和正反例仍需实际验收；不得声称全面生效。正式签名/重大版本独立FULL原样。PR69/GPU不动。

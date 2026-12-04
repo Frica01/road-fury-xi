@@ -111,3 +111,6 @@ PR/main累计成功main可证明祖先差异；FAST实际checkout tree收据、S
 
 ## V4.6 项目精准放行迁移候选
 以上历史独立FULL日常规则在本迁移全部门禁通过且合并后，由AGENTS.md末尾V4.6规则、.github/ci/policy.json、evidence.cjs、release-gate.cjs的实际执行合同取代。正式签名、重大版本、核心/未知、累计失败门禁保持；Android/APK/HTTPS/Docker专项真实执行，首次CI迁移FULL含新增作业，不修改APK V4待验分支。
+
+## V4.7 独立专项证据试点（候选）
+按AGENTS/CONTEXT及.github/ci/scoped.cjs实际合同；Balance先独立真实测试，其他组不假定跨SHA等价。首次完整FULL和真实主线/失败/跨SHA场景验收后才启用，签名/安全/未知及原未关闭FULL不降级。

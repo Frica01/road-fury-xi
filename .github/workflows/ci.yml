@@ -169,3 +169,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: bash .github/ci/smart.sh https
+
+  balance:
+    uses: ./.github/workflows/balance-ci.yml
+    with:
+      expected_tree: ${{ inputs.expected_tree }}

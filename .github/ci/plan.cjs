@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),cp=require('node:child_process'),assert=require('node:assert/strict'),path=require('node:path');
+const scope=require('./scoped.cjs');
 const E=require('./evidence.cjs'),{cfg,git,api,root,classify,diff,ancestor}=E;
 function selftest(){
  assert.deepEqual(classify(['README.md','docs/DEPLOYMENT.md','.agents/skills/game-development-workflow/SKILL.md']),[]);
@@ -25,7 +26,7 @@ function checkFiles(paths){
 function plan(){
  const head=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}'),event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),repo=process.env.GITHUB_REPOSITORY,kind=process.env.GITHUB_EVENT_NAME,target=kind==='pull_request'?event.pull_request.base.sha:head,id=Number(process.env.GITHUB_RUN_ID),attempt=Number(process.env.GITHUB_RUN_ATTEMPT);
  if(repo!==cfg.repository)throw Error('Unexpected repository');
- let base=null,baseRun=null,why='No proven baseline; FULL',paths=[],required=['full'],reuse=null;
+ let base=null,baseRun=null,why='No proven baseline; FULL',paths=[],required=['full'],reuse=null,scoped={},environment=null;
  try{
   if(!ancestor(target,head))throw Error('Target not ancestor');
   const ad=E.adapter(),runs=api(root+'/actions/workflows/smart-ci.yml/runs?branch=main&event=push&status=success&per_page=100').workflow_runs;
@@ -35,7 +36,9 @@ function plan(){
    // itself intentionally has no baseline and runs all original + new gates.
    try{E.verifyEvidence(ad.run(r.id),ad.commit(r.head_sha).tree.sha,ad);base=r.head_sha;baseRun={id:r.id,attempt:r.run_attempt};break;}catch(e){console.warn('Baseline rejected',r.id,e.message)}
   }
-  if(base){paths=diff(base,head);required=classify(paths);why='Cumulative changes since verified main baseline';}
+  if(base){paths=diff(base,head);required=classify(paths);why='Cumulative changes since verified main baseline';
+   if(!required.includes('full')){try{required=scope.cumulative(E,ad,ad.run(baseRun.id),head,id,required)}catch(e){console.warn('Cannot prove cumulative scopes',e.message);base=null;baseRun=null;required=['full'];why='Incomplete cumulative scope evidence; FULL';}}
+  }
   if(kind==='push'&&required.length){
    const prs=api(root+'/actions/workflows/smart-ci.yml/runs?event=pull_request&status=success&per_page=30').workflow_runs;
    for(const r of prs){
@@ -46,13 +49,16 @@ function plan(){
     }catch(e){console.warn('PR reuse rejected',r.id,e.message)}
    }
   }
+  if(base&&!reuse&&required.includes('balance')&&!required.includes('full')){
+   try{environment=scope.environment();const s=scope.findBalance(E,ad,ad.run(baseRun.id),head,id,environment);if(s){scoped.balance=s;why+='; Balance inputs/environment matched actual job '+s.jobId;}}catch(e){console.warn('Balance must execute',e.message)}
+  }
  }catch(e){console.warn('Evidence unavailable; planned gates retained',e.message)}
  if(!base)paths=git('ls-files').split('\n').filter(Boolean);
  checkFiles(paths);
- const full=!reuse&&required.includes('full'),groups=full||reuse?[]:required,receipt={schema:4,repository:repo,event:kind,runId:id,attempt,head,tree,base,baseRun,required,full,groups,reuse,why};
+ const full=!reuse&&required.includes('full'),groups=full||reuse?[]:required.filter(g=>!scoped[g]),receipt={schema:4,scopeContract:cfg.scopeContract,environment,scoped,repository:repo,event:kind,runId:id,attempt,head,tree,base,baseRun,required,full,groups,reuse,why};
  fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'ci-checkout-receipt.json'),JSON.stringify(receipt,null,2));
  console.log(JSON.stringify({...receipt,paths},null,2));
- fs.appendFileSync(process.env.GITHUB_OUTPUT,'full='+full+'\ngroups='+JSON.stringify(groups.filter(g=>g!=='android'))+'\nandroid='+groups.includes('android')+'\ntree='+tree+'\n');
+ fs.appendFileSync(process.env.GITHUB_OUTPUT,'full='+full+'\ngroups='+JSON.stringify(groups.filter(g=>!['android','balance'].includes(g)))+'\nbalance='+groups.includes('balance')+'\nandroid='+groups.includes('android')+'\ntree='+tree+'\n');
  if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## CI plan\n- Actual tree: '+tree+'\n- '+why+'\n- '+(full?'FULL fallback':groups.length?'SMART: '+groups.join(', '):'FAST only / verified reuse')+'\n');
 }
 selftest();if(process.argv.includes('--plan'))plan();

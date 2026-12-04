@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),cp=require('node:child_process'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
+const scope=require('./scoped.cjs');
 const cfg=JSON.parse(fs.readFileSync('.github/ci/policy.json','utf8'));
 const git=(...args)=>cp.execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
 const api=p=>JSON.parse(cp.execFileSync('gh',['api',p],{encoding:'utf8',maxBuffer:32*1024*1024,timeout:30000}));
@@ -23,19 +24,19 @@ function diff(base,head){return cp.execFileSync('git',['diff','--name-only','--n
 function ancestor(a,b){try{git('merge-base','--is-ancestor',a,b);return true}catch{return false}}
 function workflowId(file){return api(root+'/actions/workflows/'+file).id}
 function trustedRun(run,id,event){return run?.workflow_id===id&&run.event===event&&run.status==='completed'&&run.conclusion==='success'&&run.repository?.full_name===cfg.repository&&run.head_repository?.full_name===cfg.repository&&positive(run.id)&&positive(run.run_attempt)&&hex(run.head_sha)}
-function jobNames(groups,prefix='SMART '){return groups.flatMap(g=>g==='android'?[prefix+'android / apk',prefix+'android / emulator']:[prefix+g])}
+function jobNames(groups,prefix='SMART '){return groups.flatMap(g=>g==='android'?[prefix+'android / apk',prefix+'android / emulator']:g==='balance'?[prefix+'balance / balance']:[prefix+g])}
 function goodJobs(jobs,names,attempt){return names.every(name=>jobs.filter(j=>j.name===name).length===1&&jobs.some(j=>j.name===name&&j.run_attempt===attempt&&j.status==='completed'&&j.conclusion==='success'))&&jobs.every(j=>j.status==='completed'&&['success','skipped'].includes(j.conclusion))}
 function requiredJobs(groups){return ['FAST CI',...(groups.includes('full')?cfg.fullJobs.map(n=>'FULL fallback / '+n):jobNames(groups))]}
 function jobsFor(run){const result=api(root+'/actions/runs/'+run.id+'/attempts/'+run.run_attempt+'/jobs?per_page=100');requireEvidence(result.total_count===result.jobs.length,'Incomplete job listing');return result.jobs}
-function receiptFor(run){
- const name='ci-checkout-receipt-'+run.run_attempt;
+function receiptFor(run){return downloadReceipt(run,'ci-checkout-receipt-'+run.run_attempt,'ci-checkout-receipt.json')}
+function downloadReceipt(run,name,filename){
  const a=api(root+'/actions/runs/'+run.id+'/artifacts?per_page=100');
  requireEvidence(a.total_count===a.artifacts.length,'Incomplete artifact listing');
  requireEvidence(a.artifacts.filter(x=>x.name===name&&!x.expired).length===1,'Missing or expired attempt receipt');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rf-release-'));
  try{
   cp.execFileSync('gh',['run','download',String(run.id),'--repo',cfg.repository,'--name',name,'--dir',dir],{stdio:'pipe',timeout:30000});
-  return JSON.parse(fs.readFileSync(path.join(dir,'ci-checkout-receipt.json'),'utf8'));
+  return JSON.parse(fs.readFileSync(path.join(dir,filename),'utf8'));
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
 function shape(receipt,run,tree,event){
@@ -43,7 +44,9 @@ function shape(receipt,run,tree,event){
 }
 function verifyPlan(receipt,expected){
  requireEvidence(same(receipt.required,expected),'Receipt required groups differ from recomputed diff');
- const selected=receipt.reuse?[]:expected.includes('full')?[]:expected;
+ const scoped=receipt.scoped||{};
+ requireEvidence(Object.keys(scoped).every(g=>g==='balance'&&expected.includes(g))&&(!Object.keys(scoped).length||!receipt.reuse&&!expected.includes('full')),'Unexpected scoped reuse');
+ const selected=receipt.reuse?[]:expected.includes('full')?[]:expected.filter(g=>!scoped[g]);
  requireEvidence(same(receipt.groups,selected)&&receipt.full===(!receipt.reuse&&expected.includes('full')),'Receipt selection differs from required groups');
 }
 function verifyEvidence(run,tree,adapter,depth=0,seen=new Set()){
@@ -68,6 +71,7 @@ function verifyEvidence(run,tree,adapter,depth=0,seen=new Set()){
   requireEvidence(adapter.ancestor(receipt.base,receipt.head),'Cumulative base is not an ancestor');
   if(event==='pull_request')requireEvidence(adapter.ancestor(receipt.base,actual.parents[0].sha),'PR base is not on main ancestry');
   expected=classify(adapter.diff(receipt.base,receipt.head));
+  if(receipt.scopeContract===cfg.scopeContract&&!expected.includes('full'))expected=scope.cumulative(module.exports,adapter,baseRun,receipt.head,run.id,expected);
  }else requireEvidence(receipt.baseRun===null,'Unexpected base receipt');
  verifyPlan(receipt,expected);
  const jobs=adapter.jobs(run);
@@ -84,7 +88,13 @@ function verifyEvidence(run,tree,adapter,depth=0,seen=new Set()){
   }
   return {covered:result.covered,anchor:result.anchor};
  }
- requireEvidence(goodJobs(jobs,requiredJobs(expected),run.run_attempt),'Missing, failed, skipped or wrong-attempt required job');
+ const scoped=receipt.scoped||{};
+ if(scoped.balance){
+  requireEvidence(receipt.scopeContract===cfg.scopeContract&&baseRun,'Missing scope contract or baseline');
+  const actualScope=scope.findBalance(module.exports,adapter,baseRun,receipt.head,run.id,receipt.environment);
+  requireEvidence(actualScope&&same(actualScope,scoped.balance),'Scoped balance evidence cannot be reproduced');
+ }
+ requireEvidence(goodJobs(jobs,requiredJobs(expected.filter(g=>!scoped[g])),run.run_attempt),'Missing, failed, skipped or wrong-attempt required job');
  if(expected.includes('full'))return {covered:['full'],anchor:run.id};
  requireEvidence(baseRun,'No proven FULL baseline');
  const previous=verifyEvidence(baseRun,adapter.commit(baseRun.head_sha).tree.sha,adapter,depth+1,seen);
@@ -126,4 +136,4 @@ function selftest(){
  assert.throws(()=>verifyEvidence(b,BT,make()));
  console.log('PASS V4.6 recursive evidence: docs/docker/UI/audio/mixed, same-tree reuse, FULL, exact run/attempt, failed/skipped/missing/expired/unknown rejected');
 }
-module.exports={cfg,git,api,root,hex,positive,same,sorted,classify,diff,ancestor,workflowId,trustedRun,goodJobs,requiredJobs,jobsFor,receiptFor,verifyEvidence,adapter,selftest};
+module.exports={cfg,git,api,root,hex,positive,same,sorted,classify,diff,ancestor,workflowId,trustedRun,goodJobs,requiredJobs,jobsFor,receiptFor,downloadReceipt,verifyEvidence,adapter,selftest};
