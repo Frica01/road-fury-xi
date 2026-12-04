@@ -1,14 +1,14 @@
 # ROAD FURY XI · 当前开发上下文
-> DRIFT FINAL · 炉火纯青 / 2026-12-04（UTC日期）。独立实验分支 rebirth/05-drift-final 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
+> DRIFT FINAL · 炉火纯青 / 2026-12-04（UTC日期）。独立实验分支 rebirth/05-drift-final-fix 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
 
 ## 0. 基线与规范
-- repo Frica01/road-fury-xi；本轮实际加载 engine-three / genre-racing / craft-feel / craft-performance 与V4.4主Skill、模块索引、权限预检。实际安装 Game Dev Studio V4.4，已读主Skill、分层管理/迁移/模板、来源核查、模块索引和权限预检；纯文档无需引擎/专业模块。项目Skill原V3.0固定源 c1452c689ed5b1998688aa87f44c6f63a16e0c47，保留实际CI III，不迁移V4.2 relay或V4.3原生窄CI。
+- repo Frica01/road-fury-xi；本轮实际加载 engine-three / genre-racing / craft-feel / craft-performance 与V4.4主Skill、模块索引、权限预检。历史迁移实际安装 Game Dev Studio V4.4，已读主Skill、分层管理/迁移/模板、来源核查、模块索引和权限预检；纯文档无需引擎/专业模块。项目Skill原V3.0固定源 c1452c689ed5b1998688aa87f44c6f63a16e0c47，保留实际CI III，不迁移V4.2 relay或V4.3原生窄CI。
 - 观察 main 80cea430c9179f8ed1cd86706e1e4fa75e907299 / tree 4761f4e7c2d46d93b12eb015f1aeb20d176d6856；SMART push 47263299672 attempt1 / workflow 439474570，FAST success，SMART/FULL skipped；累计基线 607e6865b839f8e6a2c70d3f756521ea16b6d6bd 至 main 只有开发文档6行追加。最近游戏代码已验收主线即607e6865b839f8e6a2c70d3f756521ea16b6d6bd，tree c01e78edb95b25c018750c0db275573f16ede3f8，push 47263167516 成功复用同一实际树的PR56证据。
 - PR56 closed/merged，head 83035dbadb5b649e69689903717c89c67befa933 (ux-hotfix/more-back)，base 4df663a3847da71ee36965fe3cba10b33a6089f3；搜索及REST开放PR均为空，最近PR45–56均已合并，无已知待验候选；历史分支不视为活动候选，不修改旧HEAD。本地工作区/生产服务器不可见。迁移已完成 main 310667944dcbb9960c284cc9a08a71530cbe4988 / tree 6128ace20fc4ec8bbd3c9bd2efa1503d3c8fbe05 / CI 47266564321 FAST success。实验分支以此为父，候选commit/PR/CI待提交后回读；main冻结。
 - 原档案固定版本及blob/字符清单见开发文档末尾 MEMORY REVOLUTION；[TEST_REPORT](TEST_REPORT.md)、[CHANGELOG](CHANGELOG.md)、[README](README.md)、[上线验收清单](上线验收清单.md)、[DEPLOYMENT](DEPLOYMENT.md)按职责保留。历史§11/12与旧“当前/最新”只作历史。
 
 ## 1. 目标、冻结、版本
-- 3D卡通公路格斗街机：速度、打击、随机冒险、创意座驾、好友联机；手机第一、好上手、“再来一局”，避免低龄和堆功能。limited_unfreeze：main仍frozen；用户授权独立实验分支REBIRTH 04无收益驾驶对照，未来阶段按点击授权滚动，不提前合并。不新增玩法，仅改实验布局运行时、不升级版本、不重打APK、不自动部署。
+- 3D卡通公路格斗街机：速度、打击、随机冒险、创意座驾、好友联机；手机第一、好上手、“再来一局”，避免低龄和堆功能。limited_unfreeze：main仍frozen；用户授权独立实验分支DRIFT FINAL限定验收及已确认失败修复，未来阶段按点击授权滚动，不提前合并。不新增玩法，仅改实验布局运行时、不升级版本、不重打APK、不自动部署。
 - runtime 13.6-RC1 / package 13.6.0-rc.1 / protocol 6 / SW v136rc1p95（实际package.json/sw.js核对），备份 road-fury-save v1、save.mounts可选兼容；非RC2正式发布。网页升级与原生壳正式签名分离。
 - APK归档 downloads/ROAD-FURY-XI.apk（blob 6f4239c441e0f70cb61111cb73419d60986e0ef0）、ROAD-FURY-XI-SHA256.txt、android-update.json。实际元数据 com.frica.roadfuryxi.android / versionCode 3 / 1680210 bytes / SHA256 dfa95b26acd6421d8f6bc3fb4f3d6725569ba29e1324420c4191a8ccc746ef06 / signer SHA256 83621d808df986c94d846dd80dc14ffd47d8defdfd04bccf30e54b72cfeaba23；两摘要文本一致，本轮未重新验证二进制。历史正式签名构建47114088095、FULL47115486839成功；旧preview/edgepreview与正式包独立，临时密钥不可恢复，不保证跨包迁移。实际线上版本、地址、安装状态unknown，无生产操作。
 
@@ -59,6 +59,8 @@
 - 01–04报告/JSON见docs/rebirth。57/58 More失败、58/59旧源码合同失败、59 container通过；60 CI47269758539 FAST/container通过、regression取消；61 CI47270794362 regression失败/container成功；62 cb91f56e1b0ae38c4942522e62619841c0051c86 tree d7714012e58d9d61cbe831cef14235c1a106e401 CI47272433035 FAST/regression通过，container查询时运行。04莽冲代理更快风险保留。
 - FINAL [报告](docs/rebirth/DRIFT-FINAL.md)：实际V4.5。61 artifact15812820209 CRC/SHA正常166PNG，三图正常、双指844×390中央几乎全黑（视觉阻塞）；61操作断言PASS。新增同帧display/raw及桥/复位等非黑断言待验。当地Chromium轮胎独立PCM六组通过。新同一player实体QA真实交通遭遇、分次AI/人工同车、固定seed、无收益/ghost/finish、接管/退出；1440组V8命令测试通过；真实三场碰撞、完整FULL、新图待验。非同场AI对手，实体风险保持。候选自身HEAD/PR/CI待回读；main冻结。
 - 下一步仅DRIFT FINAL验收：精确候选CI、实际画面/黑屏/桥/碰撞/音频/原FULL，修确认失败。通过后才授权GPU I · 极致轻盈，固定同配置同场景，GPU Timer/P95/P99/draw/triangles/LOD/区块/资源生命周期，按实测瓶颈优化，软件/真GPU分开。保持独立实验，不提前合并main、不升级、不重打APK、不部署。
+
+- FINAL复验：实际V4.5。PR63 b47ed093a23957ef69be03c498bca12b4307a1d1 tree 5d9d7191d21665dbe062cd33369fbdfb1c595e20 CI47275104890 FAST通过、regression三旧源码合同失败、container运行（WebGL步骤）；PR62 CI47272433035 完整FAST/FULL成功，15812684581 CRC/SHA正常166PNG，目视三图正常、双指中央再次近黑，视觉阻塞未解除。新后继仅修模拟入口与退出清理合同，三原断言V8父3失败/候选3通过，未改原测试，原运动片段不变。63及新候选同帧证据/真实碰撞/新PCM/完整FULL待验，候选自身HEAD/CI待回读。详FINAL追加记录；未通过前仅复验，不启动GPU。
 
 ## 7. 历史索引
 固定迁移前 [开发档案](https://github.com/Frica01/road-fury-xi/blob/80cea430c9179f8ed1cd86706e1e4fa75e907299/开发文档.md)（现文件保留原前缀）：
