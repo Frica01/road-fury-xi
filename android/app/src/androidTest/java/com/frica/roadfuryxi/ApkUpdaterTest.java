@@ -5,6 +5,13 @@ import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class ApkUpdaterTest {
+ @Test public void httpsRoadNavigationOnly() {
+  assertEquals("https://www.frica01.cn/road/",MainActivity.GAME);
+  for(String url:new String[]{"https://www.frica01.cn/road/","https://www.frica01.cn/road","https://www.frica01.cn:443/road/?room=123","https://www.frica01.cn/road/downloads/android-update.json"})
+   assertTrue(url,MainActivity.allowed(android.net.Uri.parse(url)));
+  for(String url:new String[]{"http://www.frica01.cn/road/","https://road.frica01.cn/","http://www.xueshanshenjiu.com/road-fury-xi/","https://www.frica01.cn/road-other/","https://www.frica01.cn/","https://www.frica01.cn:444/road/","https://user@www.frica01.cn/road/","https://www.frica01.cn/road/../other","https://www.frica01.cn/road/%2e%2e/other","file:///road/"})
+   assertFalse(url,MainActivity.allowed(android.net.Uri.parse(url)));
+ }
  @Test public void offerStrictlyBoundedAndSamePackage() throws Exception {
   String p="com.frica.roadfuryxi.android";
   String sha="a".repeat(64);

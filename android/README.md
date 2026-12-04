@@ -1,3 +1,8 @@
+# 当前 Android V4 · HTTPS（候选，正式签名待验收）
+入口 https://www.frica01.cn/road/；仅 HTTPS、固定 www.frica01.cn 与 /road 路径、443端口。原生全屏与同签名更新器保留，下载固定新入口 downloads/。versionCode 4，包名 com.frica.roadfuryxi.android 不变，禁用全部明文流量。用户明确旧服务已删除且不迁移旧存档：V3 原生更新不可达，需通过新网页下载V4后覆盖安装，不要卸载；新Origin独立存档，仍支持现有导入/云备份。正式签名及三件套待独立FULL和Android验收，不在此时替换已签名V3产物。
+
+以下为历史开发档案（旧入口与旧版本命令不可作为当前发布指令）。
+
 # ROAD FURY XI · Android 自用体验版
 
 只封装现有在线网页：http://www.xueshanshenjiu.com/road-fury-xi/ 。不复制游戏、不新增玩法、不部署服务器。原生横屏、沉浸式全屏、前台常亮、Android 返回分流，开启 WebView JavaScript 与 DOM 存储。只允许固定站点和游戏路径作为顶层导航，明文流量仅允许指定 host；未开放原生 JS bridge、文件访问、任意域明文流量或忽略 TLS 证书。HTTP 不能防窃听篡改，个人内测不要输入敏感信息或云存档密钥，HTTPS 安全发布留待以后。没有离线包、APK 自更新或后台下载；现有页面更新后重开即可加载，受服务器缓存规则影响。WebView 本地进度和微信/浏览器独立。进度跨设备迁移、文件导入和 WebGL 设备性能需实际测试；未实现 blob 下载原生接管。
@@ -34,3 +39,5 @@ gh run download RUN_ID -R Frica01/road-fury-xi -n ROAD-FURY-XI-Android-Stable -D
 ```
 
 Shell 03 的 `versionCode` 为 3，后续稳定版须递增。Actions 比对已发布 APK 的签名和版本，使用 Frica 密钥签名，再检查包名、版本、签名方案和文件校验值。仅当运行成功时，从同一次运行取出 `ROAD-FURY-XI.apk`、`ROAD-FURY-XI-SHA256.txt` 和 `android-update.json`，一起替换 `downloads/` 中的对应文件。合并 `main` 后 GitHub Pages 发布下载。其他项目可参考 [签名工作流](../.github/workflows/android-stable.yml)，按各自 APK 路径、包名和版本配置。
+
+当前正式签名命令（精确候选独立FULL和Android验收通过后）：`gh workflow run android-stable.yml -R Frica01/road-fury-xi --ref android-build/v4-https-road -f version_code=4`。签名后核对同一证书与APK/摘要/metadata三件套，再提交下载文件并复验；不自动部署。

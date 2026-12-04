@@ -5,7 +5,7 @@ on:
       version_code:
         description: 'Android shell versionCode (strictly increases; does not change game version)'
         required: true
-        default: '3'
+        default: '4'
         type: string
 permissions:
   contents: read

@@ -1,5 +1,5 @@
 plugins { id 'com.android.application' }
-def shellCode = (project.findProperty('androidVersionCode') ?: '3').toString().toInteger()
+def shellCode = (project.findProperty('androidVersionCode') ?: '4').toString().toInteger()
 android {
     namespace 'com.frica.roadfuryxi'
     compileSdk 35

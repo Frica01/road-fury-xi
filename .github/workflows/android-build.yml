@@ -86,7 +86,7 @@ jobs:
             echo "PASS same-certificate Android replacement preserved app data" | tee update-evidence.txt
             adb install -r apk/edge-instrumentation.apk
             adb shell am instrument -w com.frica.roadfuryxi.android.test.test/androidx.test.runner.AndroidJUnitRunner | tee emulator-result.txt
-            grep -F 'OK (2 tests)' emulator-result.txt
+            grep -F 'OK (3 tests)' emulator-result.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

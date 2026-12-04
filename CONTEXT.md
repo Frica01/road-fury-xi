@@ -86,3 +86,8 @@
 - CI47295298768 regression：新增真实Git权限测试通过，失败为旧mock断言只允许1条命令，实际隔离CI多两条只读健康/日志诊断。按普通服务器/hosted CI两个分支精确断言命令顺序，原恢复/禁止清理断言保留。仅测试与记录变更，运行代码不改；原容器作业不提前判通过。
 
 - CI47295298768 container已结束：原真实Docker部署、镜像清理、同SHA历史重建回滚、HTTP/WS、两次备份全部成功（历史检出权限修复有效）。新增BuildKit实际导出无缺失但意外放行tools/SLIM_PROBE及9个非生产脚本，原因是!tools/递归允许子文件。保留目录穿越后增加tools/**排除，仅重新放行tools/vendorize.py；原精确集合断言不变。ECR/不同SHA真实存档专项因该失败未执行。合并前序独立诊断mock修复fc319aad，最新完整CI待验。未改游戏、部署运行代码或GPU，不升级、不重打APK、不部署。
+
+## APK V4 · 无缝迁移（新授权，独立main候选）
+- DEPLOY SLIM已验收：main fa866f2c15ca9edfad136f20ab394848f3e94451 tree edd6a8e127fa937e3491c151213b4083248a77c2，PR68 CI47298769155全通过（112 files/5666603 bytes、12排除探针、ECR及不同SHA存档回滚），main CI47301885609同树复用。GPU PR66保持独立。
+- 用户新入口 https://www.frica01.cn/road/，明确旧服务全部删除，不考虑旧存档；取消跨Origin自动迁移，不清理设备数据，不接触旧服务。APK V4仅HTTPS固定Host/443/road路径、UA4、versionCode4，原package/signature/原生沉浸/更新器安全校验不变；更新下载由GAME派生新downloads。V3需从新网页手动覆盖安装（旧更新器不跟随重定向）。新Origin独立进度。网页游戏版本、缓存键及原签名V3下载三件套不变直至正式签名。
+- 生产健康检查和smoke WSS子路径同步；新增真实隔离Caddy TLS + HTTP/WSS/APK/PWA作用域CI，保留原FULL；新增Android白名单仪器测试，自动preview。正式签名必须精确SHA独立FULL及Android验收通过后使用原android-stable workflow，更新三件套并回归；当前connector无dispatch动作，必要时用户/Codex触发已有workflow。线上URL访问工具不可达，不能据此断言服务器故障。未部署、未签名、未合并main。

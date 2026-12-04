@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTAINER = 'road-fury-server'
 VOLUME = 'road-fury-saves'
 ACTIVE = 'road-fury:latest'
-PUBLIC_HEALTH = 'https://road.frica01.cn/healthz'
+PUBLIC_HEALTH = 'https://www.frica01.cn/road/healthz'
 STATE = Path(os.environ.get('RF_STATE_DIR', str(Path.home()/'.local/state/road-fury-xi'))).expanduser().resolve()
 
 

@@ -24,8 +24,8 @@ import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 public final class MainActivity extends Activity {
-    private static final String GAME = "http://www.xueshanshenjiu.com/road-fury-xi/";
-    private static final String HOST = "www.xueshanshenjiu.com";
+    static final String GAME = "https://www.frica01.cn/road/";
+    private static final String HOST = "www.frica01.cn";
     private static final int PICK_SAVE = 41;
     private WebView web;
     private FrameLayout root;
@@ -40,15 +40,15 @@ public final class MainActivity extends Activity {
     private boolean pageReady;
     private ApkUpdater updater;
 
-    private static boolean allowed(Uri u) {
+    static boolean allowed(Uri u) {
         if (u == null || !HOST.equalsIgnoreCase(u.getHost()) || u.getUserInfo() != null) return false;
         String scheme = u.getScheme();
-        if (!"http".equals(scheme) && !"https".equals(scheme)) return false;
+        if (!"https".equals(scheme)) return false;
         int port = u.getPort();
-        if (port != -1 && port != ("https".equals(scheme) ? 443 : 80)) return false;
+        if (port != -1 && port != 443) return false;
         String p = u.getPath();
-        if (p == null || p.contains("..")) return false;
-        return p.equals("/road-fury-xi") || p.startsWith("/road-fury-xi/");
+        if (p == null || p.contains("..") || p.contains("\\") || p.contains("%")) return false;
+        return p.equals("/road") || p.startsWith("/road/");
     }
 
     @Override public void onCreate(Bundle saved) {
@@ -85,7 +85,7 @@ public final class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(13,24,35));
         WebSettings s = web.getSettings();
-        s.setUserAgentString(s.getUserAgentString()+" RoadFuryXIAndroid/3");
+        s.setUserAgentString(s.getUserAgentString()+" RoadFuryXIAndroid/4");
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
@@ -99,7 +99,7 @@ public final class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
-        // Do not expose JavaScriptInterface, privileged bridge or SSL bypass to HTTP pages.
+        // Do not expose JavaScriptInterface, privileged bridge or SSL bypass to web pages.
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 if (!req.isForMainFrame()) return false;
