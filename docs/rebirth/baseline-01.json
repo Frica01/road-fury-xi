@@ -1,0 +1,1969 @@
+{
+  "schema": 1,
+  "definition": {
+    "distance": "longitudinal d, not arc length",
+    "sampleM": 1,
+    "moderateK": 0.002,
+    "strongK": 0.004,
+    "bendMinM": 20,
+    "slip": "constant speeds m/s, no vehicle integration; native map vs omitted-id default; mismatch >0.1 m/s",
+    "frameFixture": "synthetic, not measured FPS"
+  },
+  "rows": [
+    {
+      "id": "road",
+      "distance": 3000,
+      "p95Kx1000": 4.428,
+      "peakKx1000": 4.858,
+      "moderatePct": 50.3,
+      "strongPct": 11.6,
+      "bends": 12,
+      "bendsPerKm": 4,
+      "absCurvatureIntegral": 6.485,
+      "maxDerivativeError": 3.531302497812583e-9,
+      "slip": {
+        "40-dry": {
+          "native": 21.5,
+          "default": 21.5,
+          "mismatch": 0,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 36.9,
+          "default": 36.9,
+          "mismatch": 0,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 65,
+          "default": 65,
+          "mismatch": 0,
+          "cap": 27.6
+        },
+        "60-wet": {
+          "native": 75.5,
+          "default": 75.5,
+          "mismatch": 0,
+          "cap": 35.3
+        },
+        "80-dry": {
+          "native": 81.2,
+          "default": 81.2,
+          "mismatch": 0,
+          "cap": 61.1
+        },
+        "80-wet": {
+          "native": 86.7,
+          "default": 86.7,
+          "mismatch": 0,
+          "cap": 67.4
+        }
+      }
+    },
+    {
+      "id": "road",
+      "distance": 6000,
+      "p95Kx1000": 4.501,
+      "peakKx1000": 4.932,
+      "moderatePct": 47.3,
+      "strongPct": 10.2,
+      "bends": 22,
+      "bendsPerKm": 3.67,
+      "absCurvatureIntegral": 12.561,
+      "maxDerivativeError": 3.619514734806706e-9,
+      "slip": {
+        "40-dry": {
+          "native": 17.5,
+          "default": 17.5,
+          "mismatch": 0,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 36.3,
+          "default": 36.3,
+          "mismatch": 0,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 63,
+          "default": 63,
+          "mismatch": 0,
+          "cap": 25.8
+        },
+        "60-wet": {
+          "native": 74.2,
+          "default": 74.2,
+          "mismatch": 0,
+          "cap": 34.8
+        },
+        "80-dry": {
+          "native": 80.1,
+          "default": 80.1,
+          "mismatch": 0,
+          "cap": 58.8
+        },
+        "80-wet": {
+          "native": 85.8,
+          "default": 85.8,
+          "mismatch": 0,
+          "cap": 65.7
+        }
+      }
+    },
+    {
+      "id": "rift",
+      "distance": 3000,
+      "p95Kx1000": 5.145,
+      "peakKx1000": 5.675,
+      "moderatePct": 60.9,
+      "strongPct": 19.2,
+      "bends": 14,
+      "bendsPerKm": 4.67,
+      "absCurvatureIntegral": 7.512,
+      "maxDerivativeError": 4.363514823774173e-9,
+      "slip": {
+        "40-dry": {
+          "native": 26.9,
+          "default": 21.5,
+          "mismatch": 30.5,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 47.7,
+          "default": 36.9,
+          "mismatch": 53.1,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 70.8,
+          "default": 65,
+          "mismatch": 71.8,
+          "cap": 35.4
+        },
+        "60-wet": {
+          "native": 79.3,
+          "default": 75.5,
+          "mismatch": 73.4,
+          "cap": 45.3
+        },
+        "80-dry": {
+          "native": 83.8,
+          "default": 81.2,
+          "mismatch": 58.2,
+          "cap": 67.9
+        },
+        "80-wet": {
+          "native": 88.4,
+          "default": 86.7,
+          "mismatch": 54.7,
+          "cap": 72.7
+        }
+      }
+    },
+    {
+      "id": "rift",
+      "distance": 6000,
+      "p95Kx1000": 5.151,
+      "peakKx1000": 5.696,
+      "moderatePct": 60.2,
+      "strongPct": 18.3,
+      "bends": 28,
+      "bendsPerKm": 4.67,
+      "absCurvatureIntegral": 14.953,
+      "maxDerivativeError": 4.667016758296005e-9,
+      "slip": {
+        "40-dry": {
+          "native": 27.1,
+          "default": 17.5,
+          "mismatch": 31.9,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 47.5,
+          "default": 36.3,
+          "mismatch": 57.3,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 70.3,
+          "default": 63,
+          "mismatch": 78.4,
+          "cap": 35.8
+        },
+        "60-wet": {
+          "native": 78.9,
+          "default": 74.2,
+          "mismatch": 82.2,
+          "cap": 45.3
+        },
+        "80-dry": {
+          "native": 83.5,
+          "default": 80.1,
+          "mismatch": 75.3,
+          "cap": 67.3
+        },
+        "80-wet": {
+          "native": 88.2,
+          "default": 85.8,
+          "mismatch": 73.9,
+          "cap": 72.2
+        }
+      }
+    },
+    {
+      "id": "jungle",
+      "distance": 3000,
+      "p95Kx1000": 6.075,
+      "peakKx1000": 6.725,
+      "moderatePct": 69.1,
+      "strongPct": 30.2,
+      "bends": 17,
+      "bendsPerKm": 5.67,
+      "absCurvatureIntegral": 9.155,
+      "maxDerivativeError": 7.939638176947261e-9,
+      "slip": {
+        "40-dry": {
+          "native": 40.5,
+          "default": 21.5,
+          "mismatch": 40.6,
+          "cap": 0.3
+        },
+        "40-wet": {
+          "native": 61.1,
+          "default": 36.9,
+          "mismatch": 66.3,
+          "cap": 8
+        },
+        "60-dry": {
+          "native": 76.6,
+          "default": 65,
+          "mismatch": 84.9,
+          "cap": 52
+        },
+        "60-wet": {
+          "native": 83.2,
+          "default": 75.5,
+          "mismatch": 84.3,
+          "cap": 59.8
+        },
+        "80-dry": {
+          "native": 87,
+          "default": 81.2,
+          "mismatch": 77.4,
+          "cap": 74.4
+        },
+        "80-wet": {
+          "native": 90.6,
+          "default": 86.7,
+          "mismatch": 73.7,
+          "cap": 78
+        }
+      }
+    },
+    {
+      "id": "jungle",
+      "distance": 6000,
+      "p95Kx1000": 6.109,
+      "peakKx1000": 6.725,
+      "moderatePct": 69.1,
+      "strongPct": 29.7,
+      "bends": 33,
+      "bendsPerKm": 5.5,
+      "absCurvatureIntegral": 18.365,
+      "maxDerivativeError": 8.165039610576186e-9,
+      "slip": {
+        "40-dry": {
+          "native": 40.8,
+          "default": 17.5,
+          "mismatch": 40.6,
+          "cap": 0.3
+        },
+        "40-wet": {
+          "native": 61.2,
+          "default": 36.3,
+          "mismatch": 69.7,
+          "cap": 8.5
+        },
+        "60-dry": {
+          "native": 76.7,
+          "default": 63,
+          "mismatch": 86.6,
+          "cap": 52.1
+        },
+        "60-wet": {
+          "native": 83.3,
+          "default": 74.2,
+          "mismatch": 86.4,
+          "cap": 59.9
+        },
+        "80-dry": {
+          "native": 87,
+          "default": 80.1,
+          "mismatch": 78,
+          "cap": 74.4
+        },
+        "80-wet": {
+          "native": 90.6,
+          "default": 85.8,
+          "mismatch": 73.7,
+          "cap": 78.1
+        }
+      }
+    },
+    {
+      "id": "india",
+      "distance": 3000,
+      "p95Kx1000": 1.7,
+      "peakKx1000": 1.723,
+      "moderatePct": 0,
+      "strongPct": 0,
+      "bends": 0,
+      "bendsPerKm": 0,
+      "absCurvatureIntegral": 2.426,
+      "maxDerivativeError": 9.663189202806233e-10,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 21.5,
+          "mismatch": 17.2,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 0,
+          "default": 36.9,
+          "mismatch": 31.5,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 15,
+          "default": 65,
+          "mismatch": 67,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 28.7,
+          "default": 75.5,
+          "mismatch": 79.4,
+          "cap": 0
+        },
+        "80-dry": {
+          "native": 35,
+          "default": 81.2,
+          "mismatch": 82.5,
+          "cap": 7.5
+        },
+        "80-wet": {
+          "native": 60.5,
+          "default": 86.7,
+          "mismatch": 85.9,
+          "cap": 18.4
+        }
+      }
+    },
+    {
+      "id": "india",
+      "distance": 6000,
+      "p95Kx1000": 1.704,
+      "peakKx1000": 1.723,
+      "moderatePct": 0,
+      "strongPct": 0,
+      "bends": 0,
+      "bendsPerKm": 0,
+      "absCurvatureIntegral": 4.975,
+      "maxDerivativeError": 9.713129038059487e-10,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 17.5,
+          "mismatch": 13.8,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 0,
+          "default": 36.3,
+          "mismatch": 31,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 16.4,
+          "default": 63,
+          "mismatch": 64.2,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 30.5,
+          "default": 74.2,
+          "mismatch": 78.8,
+          "cap": 0
+        },
+        "80-dry": {
+          "native": 36.8,
+          "default": 80.1,
+          "mismatch": 82.9,
+          "cap": 8.2
+        },
+        "80-wet": {
+          "native": 61.7,
+          "default": 85.8,
+          "mismatch": 86,
+          "cap": 20.2
+        }
+      }
+    },
+    {
+      "id": "tibet",
+      "distance": 3000,
+      "p95Kx1000": 5.132,
+      "peakKx1000": 5.602,
+      "moderatePct": 53.4,
+      "strongPct": 20.2,
+      "bends": 13,
+      "bendsPerKm": 4.33,
+      "absCurvatureIntegral": 7.099,
+      "maxDerivativeError": 3.6222077325412383e-9,
+      "slip": {
+        "40-dry": {
+          "native": 26,
+          "default": 21.5,
+          "mismatch": 30.2,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 39,
+          "default": 36.9,
+          "mismatch": 44.6,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 66.3,
+          "default": 65,
+          "mismatch": 65.8,
+          "cap": 30.5
+        },
+        "60-wet": {
+          "native": 76.2,
+          "default": 75.5,
+          "mismatch": 68.8,
+          "cap": 37.6
+        },
+        "80-dry": {
+          "native": 81.6,
+          "default": 81.2,
+          "mismatch": 55.8,
+          "cap": 62.7
+        },
+        "80-wet": {
+          "native": 86.8,
+          "default": 86.7,
+          "mismatch": 52.3,
+          "cap": 68.6
+        }
+      }
+    },
+    {
+      "id": "tibet",
+      "distance": 6000,
+      "p95Kx1000": 5.205,
+      "peakKx1000": 5.801,
+      "moderatePct": 52.4,
+      "strongPct": 17.7,
+      "bends": 22,
+      "bendsPerKm": 3.67,
+      "absCurvatureIntegral": 14.173,
+      "maxDerivativeError": 3.769616223336936e-9,
+      "slip": {
+        "40-dry": {
+          "native": 25.2,
+          "default": 17.5,
+          "mismatch": 30.3,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 41.4,
+          "default": 36.3,
+          "mismatch": 53.3,
+          "cap": 0.6
+        },
+        "60-dry": {
+          "native": 66.1,
+          "default": 63,
+          "mismatch": 75.8,
+          "cap": 32.4
+        },
+        "60-wet": {
+          "native": 76.2,
+          "default": 74.2,
+          "mismatch": 80,
+          "cap": 40.1
+        },
+        "80-dry": {
+          "native": 81.6,
+          "default": 80.1,
+          "mismatch": 73.9,
+          "cap": 62.4
+        },
+        "80-wet": {
+          "native": 86.9,
+          "default": 85.8,
+          "mismatch": 72,
+          "cap": 68.5
+        }
+      }
+    },
+    {
+      "id": "desert",
+      "distance": 3000,
+      "p95Kx1000": 2.576,
+      "peakKx1000": 2.814,
+      "moderatePct": 20.5,
+      "strongPct": 0,
+      "bends": 5,
+      "bendsPerKm": 1.67,
+      "absCurvatureIntegral": 3.455,
+      "maxDerivativeError": 1.3457309910522297e-9,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 21.5,
+          "mismatch": 17.2,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 7.2,
+          "default": 36.9,
+          "mismatch": 34.1,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 29.9,
+          "default": 65,
+          "mismatch": 68.6,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 46.8,
+          "default": 75.5,
+          "mismatch": 81.5,
+          "cap": 5.4
+        },
+        "80-dry": {
+          "native": 55.3,
+          "default": 81.2,
+          "mismatch": 80.7,
+          "cap": 27.2
+        },
+        "80-wet": {
+          "native": 66.5,
+          "default": 86.7,
+          "mismatch": 83.3,
+          "cap": 33.5
+        }
+      }
+    },
+    {
+      "id": "desert",
+      "distance": 6000,
+      "p95Kx1000": 2.587,
+      "peakKx1000": 2.814,
+      "moderatePct": 18.1,
+      "strongPct": 0,
+      "bends": 9,
+      "bendsPerKm": 1.5,
+      "absCurvatureIntegral": 6.889,
+      "maxDerivativeError": 1.3457309910522297e-9,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 17.5,
+          "mismatch": 13.8,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 7.4,
+          "default": 36.3,
+          "mismatch": 32.4,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 31.9,
+          "default": 63,
+          "mismatch": 68,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 46.6,
+          "default": 74.2,
+          "mismatch": 79.8,
+          "cap": 5.8
+        },
+        "80-dry": {
+          "native": 55.9,
+          "default": 80.1,
+          "mismatch": 78.7,
+          "cap": 27.8
+        },
+        "80-wet": {
+          "native": 67,
+          "default": 85.8,
+          "mismatch": 81.1,
+          "cap": 35.2
+        }
+      }
+    },
+    {
+      "id": "cyber",
+      "distance": 3000,
+      "p95Kx1000": 3.444,
+      "peakKx1000": 3.698,
+      "moderatePct": 44,
+      "strongPct": 0,
+      "bends": 13,
+      "bendsPerKm": 4.33,
+      "absCurvatureIntegral": 5.435,
+      "maxDerivativeError": 3.4600491317579585e-9,
+      "slip": {
+        "40-dry": {
+          "native": 5.1,
+          "default": 21.5,
+          "mismatch": 17.3,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 27.4,
+          "default": 36.9,
+          "mismatch": 44.9,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 61,
+          "default": 65,
+          "mismatch": 79.4,
+          "cap": 14.3
+        },
+        "60-wet": {
+          "native": 72.8,
+          "default": 75.5,
+          "mismatch": 84.7,
+          "cap": 24.9
+        },
+        "80-dry": {
+          "native": 79,
+          "default": 81.2,
+          "mismatch": 79.9,
+          "cap": 56.6
+        },
+        "80-wet": {
+          "native": 85,
+          "default": 86.7,
+          "mismatch": 78.4,
+          "cap": 63.7
+        }
+      }
+    },
+    {
+      "id": "cyber",
+      "distance": 6000,
+      "p95Kx1000": 3.403,
+      "peakKx1000": 3.698,
+      "moderatePct": 42.3,
+      "strongPct": 0,
+      "bends": 26,
+      "bendsPerKm": 4.33,
+      "absCurvatureIntegral": 10.715,
+      "maxDerivativeError": 3.6652154362763756e-9,
+      "slip": {
+        "40-dry": {
+          "native": 4.5,
+          "default": 17.5,
+          "mismatch": 13.8,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 26.3,
+          "default": 36.3,
+          "mismatch": 41.6,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 60.1,
+          "default": 63,
+          "mismatch": 76.1,
+          "cap": 14.1
+        },
+        "60-wet": {
+          "native": 72.2,
+          "default": 74.2,
+          "mismatch": 82.5,
+          "cap": 24.3
+        },
+        "80-dry": {
+          "native": 78.5,
+          "default": 80.1,
+          "mismatch": 77.3,
+          "cap": 55.5
+        },
+        "80-wet": {
+          "native": 84.7,
+          "default": 85.8,
+          "mismatch": 76,
+          "cap": 62.9
+        }
+      }
+    },
+    {
+      "id": "heaven",
+      "distance": 3000,
+      "p95Kx1000": 4.711,
+      "peakKx1000": 5.296,
+      "moderatePct": 52.2,
+      "strongPct": 13.7,
+      "bends": 13,
+      "bendsPerKm": 4.33,
+      "absCurvatureIntegral": 6.705,
+      "maxDerivativeError": 4.3760912645310346e-9,
+      "slip": {
+        "40-dry": {
+          "native": 22,
+          "default": 21.5,
+          "mismatch": 29.1,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 39.1,
+          "default": 36.9,
+          "mismatch": 51.4,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 65.6,
+          "default": 65,
+          "mismatch": 75.1,
+          "cap": 27.4
+        },
+        "60-wet": {
+          "native": 75.9,
+          "default": 75.5,
+          "mismatch": 78.9,
+          "cap": 37.8
+        },
+        "80-dry": {
+          "native": 81.3,
+          "default": 81.2,
+          "mismatch": 71.2,
+          "cap": 62
+        },
+        "80-wet": {
+          "native": 86.6,
+          "default": 86.7,
+          "mismatch": 69.2,
+          "cap": 68.1
+        }
+      }
+    },
+    {
+      "id": "heaven",
+      "distance": 6000,
+      "p95Kx1000": 4.792,
+      "peakKx1000": 5.332,
+      "moderatePct": 52.1,
+      "strongPct": 14.1,
+      "bends": 25,
+      "bendsPerKm": 4.17,
+      "absCurvatureIntegral": 13.6,
+      "maxDerivativeError": 4.431029335116854e-9,
+      "slip": {
+        "40-dry": {
+          "native": 23,
+          "default": 17.5,
+          "mismatch": 27.9,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 40,
+          "default": 36.3,
+          "mismatch": 54,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 66.1,
+          "default": 63,
+          "mismatch": 77.9,
+          "cap": 29.3
+        },
+        "60-wet": {
+          "native": 76.3,
+          "default": 74.2,
+          "mismatch": 81.6,
+          "cap": 38.8
+        },
+        "80-dry": {
+          "native": 81.6,
+          "default": 80.1,
+          "mismatch": 74.9,
+          "cap": 62.5
+        },
+        "80-wet": {
+          "native": 86.8,
+          "default": 85.8,
+          "mismatch": 73.2,
+          "cap": 68.5
+        }
+      }
+    },
+    {
+      "id": "lava",
+      "distance": 3000,
+      "p95Kx1000": 5.239,
+      "peakKx1000": 5.638,
+      "moderatePct": 59.2,
+      "strongPct": 22.6,
+      "bends": 13,
+      "bendsPerKm": 4.33,
+      "absCurvatureIntegral": 7.564,
+      "maxDerivativeError": 3.7127397970251885e-9,
+      "slip": {
+        "40-dry": {
+          "native": 28,
+          "default": 21.5,
+          "mismatch": 26.1,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 46.2,
+          "default": 36.9,
+          "mismatch": 40.8,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 69.3,
+          "default": 65,
+          "mismatch": 48.3,
+          "cap": 32.9
+        },
+        "60-wet": {
+          "native": 78,
+          "default": 75.5,
+          "mismatch": 51.8,
+          "cap": 43.7
+        },
+        "80-dry": {
+          "native": 82.8,
+          "default": 81.2,
+          "mismatch": 34.4,
+          "cap": 66.3
+        },
+        "80-wet": {
+          "native": 87.7,
+          "default": 86.7,
+          "mismatch": 32.2,
+          "cap": 71.2
+        }
+      }
+    },
+    {
+      "id": "lava",
+      "distance": 6000,
+      "p95Kx1000": 5.278,
+      "peakKx1000": 5.828,
+      "moderatePct": 58.9,
+      "strongPct": 20.3,
+      "bends": 27,
+      "bendsPerKm": 4.5,
+      "absCurvatureIntegral": 14.919,
+      "maxDerivativeError": 3.955797724108923e-9,
+      "slip": {
+        "40-dry": {
+          "native": 26.1,
+          "default": 17.5,
+          "mismatch": 27.7,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 45,
+          "default": 36.3,
+          "mismatch": 50.1,
+          "cap": 0.7
+        },
+        "60-dry": {
+          "native": 69.5,
+          "default": 63,
+          "mismatch": 62.8,
+          "cap": 34
+        },
+        "60-wet": {
+          "native": 78.3,
+          "default": 74.2,
+          "mismatch": 65.3,
+          "cap": 43.1
+        },
+        "80-dry": {
+          "native": 83.1,
+          "default": 80.1,
+          "mismatch": 46.5,
+          "cap": 66.4
+        },
+        "80-wet": {
+          "native": 87.9,
+          "default": 85.8,
+          "mismatch": 43.1,
+          "cap": 71.5
+        }
+      }
+    },
+    {
+      "id": "alien",
+      "distance": 3000,
+      "p95Kx1000": 5.587,
+      "peakKx1000": 6.185,
+      "moderatePct": 65,
+      "strongPct": 23.9,
+      "bends": 15,
+      "bendsPerKm": 5,
+      "absCurvatureIntegral": 8.232,
+      "maxDerivativeError": 5.891806824538659e-9,
+      "slip": {
+        "40-dry": {
+          "native": 32.6,
+          "default": 21.5,
+          "mismatch": 39.1,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 55.4,
+          "default": 36.9,
+          "mismatch": 63.6,
+          "cap": 3.8
+        },
+        "60-dry": {
+          "native": 73.7,
+          "default": 65,
+          "mismatch": 81.1,
+          "cap": 41.9
+        },
+        "60-wet": {
+          "native": 81.2,
+          "default": 75.5,
+          "mismatch": 84.4,
+          "cap": 53.8
+        },
+        "80-dry": {
+          "native": 85.4,
+          "default": 81.2,
+          "mismatch": 78.5,
+          "cap": 71
+        },
+        "80-wet": {
+          "native": 89.5,
+          "default": 86.7,
+          "mismatch": 76.6,
+          "cap": 75.5
+        }
+      }
+    },
+    {
+      "id": "alien",
+      "distance": 6000,
+      "p95Kx1000": 5.601,
+      "peakKx1000": 6.185,
+      "moderatePct": 64.5,
+      "strongPct": 23.6,
+      "bends": 30,
+      "bendsPerKm": 5,
+      "absCurvatureIntegral": 16.424,
+      "maxDerivativeError": 5.891806824538659e-9,
+      "slip": {
+        "40-dry": {
+          "native": 31.7,
+          "default": 17.5,
+          "mismatch": 36.8,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 54.8,
+          "default": 36.3,
+          "mismatch": 63.1,
+          "cap": 3.8
+        },
+        "60-dry": {
+          "native": 73.3,
+          "default": 63,
+          "mismatch": 81.5,
+          "cap": 41.5
+        },
+        "60-wet": {
+          "native": 81,
+          "default": 74.2,
+          "mismatch": 83.7,
+          "cap": 53.3
+        },
+        "80-dry": {
+          "native": 85.1,
+          "default": 80.1,
+          "mismatch": 76.7,
+          "cap": 70.7
+        },
+        "80-wet": {
+          "native": 89.3,
+          "default": 85.8,
+          "mismatch": 74.6,
+          "cap": 75.1
+        }
+      }
+    },
+    {
+      "id": "candy",
+      "distance": 3000,
+      "p95Kx1000": 3.912,
+      "peakKx1000": 4.281,
+      "moderatePct": 44.2,
+      "strongPct": 4,
+      "bends": 11,
+      "bendsPerKm": 3.67,
+      "absCurvatureIntegral": 5.815,
+      "maxDerivativeError": 3.322016012101414e-9,
+      "slip": {
+        "40-dry": {
+          "native": 12.6,
+          "default": 21.5,
+          "mismatch": 20.5,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 31.6,
+          "default": 36.9,
+          "mismatch": 40.9,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 61.9,
+          "default": 65,
+          "mismatch": 68.7,
+          "cap": 21.4
+        },
+        "60-wet": {
+          "native": 73.5,
+          "default": 75.5,
+          "mismatch": 72.7,
+          "cap": 29.4
+        },
+        "80-dry": {
+          "native": 79.6,
+          "default": 81.2,
+          "mismatch": 60.8,
+          "cap": 57.2
+        },
+        "80-wet": {
+          "native": 85.6,
+          "default": 86.7,
+          "mismatch": 57,
+          "cap": 64.7
+        }
+      }
+    },
+    {
+      "id": "candy",
+      "distance": 6000,
+      "p95Kx1000": 3.931,
+      "peakKx1000": 4.296,
+      "moderatePct": 44.3,
+      "strongPct": 4.3,
+      "bends": 22,
+      "bendsPerKm": 3.67,
+      "absCurvatureIntegral": 11.584,
+      "maxDerivativeError": 3.5080318224953166e-9,
+      "slip": {
+        "40-dry": {
+          "native": 12.3,
+          "default": 17.5,
+          "mismatch": 19.5,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 31.8,
+          "default": 36.3,
+          "mismatch": 46.9,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 61.3,
+          "default": 63,
+          "mismatch": 74.9,
+          "cap": 20.8
+        },
+        "60-wet": {
+          "native": 73,
+          "default": 74.2,
+          "mismatch": 80.8,
+          "cap": 30
+        },
+        "80-dry": {
+          "native": 79.2,
+          "default": 80.1,
+          "mismatch": 76.2,
+          "cap": 56.7
+        },
+        "80-wet": {
+          "native": 85.2,
+          "default": 85.8,
+          "mismatch": 75.1,
+          "cap": 64
+        }
+      }
+    },
+    {
+      "id": "ocean",
+      "distance": 3000,
+      "p95Kx1000": 1.753,
+      "peakKx1000": 1.774,
+      "moderatePct": 0,
+      "strongPct": 0,
+      "bends": 0,
+      "bendsPerKm": 0,
+      "absCurvatureIntegral": 2.467,
+      "maxDerivativeError": 8.635014858097284e-10,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 21.5,
+          "mismatch": 17.2,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 0,
+          "default": 36.9,
+          "mismatch": 31.5,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 17.7,
+          "default": 65,
+          "mismatch": 66.3,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 30.5,
+          "default": 75.5,
+          "mismatch": 79.7,
+          "cap": 0
+        },
+        "80-dry": {
+          "native": 36.4,
+          "default": 81.2,
+          "mismatch": 81.8,
+          "cap": 11.2
+        },
+        "80-wet": {
+          "native": 59,
+          "default": 86.7,
+          "mismatch": 86.1,
+          "cap": 21
+        }
+      }
+    },
+    {
+      "id": "ocean",
+      "distance": 6000,
+      "p95Kx1000": 1.756,
+      "peakKx1000": 1.774,
+      "moderatePct": 0,
+      "strongPct": 0,
+      "bends": 0,
+      "bendsPerKm": 0,
+      "absCurvatureIntegral": 5.12,
+      "maxDerivativeError": 8.671033851874455e-10,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 17.5,
+          "mismatch": 13.8,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 0,
+          "default": 36.3,
+          "mismatch": 31,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 19.4,
+          "default": 63,
+          "mismatch": 64.4,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 33.6,
+          "default": 74.2,
+          "mismatch": 79.3,
+          "cap": 0
+        },
+        "80-dry": {
+          "native": 40.1,
+          "default": 80.1,
+          "mismatch": 81.3,
+          "cap": 12.3
+        },
+        "80-wet": {
+          "native": 60.4,
+          "default": 85.8,
+          "mismatch": 84.5,
+          "cap": 23.1
+        }
+      }
+    },
+    {
+      "id": "sakura",
+      "distance": 3000,
+      "p95Kx1000": 4.16,
+      "peakKx1000": 4.583,
+      "moderatePct": 35.8,
+      "strongPct": 6.5,
+      "bends": 7,
+      "bendsPerKm": 2.33,
+      "absCurvatureIntegral": 5.042,
+      "maxDerivativeError": 2.9715922318304666e-9,
+      "slip": {
+        "40-dry": {
+          "native": 15.1,
+          "default": 21.5,
+          "mismatch": 21,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 27.2,
+          "default": 36.9,
+          "mismatch": 43.2,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 46.1,
+          "default": 65,
+          "mismatch": 68.7,
+          "cap": 20.2
+        },
+        "60-wet": {
+          "native": 57.6,
+          "default": 75.5,
+          "mismatch": 76.4,
+          "cap": 26.1
+        },
+        "80-dry": {
+          "native": 65.5,
+          "default": 81.2,
+          "mismatch": 65.8,
+          "cap": 43.1
+        },
+        "80-wet": {
+          "native": 72.7,
+          "default": 86.7,
+          "mismatch": 63.8,
+          "cap": 48.1
+        }
+      }
+    },
+    {
+      "id": "sakura",
+      "distance": 6000,
+      "p95Kx1000": 4.232,
+      "peakKx1000": 4.639,
+      "moderatePct": 40.9,
+      "strongPct": 7.1,
+      "bends": 16,
+      "bendsPerKm": 2.67,
+      "absCurvatureIntegral": 10.704,
+      "maxDerivativeError": 2.9715922318304666e-9,
+      "slip": {
+        "40-dry": {
+          "native": 14.7,
+          "default": 17.5,
+          "mismatch": 19.6,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 31.2,
+          "default": 36.3,
+          "mismatch": 44.8,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 50.2,
+          "default": 63,
+          "mismatch": 69.6,
+          "cap": 22.1
+        },
+        "60-wet": {
+          "native": 60.3,
+          "default": 74.2,
+          "mismatch": 74.9,
+          "cap": 30
+        },
+        "80-dry": {
+          "native": 67,
+          "default": 80.1,
+          "mismatch": 64.8,
+          "cap": 47.4
+        },
+        "80-wet": {
+          "native": 74.8,
+          "default": 85.8,
+          "mismatch": 63.2,
+          "cap": 52
+        }
+      }
+    },
+    {
+      "id": "egypt",
+      "distance": 3000,
+      "p95Kx1000": 1.922,
+      "peakKx1000": 2.062,
+      "moderatePct": 2.9,
+      "strongPct": 0,
+      "bends": 2,
+      "bendsPerKm": 0.67,
+      "absCurvatureIntegral": 2.702,
+      "maxDerivativeError": 7.523985371370168e-10,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 21.5,
+          "mismatch": 17.2,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 0,
+          "default": 36.9,
+          "mismatch": 31.5,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 18,
+          "default": 65,
+          "mismatch": 64,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 36.7,
+          "default": 75.5,
+          "mismatch": 79.1,
+          "cap": 0
+        },
+        "80-dry": {
+          "native": 47.9,
+          "default": 81.2,
+          "mismatch": 80.5,
+          "cap": 12.4
+        },
+        "80-wet": {
+          "native": 61.7,
+          "default": 86.7,
+          "mismatch": 84.8,
+          "cap": 20.7
+        }
+      }
+    },
+    {
+      "id": "egypt",
+      "distance": 6000,
+      "p95Kx1000": 1.882,
+      "peakKx1000": 2.062,
+      "moderatePct": 1.5,
+      "strongPct": 0,
+      "bends": 2,
+      "bendsPerKm": 0.33,
+      "absCurvatureIntegral": 5.298,
+      "maxDerivativeError": 7.606804955893887e-10,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 17.5,
+          "mismatch": 13.8,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 0,
+          "default": 36.3,
+          "mismatch": 31,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 17.8,
+          "default": 63,
+          "mismatch": 63.5,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 33.9,
+          "default": 74.2,
+          "mismatch": 78.3,
+          "cap": 0
+        },
+        "80-dry": {
+          "native": 45.9,
+          "default": 80.1,
+          "mismatch": 79.2,
+          "cap": 12.6
+        },
+        "80-wet": {
+          "native": 61,
+          "default": 85.8,
+          "mismatch": 83.1,
+          "cap": 21.2
+        }
+      }
+    },
+    {
+      "id": "moon",
+      "distance": 3000,
+      "p95Kx1000": 3.567,
+      "peakKx1000": 3.76,
+      "moderatePct": 39.7,
+      "strongPct": 0,
+      "bends": 11,
+      "bendsPerKm": 3.67,
+      "absCurvatureIntegral": 5.303,
+      "maxDerivativeError": 2.1819960209328026e-9,
+      "slip": {
+        "40-dry": {
+          "native": 9,
+          "default": 21.5,
+          "mismatch": 17.8,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 23.7,
+          "default": 36.9,
+          "mismatch": 43.6,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 58.1,
+          "default": 65,
+          "mismatch": 77.9,
+          "cap": 16.9
+        },
+        "60-wet": {
+          "native": 70.8,
+          "default": 75.5,
+          "mismatch": 84,
+          "cap": 22.8
+        },
+        "80-dry": {
+          "native": 77.4,
+          "default": 81.2,
+          "mismatch": 77.8,
+          "cap": 53.2
+        },
+        "80-wet": {
+          "native": 83.9,
+          "default": 86.7,
+          "mismatch": 76,
+          "cap": 61
+        }
+      }
+    },
+    {
+      "id": "moon",
+      "distance": 6000,
+      "p95Kx1000": 3.591,
+      "peakKx1000": 3.886,
+      "moderatePct": 40.3,
+      "strongPct": 0,
+      "bends": 19,
+      "bendsPerKm": 3.17,
+      "absCurvatureIntegral": 10.825,
+      "maxDerivativeError": 2.258778478061302e-9,
+      "slip": {
+        "40-dry": {
+          "native": 8.6,
+          "default": 17.5,
+          "mismatch": 16.3,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 25.6,
+          "default": 36.3,
+          "mismatch": 45,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 58.9,
+          "default": 63,
+          "mismatch": 79.1,
+          "cap": 18.2
+        },
+        "60-wet": {
+          "native": 71.4,
+          "default": 74.2,
+          "mismatch": 86.1,
+          "cap": 24.4
+        },
+        "80-dry": {
+          "native": 77.9,
+          "default": 80.1,
+          "mismatch": 80,
+          "cap": 54.1
+        },
+        "80-wet": {
+          "native": 84.2,
+          "default": 85.8,
+          "mismatch": 78.4,
+          "cap": 61.8
+        }
+      }
+    },
+    {
+      "id": "giant",
+      "distance": 3000,
+      "p95Kx1000": 5.173,
+      "peakKx1000": 5.634,
+      "moderatePct": 46.1,
+      "strongPct": 21.3,
+      "bends": 10,
+      "bendsPerKm": 3.33,
+      "absCurvatureIntegral": 6.885,
+      "maxDerivativeError": 4.6140487749979364e-9,
+      "slip": {
+        "40-dry": {
+          "native": 26.9,
+          "default": 21.5,
+          "mismatch": 34.1,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 36.4,
+          "default": 36.9,
+          "mismatch": 48.3,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 61,
+          "default": 65,
+          "mismatch": 70.1,
+          "cap": 31.2
+        },
+        "60-wet": {
+          "native": 73.2,
+          "default": 75.5,
+          "mismatch": 77.7,
+          "cap": 35
+        },
+        "80-dry": {
+          "native": 79.3,
+          "default": 81.2,
+          "mismatch": 75,
+          "cap": 55.8
+        },
+        "80-wet": {
+          "native": 85.2,
+          "default": 86.7,
+          "mismatch": 74.6,
+          "cap": 64.2
+        }
+      }
+    },
+    {
+      "id": "giant",
+      "distance": 6000,
+      "p95Kx1000": 5.272,
+      "peakKx1000": 5.895,
+      "moderatePct": 48.7,
+      "strongPct": 19.1,
+      "bends": 21,
+      "bendsPerKm": 3.5,
+      "absCurvatureIntegral": 13.824,
+      "maxDerivativeError": 4.6140487749979364e-9,
+      "slip": {
+        "40-dry": {
+          "native": 26.1,
+          "default": 17.5,
+          "mismatch": 32.4,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 39.6,
+          "default": 36.3,
+          "mismatch": 52.4,
+          "cap": 1.1
+        },
+        "60-dry": {
+          "native": 60,
+          "default": 63,
+          "mismatch": 73.9,
+          "cap": 31.6
+        },
+        "60-wet": {
+          "native": 73,
+          "default": 74.2,
+          "mismatch": 80,
+          "cap": 38.3
+        },
+        "80-dry": {
+          "native": 79.5,
+          "default": 80.1,
+          "mismatch": 75.5,
+          "cap": 56.2
+        },
+        "80-wet": {
+          "native": 85.4,
+          "default": 85.8,
+          "mismatch": 74.3,
+          "cap": 62.5
+        }
+      }
+    },
+    {
+      "id": "tropical",
+      "distance": 3000,
+      "p95Kx1000": 1.574,
+      "peakKx1000": 1.753,
+      "moderatePct": 0,
+      "strongPct": 0,
+      "bends": 0,
+      "bendsPerKm": 0,
+      "absCurvatureIntegral": 2.043,
+      "maxDerivativeError": 4.1082334084098504e-10,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 21.5,
+          "mismatch": 17.2,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 0,
+          "default": 36.9,
+          "mismatch": 31.5,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 7.1,
+          "default": 65,
+          "mismatch": 63.2,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 22.2,
+          "default": 75.5,
+          "mismatch": 77,
+          "cap": 0
+        },
+        "80-dry": {
+          "native": 36.4,
+          "default": 81.2,
+          "mismatch": 85.7,
+          "cap": 2.7
+        },
+        "80-wet": {
+          "native": 47.2,
+          "default": 86.7,
+          "mismatch": 86.1,
+          "cap": 10.5
+        }
+      }
+    },
+    {
+      "id": "tropical",
+      "distance": 6000,
+      "p95Kx1000": 1.592,
+      "peakKx1000": 1.753,
+      "moderatePct": 0,
+      "strongPct": 0,
+      "bends": 0,
+      "bendsPerKm": 0,
+      "absCurvatureIntegral": 4.122,
+      "maxDerivativeError": 4.1082334084098504e-10,
+      "slip": {
+        "40-dry": {
+          "native": 0,
+          "default": 17.5,
+          "mismatch": 13.8,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 0,
+          "default": 36.3,
+          "mismatch": 31,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 7.5,
+          "default": 63,
+          "mismatch": 61.5,
+          "cap": 0
+        },
+        "60-wet": {
+          "native": 23.8,
+          "default": 74.2,
+          "mismatch": 76.5,
+          "cap": 0
+        },
+        "80-dry": {
+          "native": 36,
+          "default": 80.1,
+          "mismatch": 83.8,
+          "cap": 2.6
+        },
+        "80-wet": {
+          "native": 47.2,
+          "default": 85.8,
+          "mismatch": 85.2,
+          "cap": 11.3
+        }
+      }
+    },
+    {
+      "id": "carnival",
+      "distance": 3000,
+      "p95Kx1000": 4.91,
+      "peakKx1000": 5.38,
+      "moderatePct": 53,
+      "strongPct": 16.7,
+      "bends": 11,
+      "bendsPerKm": 3.67,
+      "absCurvatureIntegral": 6.964,
+      "maxDerivativeError": 3.242791105952103e-9,
+      "slip": {
+        "40-dry": {
+          "native": 24.9,
+          "default": 21.5,
+          "mismatch": 31.2,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 42,
+          "default": 36.9,
+          "mismatch": 51,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 66.2,
+          "default": 65,
+          "mismatch": 75.9,
+          "cap": 32.7
+        },
+        "60-wet": {
+          "native": 76,
+          "default": 75.5,
+          "mismatch": 79.8,
+          "cap": 40.8
+        },
+        "80-dry": {
+          "native": 81.1,
+          "default": 81.2,
+          "mismatch": 72.3,
+          "cap": 62.5
+        },
+        "80-wet": {
+          "native": 86.4,
+          "default": 86.7,
+          "mismatch": 69.2,
+          "cap": 68.5
+        }
+      }
+    },
+    {
+      "id": "carnival",
+      "distance": 6000,
+      "p95Kx1000": 4.868,
+      "peakKx1000": 5.38,
+      "moderatePct": 50.9,
+      "strongPct": 14.6,
+      "bends": 22,
+      "bendsPerKm": 3.67,
+      "absCurvatureIntegral": 13.494,
+      "maxDerivativeError": 3.548295997302109e-9,
+      "slip": {
+        "40-dry": {
+          "native": 21.7,
+          "default": 17.5,
+          "mismatch": 28.1,
+          "cap": 0
+        },
+        "40-wet": {
+          "native": 39.7,
+          "default": 36.3,
+          "mismatch": 51.6,
+          "cap": 0
+        },
+        "60-dry": {
+          "native": 65.3,
+          "default": 63,
+          "mismatch": 78.1,
+          "cap": 29.7
+        },
+        "60-wet": {
+          "native": 75.6,
+          "default": 74.2,
+          "mismatch": 83.5,
+          "cap": 38.5
+        },
+        "80-dry": {
+          "native": 81.1,
+          "default": 80.1,
+          "mismatch": 78.6,
+          "cap": 61.3
+        },
+        "80-wet": {
+          "native": 86.5,
+          "default": 85.8,
+          "mismatch": 77.2,
+          "cap": 67.7
+        }
+      }
+    }
+  ],
+  "steering": [
+    {
+      "speed": 0,
+      "fps": 30,
+      "t90Ms": 116.7,
+      "gain": 1,
+      "neutral": 0,
+      "firstReverse": -0.31,
+      "end": 1
+    },
+    {
+      "speed": 0,
+      "fps": 60,
+      "t90Ms": 116.7,
+      "gain": 1,
+      "neutral": 0,
+      "firstReverse": -0.31,
+      "end": 1
+    },
+    {
+      "speed": 0,
+      "fps": 120,
+      "t90Ms": 108.3,
+      "gain": 1,
+      "neutral": 0,
+      "firstReverse": -0.169,
+      "end": 1
+    },
+    {
+      "speed": 40,
+      "fps": 30,
+      "t90Ms": 150,
+      "gain": 0.944,
+      "neutral": 0,
+      "firstReverse": -0.246,
+      "end": 1
+    },
+    {
+      "speed": 40,
+      "fps": 60,
+      "t90Ms": 150,
+      "gain": 0.944,
+      "neutral": 0,
+      "firstReverse": -0.246,
+      "end": 1
+    },
+    {
+      "speed": 40,
+      "fps": 120,
+      "t90Ms": 141.7,
+      "gain": 0.944,
+      "neutral": 0,
+      "firstReverse": -0.132,
+      "end": 1
+    },
+    {
+      "speed": 60,
+      "fps": 30,
+      "t90Ms": 183.3,
+      "gain": 0.882,
+      "neutral": 0,
+      "firstReverse": -0.2,
+      "end": 0.999999
+    },
+    {
+      "speed": 60,
+      "fps": 60,
+      "t90Ms": 183.3,
+      "gain": 0.882,
+      "neutral": 0,
+      "firstReverse": -0.2,
+      "end": 0.999999
+    },
+    {
+      "speed": 60,
+      "fps": 120,
+      "t90Ms": 175,
+      "gain": 0.882,
+      "neutral": 0,
+      "firstReverse": -0.106,
+      "end": 0.999999
+    },
+    {
+      "speed": 80,
+      "fps": 30,
+      "t90Ms": 216.7,
+      "gain": 0.82,
+      "neutral": 0,
+      "firstReverse": -0.169,
+      "end": 0.999985
+    },
+    {
+      "speed": 80,
+      "fps": 60,
+      "t90Ms": 216.7,
+      "gain": 0.82,
+      "neutral": 0,
+      "firstReverse": -0.169,
+      "end": 0.999985
+    },
+    {
+      "speed": 80,
+      "fps": 120,
+      "t90Ms": 208.3,
+      "gain": 0.82,
+      "neutral": 0,
+      "firstReverse": -0.088,
+      "end": 0.999985
+    }
+  ],
+  "frameFixture": {
+    "count": 6,
+    "mean": 32.833333333333336,
+    "p50": 16,
+    "p95": 100,
+    "p99": 100,
+    "max": 100,
+    "fps": 30.45685279187817,
+    "low1": 10,
+    "over16_7": 2,
+    "over33_3": 1,
+    "over50": 1
+  },
+  "qualityProfiles": [
+    {
+      "q": "low",
+      "ratio": 0.75,
+      "chunks": 60,
+      "shadows": false,
+      "shadowSize": 1024,
+      "bloom": false,
+      "mapInterval": 80,
+      "trafficRange": 160
+    },
+    {
+      "q": "mid",
+      "ratio": 1,
+      "chunks": 80,
+      "shadows": true,
+      "shadowSize": 1024,
+      "bloom": false,
+      "mapInterval": 80,
+      "trafficRange": 160
+    },
+    {
+      "q": "high",
+      "ratio": 1.6,
+      "chunks": 100,
+      "shadows": true,
+      "shadowSize": 2048,
+      "bloom": true,
+      "mapInterval": 50,
+      "trafficRange": 220
+    }
+  ]
+}
