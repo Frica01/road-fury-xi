@@ -341,3 +341,18 @@ export function driftLabRun(p,{map='road',seed=1,style='technical',difficulty=1,
  }
  const round=v=>+v.toFixed(4);return {map,seed,style,difficulty,wet,mount,distance,completed:s.d>=distance,seconds:round(steps*dt),contacts,gaps,rescues,flights,boostSeconds:round(boostTime),slideSeconds:round(slideTime),counterSeconds:round(counterTime),maxSlip:round(maxSlip),maxSpeed:round(maxSpeed),nitro:round(s.nitro),endD:round(s.d),endX:round(s.x),reward:0,...(record?{trace}:{})};
 }
+
+// DRIFT FINAL: observation-only controller for the actual player input path.
+// No rank, progress gap, force, velocity assignment or free nitro.
+export function driftLiveCommand({style='technical',difficulty=1,d=0,x=0,v=0,nitro=100,curve=0,ahead=0,grade=0,wet=false,gap=null,traffic=[],seed=1,down=false}={}){
+ if(![d,x,v,nitro,curve,ahead,grade].every(Number.isFinite)||down)return {steer:0,throttle:0,brake:0,boost:false};
+ if(style==='straight')return {steer:0,throttle:1,brake:0,boost:false};
+ const cfg=driftLabStyles[style];if(!cfg||!Object.hasOwn(driftLabStyles,style))throw Error('invalid live driver');
+ const c=driftClamp,k=Math.max(Math.abs(curve),Math.abs(ahead)),skill=c(difficulty,0,2);
+ let lane=cfg.lane*Math.sign(curve||1),desired=Math.min(cfg.speed+3*(skill-1),Math.max(32,Math.sqrt(cfg.grip*(.8+.2*skill)*(wet?.72:1)/Math.max(.0001,k))+13));
+ const nearest=traffic.filter(o=>[o.d,o.x,o.v].every(Number.isFinite)&&o.d>=d-4&&o.d-d<Math.max(45,v*cfg.look)).sort((a,b)=>a.d-b.d)[0];
+ if(nearest){const t=c((nearest.d-d)/Math.max(12,v-nearest.v),0,2),projected=nearest.x+(nearest.vx||0)*t;lane=projected>=0?-5:5;if(Math.abs(x-projected)<3&&nearest.d-d<Math.max(20,(v-nearest.v)*.8))desired=Math.min(desired,25);}
+ if(gap){lane=Math.abs(x)>3.8?Math.sign(x)*5.5:seed%2?5.5:-5.5;if(Math.abs(x-lane)>1.6&&gap.distance<Math.max(18,v*.6))desired=Math.min(desired,30);}
+ const steer=c((lane-x)*.7,-1,1),brake=v>desired+2?c((v-desired)/12,.1,1):0,throttle=brake?0:v<desired-1?1:.32;
+ return {steer,throttle,brake,boost:!brake&&!gap&&!nearest&&v>35&&nitro>20&&k<cfg.boostCurve&&Math.abs(grade)<.12&&v<desired+9};
+}
