@@ -26,7 +26,7 @@ try{
  const deleted=mutate('src/game.js',{remove:true});
  assert.throws(()=>S.manifest(deleted,fixtureEnv,'balance'));
  assert(!S.compareProof(original.pwa,S.manifest(deleted,fixtureEnv,'pwa')));
- const mode=mutate('src/game.js',{mode:'100755',data:git(['show',head+':src/game.js'])});
+ const mode=mutate('src/game.js',{mode:'100755',data:cp.execFileSync('git',['show',head+':src/game.js'],{env})});
  assert(!S.compareProof(original.balance,S.manifest(mode,fixtureEnv,'balance')));
  assert.throws(()=>S.manifest(mutate('sw.js',{remove:true}),fixtureEnv,'pwa'));
  const ci=mutate('.github/workflows/ci.yml');

@@ -26,6 +26,8 @@ function checkFiles(paths){
 function plan(){
  const head=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}'),event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),repo=process.env.GITHUB_REPOSITORY,kind=process.env.GITHUB_EVENT_NAME,target=kind==='pull_request'?event.pull_request.base.sha:head,id=Number(process.env.GITHUB_RUN_ID),attempt=Number(process.env.GITHUB_RUN_ATTEMPT);
  if(repo!==cfg.repository)throw Error('Unexpected repository');
+ if(kind==='workflow_dispatch'&&(!/^android-build\//.test(process.env.GITHUB_REF_NAME||'')||process.env.EXPECTED_SHA!==head||!['frica01','github-actions[bot]'].includes((process.env.GITHUB_ACTOR||'').toLowerCase())))throw Error('Unapproved or moved APK archive dispatch');
+ if(!['push','pull_request','workflow_dispatch'].includes(kind))throw Error('Unexpected event');
  let base=null,baseRun=null,why='No proven baseline; FULL',paths=[],required=['full'],reuse=null,scoped={},environment={};
  try{
   if(!ancestor(target,head))throw Error('Target not ancestor');
@@ -40,9 +42,9 @@ function plan(){
    if(!required.includes('full')){try{required=scope.cumulative(E,ad,ad.run(baseRun.id),head,id,required)}catch(e){console.warn('Cannot prove cumulative scopes',e.message);base=null;baseRun=null;required=['full'];why='Incomplete cumulative scope evidence; FULL';}}
   }
   if(kind==='push'&&required.length){
-   const prs=api(root+'/actions/workflows/smart-ci.yml/runs?event=pull_request&status=success&per_page=30').workflow_runs;
+   const prs=[...api(root+'/actions/workflows/smart-ci.yml/runs?event=pull_request&status=success&per_page=30').workflow_runs,...api(root+'/actions/workflows/smart-ci.yml/runs?event=workflow_dispatch&status=success&per_page=30').workflow_runs].sort((a,b)=>b.id-a.id);
    for(const r of prs){
-    if(!E.trustedRun(r,ad.smartId,'pull_request'))continue;
+    if(!E.trustedRun(r,ad.smartId,r.event))continue;
     try{
      const result=E.verifyEvidence(ad.run(r.id),tree,ad);
      if(result.covered.includes('full')||!required.includes('full')&&required.every(g=>result.covered.includes(g))){reuse={id:r.id,attempt:r.run_attempt};why+='; reused exact tree PR '+r.id;break;}

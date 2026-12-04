@@ -87,16 +87,16 @@
 
 - CI47295298768 container已结束：原真实Docker部署、镜像清理、同SHA历史重建回滚、HTTP/WS、两次备份全部成功（历史检出权限修复有效）。新增BuildKit实际导出无缺失但意外放行tools/SLIM_PROBE及9个非生产脚本，原因是!tools/递归允许子文件。保留目录穿越后增加tools/**排除，仅重新放行tools/vendorize.py；原精确集合断言不变。ECR/不同SHA真实存档专项因该失败未执行。合并前序独立诊断mock修复fc319aad，最新完整CI待验。未改游戏、部署运行代码或GPU，不升级、不重打APK、不部署。
 
-## CI REVOLUTION · 极简放行（V4.6，独立候选）
-- 基于已验收main fa866f2c15ca9edfad136f20ab394848f3e94451（PR68/CI47298769155完整成功，main47301885609同树复用）。PR69 APK V4 HEAD d93c4b34bafcee6accce957c283ac248d4224c4e / CI47311564429 不改、不取消；GPU PR66不动。当前仅CI/测试/文档，不升级、不重打正式APK、不部署。
-- 独立Android（复用真实debug构建和模拟器）、APK（原签名证书/包名/版本/三件套及真实HTTP）、HTTPS（隔离Caddy CA验证WSS/HTTP/PWA scope）、Docker（原完整部署/清理/回滚/ECR）路径分类。正式签名/原生及安装包变更在独立FULL未覆盖时仍硬门禁；CI迁移/核心/未知FULL。FULL原regression/container保留并增加真实Android和HTTPS。
-- schema4收据绑定run/attempt/实际树、base run/attempt及reuse source，发布器验证真实workflow id、仓库、精确当前main、Git commit/tree、累计diff、必需job及递归FULL祖先；同树PR可复用，缺失/过期/错误attempt/失败/跳过拒绝。首次迁移自身完整FULL，不冒充已生效；原正式--formal保持精确独立FULL。候选自测与真实CI待回读。
+## APK V4 · 无缝迁移（新授权，独立main候选）
+- DEPLOY SLIM已验收：main fa866f2c15ca9edfad136f20ab394848f3e94451 tree edd6a8e127fa937e3491c151213b4083248a77c2，PR68 CI47298769155全通过（112 files/5666603 bytes、12排除探针、ECR及不同SHA存档回滚），main CI47301885609同树复用。GPU PR66保持独立。
+- 用户新入口 https://www.frica01.cn/road/，明确旧服务全部删除，不考虑旧存档；取消跨Origin自动迁移，不清理设备数据，不接触旧服务。APK V4仅HTTPS固定Host/443/road路径、UA4、versionCode4，原package/signature/原生沉浸/更新器安全校验不变；更新下载由GAME派生新downloads。V3需从新网页手动覆盖安装（旧更新器不跟随重定向）。新Origin独立进度。网页游戏版本、缓存键及原签名V3下载三件套不变直至正式签名。
+- 生产健康检查和smoke WSS子路径同步；新增真实隔离Caddy TLS + HTTP/WSS/APK/PWA作用域CI，保留原FULL；新增Android白名单仪器测试，自动preview。正式签名必须精确SHA独立FULL及Android验收通过后使用原android-stable workflow，更新三件套并回归；当前connector无dispatch动作，必要时用户/Codex触发已有workflow。线上URL访问工具不可达，不能据此断言服务器故障。未部署、未签名、未合并main。
 
-## CI REVOLUTION IV · 精准制导（V4.7 独立候选）
-- 直接读取插件发布4.7.0（pluginrel_6b12940dbc488191820beecd10714baf）的SKILL与专项/迁移合同。前序PR70 ac299f7 CI47313347388 attempt1 FAST、regression、container、https、Android build/emulator全部真实成功；保留，不取消。PR69 d93c4b3、GPU PR66 17fac0a不动。
-- 实际源码核对：Balance四个原测试仅Node builtin及src/racecraft、online-race、vehiclefx、drive-feel、game.js文本（VM截取），package.json模块类型；隔离临时目录执行，不安装未使用的three。SHA256记录输入路径/模式/字节、完整CI/锁配置、实际Node二进制/版本、runner image/arch/kernel；复用仅先验证Balance，浏览器/Docker/Android工具链可变不宣称等价。增加独立实际Balance workflow（FULL与SMART），保留原全量门禁，固定已观察的Node/action版本。新候选待CI。
-- 在原证据链上扩展scope artifact/源run attempt job ID、复算Git输入和目标环境，最新相关失败/取消/缺收据或分页不全阻断；累计未验组保留，旧FULL失败不拆成任意成功组。发布检查器与planner共享验证。初次迁移必须真实FULL及主线/跨SHA/部分失败/负例演练；本轮仅试点代码，其他组跨SHA未实现，尚未全面生效、不合并、不签名、不升级、不部署。
+## APK V4 FINAL · 一体化交付
+- Android CI47304272236 build/emulator成功，实际同证书debug覆盖保留应用数据与OK(3 tests)，非正式签名/非实体设备。累计47304307113 FAST/regression成功，容器隔离Caddy真实CA验证HTTPS/WSS/旧V3 APK HEAD/GET成功，后续PWA浏览器阶段29分钟未完成导致取消（具体阻塞点无进一步日志）。增加有界激活检查、实际CA验证叶证书SPKI局部信任、步骤/进程超时与进度，不降低PWA断言。
+- 用户确认服务器没有安装包，授权一体化交付：原正式签名后GitHub downloads三件套同提交，Docker原COPY生效。部署切换内置真实容器HTTP检查及生产HTTPS检查，对照精确目标commit的元数据，拒绝错误长度/MIME/哈希/元数据/校验文件/跳转；失败恢复旧服务不清理。历史回滚使用自己commit的三件套；新增公网下载失败mock及隔离TLS实际门禁测试。无GitHub运行时拉取、无额外同步服务。不迁移旧存档、不升级网页、不部署；正式V4签名产物尚未生成，现有V3不伪装成V4；connector不能直接dispatch独立FULL/签名，需授权gh/Codex或GitHub UI触发。
 
-## CI REVOLUTION IV · 各司其职（接力候选）
-前序c24f2ae CI47316187339 attempt1 FAST、regression、https、Android构建/模拟器、独立Balance通过；container查询时仍运行，不取消。实际下载artifact15831037152 ZIP SHA256 ae7c307e5c8cd1b3defe2f5994185e59fe229ad8b34778ea3f72e6d5fe5e688c匹配，JSON checkout2106696332c80efbd575e5d11f518079c6b95b22 tree9d358d3 fingerprint d424cbd1edc04638c7d6f7823dcad3a958fff869209898b6f097ef97b5f5a7bc复算一致。跨SHA实测仍待验。
-新增12组scope-contracts.json，Balance/PWA静态组真实隔离命令与文件/资源/CI/锁/Node及Python环境指纹，PWA原真实浏览器仍HTTPS。其他组完整tracked输入观察合同，SMART实际成功后独立观察收据（Android复用原实际构建/模拟器证据）；可变浏览器/SDK/Docker等不开放跨SHA。修正PWA受Dockerfile/smoke影响、Balance受racecraft/drive-feel影响，原生Java/Manifest/XML信任边界保守FULL。新增真实Git临时index负例：文档不同树、共享、增删、模式、CI变更。接力分支保留原CI，待完整迁移、真实跨SHA及失败/取消/主线演练，不合并、不改PR69/GPU、不部署。
+## APK V4 · GitHub Actions 统一归档（V4.8.1）
+- 用户明确要求 Actions 签名后直接写入项目 downloads，不让 Codex 搬运。签名源 d93c4b34bafcee6accce957c283ac248d4224c4e tree865c2898；独立FULL47335681559 attempt1成功，正式签名47338544951 attempt1成功，artifact15842645930 ZIP SHA256 0ec30129aa92e3dd8b27aa73560556517ac0dca6368effde7a48e5b47a2c4675。当前仍V3，禁止重打V4。原workflow新增archive_run_id（本次填47338544951、version_code=4，分支android-build/v4-https-road），跳过签名、验证实际源FULL/签名job/ZIP/原证书与元数据，原导入脚本验证后原子提交三件套至候选分支，正常push，独立job请求新归档SHA FULL。未来仅明确正式workflow运行，原签名job独立只读、不增加签名密钥权限；普通网页更新不打包。新动作待真实验收，不能声明已归档/合并。PR70、GPU和生产不动。
+
+- Actions归档实际失败47349929813（versionCode4）/47350264901（误填5，签名源仍V4）：Git默认quotePath转义开发文档.md，真实差异仅6个允许归档文件，触发误拒绝；真实本地Git复现并改为NUL分隔路径，真实运行时变化仍拒绝。实际下载artifact15842645930 ZIP digest匹配，三件套外含apksigner的APK.idsig辅助文件；允许且仅忽略该已知辅助文件，未知/重复路径仍拒绝，三件套原签名校验不变。实际APK versionCode4、1680210 bytes、SHA256 fa2cd7cee8306a470fa8715c93c102d142f980b5dceacd8cba58f643a0c7ec71。旧失败保留，修复后待新实际CI与手动归档（4/47338544951），不重打、不合并未验收、不部署、不动PR70。

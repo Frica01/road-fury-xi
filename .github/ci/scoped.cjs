@@ -86,7 +86,7 @@ function relatedRuns(E,ad,baseRun,head,currentId){
  const q=E.root+'/actions/workflows/smart-ci.yml/runs?created='+encodeURIComponent('>='+since)+'&per_page=100';
  const list=E.api(q);
  if(list.total_count!==list.workflow_runs.length)throw Error('Incomplete scoped history');
- return list.workflow_runs.filter(r=>r.id!==currentId&&r.id<currentId&&r.id>=baseRun.id&&validSha(r.head_sha)&&E.ancestor(r.head_sha,head)&&(r.event==='push'&&r.head_branch==='main'||r.event==='pull_request')).sort((a,b)=>b.id-a.id);
+ return list.workflow_runs.filter(r=>r.id!==currentId&&r.id<currentId&&r.id>=baseRun.id&&validSha(r.head_sha)&&E.ancestor(r.head_sha,head)&&(r.event==='push'&&r.head_branch==='main'||r.event==='pull_request'||r.event==='workflow_dispatch'&&/^android-build\//.test(r.head_branch))).sort((a,b)=>b.id-a.id);
 }
 function trustedPartial(E,ad,r){
  return r.workflow_id===ad.smartId&&r.repository?.full_name===E.cfg.repository&&r.head_repository?.full_name===E.cfg.repository&&r.status==='completed'&&['success','failure','cancelled','timed_out'].includes(r.conclusion)&&r.path?.split('@')[0]==='.github/workflows/smart-ci.yml';
@@ -94,10 +94,11 @@ function trustedPartial(E,ad,r){
 function inspect(E,ad,r){
  const rr=ad.run(r.id);
  if(!trustedPartial(E,ad,rr)||rr.run_attempt!==r.run_attempt)throw Error('Untrusted/latest attempt changed');
+ if(rr.event==='workflow_dispatch'&&!['frica01','github-actions[bot]'].includes((rr.actor?.login||'').toLowerCase()))throw Error('Unapproved archive dispatch');
  const p=ad.receipt(rr);
  if(p.schema!==4||p.repository!==E.cfg.repository||p.runId!==rr.id||p.attempt!==rr.run_attempt||p.event!==rr.event||!validSha(p.head)||ad.commit(p.head).tree.sha!==p.tree||!Array.isArray(p.required))throw Error('Invalid scoped plan');
  const c=ad.commit(p.head);
- if(rr.event==='push'&&p.head!==rr.head_sha||rr.event==='pull_request'&&(c.parents?.length!==2||c.parents[1].sha!==rr.head_sha))throw Error('Scoped checkout mismatch');
+ if(['push','workflow_dispatch'].includes(rr.event)&&p.head!==rr.head_sha||rr.event==='pull_request'&&(c.parents?.length!==2||c.parents[1].sha!==rr.head_sha))throw Error('Scoped checkout mismatch');
  return {run:rr,plan:p,jobs:ad.jobs(rr)};
 }
 function cumulative(E,ad,baseRun,head,id,required){

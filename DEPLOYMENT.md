@@ -16,9 +16,9 @@
 
 1. 通知玩家维护窗口，结束正在进行的比赛；先确认目标提交已验收。
 2. git fetch origin --tags；git checkout --detach <批准的 SHA 或 tag>；保留原 .env，不修改 Caddy / Nginx 配置或证书。
-3. RF_PUBLIC_HEALTH_URL=https://road.frica01.cn/healthz bash deploy.sh <批准的 SHA 或 tag>（生产须经下方 release-gate；隔离 CI 不设该变量）
+3. RF_PUBLIC_HEALTH_URL=https://www.frica01.cn/road/healthz bash deploy.sh <批准的 SHA 或 tag>（生产须经下方 release-gate；隔离 CI 不设该变量）
 4. bash deploy.sh status；bash deploy.sh logs
-5. 使用已安装依赖的环境执行 python tools/smoke.py https://road.frica01.cn --rooms；真实手机与联机验收。
+5. 使用已安装依赖的环境执行 python tools/smoke.py https://www.frica01.cn/road/ --rooms；真实手机与联机验收。
 
 脚本要求干净 checkout 与目标 SHA 相同，检查现有镜像和固定卷，执行 SQLite 一致性备份及 SHA256，先构建临时候选，固定旧镜像并持久化 pending，再将 road-fury:latest 切换至新镜像，更新容器、核验镜像 ID、本地 healthz，生产按上面的环境变量追加真实 HTTPS healthz。成功写入 journal 后精准删除本项目已知旧标签（历史 git-/retained-/临时候选/回滚及原13.6-rc1）；保护其他容器引用的镜像，拒绝全局 prune、强制删除、按ID删除。失败立即恢复旧镜像和冻结配置，不清理；中断后 rollback 恢复 pending。清理失败只告警、不回滚已健康服务。构建缓存另行人工检查，不自动清理。不会删除卷、备份或其他应用镜像。
 
@@ -40,14 +40,18 @@ pending 时使用保留的旧镜像立即恢复；成功部署后旧镜像已清
 - 本节替代历史每次完整 CI 才能合并、main 再全量、反复验收规则；不解除既有冻结、独立实验或正式发布约束。报告已执行、失败和未执行项，不为例行排队要求用户反复点击。
 
 SMART 分组：logic、audio、pwa、ui、visual、server、docker。规则 .github/ci/policy.json，命令 smart.sh。原 FULL jobs 原样保留。首次无成功 SMART 基线保守回退一次 FULL。本轮工程/测试工具，不改运行时、版本、缓存、玩法。原 main 24805f5 CI 47083513678 成功；新工作流首次运行待核验。
-生产门禁示例：`RF_PUBLIC_HEALTH_URL=https://road.frica01.cn/healthz node .github/ci/release-gate.cjs -- bash deploy.sh $(git rev-parse HEAD)`（手动批准及原部署约束仍有效）。
+生产门禁示例：`RF_PUBLIC_HEALTH_URL=https://www.frica01.cn/road/healthz node .github/ci/release-gate.cjs -- bash deploy.sh $(git rev-parse HEAD)`（手动批准及原部署约束仍有效）。
 
 ## DEPLOY SLIM · 极致精简（候选）
 `.dockerignore` 默认拒绝，标准 Dockerfile 与 ECR 共用生产 COPY 白名单；仅运行源码/素材/下载三件套/入口/requirements/vendorize，排除开发文档、测试、Android工程、Git、CI以及允许目录中的密钥/数据库/本地缓存。`.gitignore` 扩展本地密钥、存档、构建输出；不删除已跟踪文件或历史，保留 `.env.example`、正式 APK、开发档案及服务器 checkout 的 `.git`（历史SHA回滚依赖）。图标SVG源稿移到 docs/art，实际ICO仍在assets并由PWA缓存。Docker context不等于服务器源码或镜像占用；不全局prune，不删除数据卷。CI 新增实际 BuildKit context export、标准/ECR容器HTTP、固定历史候选SHA重建及真实云存档/SQLite备份验证；只在GitHub-hosted runner执行，生产不自动运行。
 
 历史重建的 Git worktree 位于权限0700的私有状态目录中；仅检出源码时临时使用umask022，以匹配镜像非root进程读取源码所需模式。检出结束恢复077，备份、journal保持私有。不要用 `docker compose down --rmi all` 先删旧服务/镜像再构建，失败时将失去即时回退能力。
 
-## V4.6 日常精准放行（迁移候选）
-首次迁移FULL通过并合并前仍执行原规则。之后固定干净当前main，`node .github/ci/release-gate.cjs` 真实核验累计SMART/同树PR及FULL基线证据，普通变更不重复独立FULL；正式签名/重大发布用 `node .github/ci/release-gate.cjs --formal`，原生或签名产物变化未被独立FULL覆盖时默认也阻止窄放行。不能由绿色总状态、旧/过期收据、缺失作业或手工声明放行。通过后人工授权仍必要。保留原部署/备份/回滚；不修改现有生产域名，本分支与APK V4独立。
+## APK V4 · HTTPS 子路径迁移
+生产入口 `https://www.frica01.cn/road/`，Caddy 在现有站点块中使用 `redir /road /road/ 308` 和 `handle_path /road/* { reverse_proxy 127.0.0.1:18080 }`（若 Caddy 在容器中，按实际网络使用可达服务地址，不照搬 localhost）。必须剥离 `/road` 前缀并保留原 Host、HTTPS、WebSocket Upgrade；同源其他游戏路径不变。旧服务已删除，V3 更新器不跟随重定向，首次V4通过新网页下载原签名包覆盖安装；用户明确不迁移旧Origin存档。不操作真实Caddy、不部署。线上新域名待独立核查。
 
-V4.7候选：日常Balance跨SHA仅在真实源job、最新attempt、完整累计范围、输入/环境指纹可复算且首次迁移与真实场景验收通过后可复用；其他组保守执行。正式签名/重大版本仍独立FULL。未完成迁移前保持已生效门禁。
+## V4 APK 一体化交付
+正式签名成功且独立FULL验收后，将 `downloads/ROAD-FURY-XI.apk`、`ROAD-FURY-XI-SHA256.txt`、`android-update.json` 同一提交发布；标准/ECR Dockerfile已COPY该目录，白名单保留。部署每次启动后从容器内部 HTTP 校验三件套与目标 commit 元数据（HEAD/GET/MIME/长度/SHA256/版本/校验文件/no-store，不跟随跳转）。配置RF_PUBLIC_HEALTH_URL的生产切换在公网健康后再做同样HTTPS检查；失败即时恢复旧容器且不清理旧镜像。历史回滚读取历史commit自己的APK元数据，不误用新checkout版本。无需后台同步或玩家请求GitHub；首次V4必须新网页手动下载安装。当前仍为V3下载产物，待正式签名V4更新。未部署。
+
+## V4.8.1 · 正式 APK Actions 自动归档
+在 Android Stable Personal APK 中选择已批准 android-build/ 候选分支，version_code 严格递增。archive_run_id 留空才新建签名；已有正式成功产物填实际 run ID，仅复用归档。源 SHA 独立 FULL 须在签名前成功；真实证书/版本/ZIP/三件套校验通过后一个普通 Git 提交写入 downloads，独立 job 请求新归档SHA的FULL（实际run通过才可合并发布）。不需要Codex单独上传APK；生产仅另行批准，保留现有依赖Git的部署及回滚路径，未验证无Git快照前不切换。

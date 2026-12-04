@@ -53,15 +53,18 @@ function verifyEvidence(run,tree,adapter,depth=0,seen=new Set()){
  requireEvidence(depth<100&&!seen.has(run.id),'Receipt chain cycle or depth exceeded');
  seen=new Set(seen).add(run.id);
  const event=run.event;
- requireEvidence(['push','pull_request'].includes(event)&&trustedRun(run,adapter.smartId,event),'Untrusted or unsuccessful SMART run');
+ requireEvidence(['push','pull_request','workflow_dispatch'].includes(event)&&trustedRun(run,adapter.smartId,event),'Untrusted or unsuccessful SMART run');
+ if(adapter.assertLatest)adapter.assertLatest(run);
  const receipt=adapter.receipt(run);
  requireEvidence(shape(receipt,run,tree,event),'Receipt SHA/tree/attempt mismatch');
  const actual=adapter.commit(receipt.head);
  requireEvidence(actual.tree.sha===tree,'Actual checkout tree mismatch');
  if(event==='push'){
   requireEvidence(run.head_branch==='main'&&receipt.head===run.head_sha,'Not exact main push checkout');
- }else{
+ }else if(event==='pull_request'){
   requireEvidence(actual.parents?.length===2&&actual.parents[1].sha===run.head_sha,'PR checkout not exact tested merge');
+ }else{
+  requireEvidence(receipt.head===run.head_sha&&/^android-build\//.test(run.head_branch)&&['frica01','github-actions[bot]'].includes((run.actor?.login||'').toLowerCase()),'Unapproved archive dispatch checkout');
  }
  let expected=['full'],baseRun=null;
  if(receipt.base!==null){
@@ -78,7 +81,7 @@ function verifyEvidence(run,tree,adapter,depth=0,seen=new Set()){
  if(receipt.reuse){
   requireEvidence(event==='push'&&positive(receipt.reuse.id)&&positive(receipt.reuse.attempt)&&goodJobs(jobs,['FAST CI'],run.run_attempt),'Invalid reuse or FAST failure');
   const source=adapter.run(receipt.reuse.id);
-  requireEvidence(source.run_attempt===receipt.reuse.attempt&&source.event==='pull_request','PR evidence attempt changed');
+  requireEvidence(source.run_attempt===receipt.reuse.attempt&&['pull_request','workflow_dispatch'].includes(source.event),'PR evidence attempt changed');
   const result=verifyEvidence(source,tree,adapter,depth+1,seen);
   requireEvidence(result.covered.includes('full')||(!expected.includes('full')&&expected.every(g=>result.covered.includes(g))),'PR evidence missing required groups');
   // A verified full anchor covers all code. Otherwise verify our own ancestor as well.
@@ -111,7 +114,8 @@ function adapter(){
   return memo(commits,sha,()=>{const c=api(root+'/git/commits/'+sha);requireEvidence(c.sha===sha,'Commit mismatch');try{git('cat-file','-e',sha+'^{commit}')}catch{git('fetch','--no-tags','https://github.com/'+cfg.repository+'.git',sha)}
     requireEvidence(git('rev-parse',sha+'^{tree}')===c.tree.sha,'Local/API tree mismatch');return c;});
  }
- return {smartId,commit,ancestor,diff,run:id=>memo(runs,id,()=>api(root+'/actions/runs/'+id)),receipt:r=>memo(receipts,r.id+':'+r.run_attempt,()=>receiptFor(r)),jobs:r=>memo(jobs,r.id+':'+r.run_attempt,()=>jobsFor(r))};
+ function assertLatest(r){const v=api(root+'/actions/workflows/smart-ci.yml/runs?head_sha='+r.head_sha+'&event='+r.event+'&per_page=100');requireEvidence(v.total_count===v.workflow_runs.length,'Incomplete latest run listing');const newest=v.workflow_runs.filter(x=>x.head_branch===r.head_branch).sort((a,b)=>b.id-a.id)[0];requireEvidence(newest?.id===r.id&&newest.run_attempt===r.run_attempt,'Newer run or attempt invalidates evidence');}
+ return {smartId,commit,ancestor,diff,assertLatest,run:id=>memo(runs,id,()=>api(root+'/actions/runs/'+id)),receipt:r=>memo(receipts,r.id+':'+r.run_attempt,()=>receiptFor(r)),jobs:r=>memo(jobs,r.id+':'+r.run_attempt,()=>jobsFor(r))};
 }
 function selftest(){
  const H='a'.repeat(40),B='b'.repeat(40),P='c'.repeat(40),T='d'.repeat(40),BT='e'.repeat(40),repo=cfg.repository;

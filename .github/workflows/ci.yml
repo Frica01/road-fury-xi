@@ -198,3 +198,18 @@ jobs:
           name: pwa-scope-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pwa-scope.json
           if-no-files-found: error
+
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify actual checkout tree
+        env:
+          EXPECTED_TREE: ${{ inputs.expected_tree }}
+        run: test -z "$EXPECTED_TREE" || test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify committed signed APK and actual HTTP download
+        run: bash .github/ci/smart.sh apk
