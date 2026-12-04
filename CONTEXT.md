@@ -9,7 +9,7 @@
 
 ## 1. 目标、冻结、版本
 - 3D卡通公路格斗街机：速度、打击、随机冒险、创意座驾、好友联机；手机第一、好上手、“再来一局”，避免低龄和堆功能。frozen：UX HOTFIX FINAL已收官，本轮仅明确授权的文档迁移，之后仅明确授权实际故障/发布阻塞修复。不新增玩法、不改运行时、不升级版本、不重打APK、不自动部署。
-- runtime 13.6-RC1 / package 13.6.0-rc.1 / protocol 6 / SW v136rc1p96（仅缓存失效键，运行时版本不变）（实际package.json/sw.js核对），备份 road-fury-save v1、save.mounts可选兼容；非RC2正式发布。网页升级与原生壳正式签名分离。
+- runtime 13.6-RC1 / package 13.6.0-rc.1 / protocol 6 / SW v136rc1p97（仅缓存失效键，运行时版本不变）（实际package.json/sw.js核对），备份 road-fury-save v1、save.mounts可选兼容；非RC2正式发布。网页升级与原生壳正式签名分离。
 - APK归档 downloads/ROAD-FURY-XI.apk（blob 6f4239c441e0f70cb61111cb73419d60986e0ef0）、ROAD-FURY-XI-SHA256.txt、android-update.json。实际元数据 com.frica.roadfuryxi.android / versionCode 3 / 1680210 bytes / SHA256 dfa95b26acd6421d8f6bc3fb4f3d6725569ba29e1324420c4191a8ccc746ef06 / signer SHA256 83621d808df986c94d846dd80dc14ffd47d8defdfd04bccf30e54b72cfeaba23；两摘要文本一致，本轮未重新验证二进制。历史正式签名构建47114088095、FULL47115486839成功；旧preview/edgepreview与正式包独立，临时密钥不可恢复，不保证跨包迁移。实际线上版本、地址、安装状态unknown，无生产操作。
 
 ## 2. 现行决策及替代关系
@@ -70,3 +70,5 @@
 - 用户报告已部署 HTTPS https://road.frica01.cn；服务器、证书及实际拓扑未在本轮实测。main基线 310667944dcbb9960c284cc9a08a71530cbe4988；GPU PR66及长样本QA分支不动。
 - 固定 road-fury:latest，先构建临时标签、旧镜像固定/pending持久化、健康后清理项目已知标签；失败即时恢复、其他容器引用保护、不强制删/全局prune/删数据卷/备份/Caddy；历史SHA及构建配置重建回滚，旧journal缺构建信息且镜像已删需批准历史SHA重部署。生产明确设置 RF_PUBLIC_HEALTH_URL，通过原release-gate，实际HTTPS和生产验收待执行。
 - 浏览器普通点击/键盘/开赛不主动请求全屏；保留显式手动全屏、逻辑横屏、触摸、PWA和APK原生沉浸；APK UA禁止网页全屏竞争。缓存键p96非游戏版本升级。新增反向浏览器测试及部署安全专项，累计FULL待验。未自动部署、未重打APK、未合并main；候选HEAD/PR/CI待回读。
+
+- SITE ICON（独立接力提交，基于PR67原候选8160906）：用户追加网站标签页ICO；原创橙金赛车头盔/青色护目镜，assets/favicon.ico 16/32/48px，SVG源稿，HTML显式链接与PWA缓存、HTTP smoke及ICO格式断言；仅站点图标，不改变APK图标、游戏版本或原生壳。缓存键p97。原PR67独立FULL仍保留，新候选待验。
