@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -204,6 +205,15 @@ def verify_committed():
                 and z.read(NAMES[1]).decode().split()==[digest,NAMES[0]],'Archive metadata/hash mismatch')
         previous=json.loads(subprocess.check_output(['git','show',parent+':downloads/'+NAMES[2]]))
         require(previous['signerSha256']==CERT and previous['versionCode']<meta['versionCode'],'Archive version did not increase')
+    snapshot=subprocess.check_output(['git','archive','--format=tar',target,'--',*sorted(PATHS)])
+    with tarfile.open(fileobj=io.BytesIO(snapshot),mode='r:') as tar:
+        files=[member for member in tar.getmembers() if not member.isdir()]
+        require(len(files)==3 and {member.name for member in files}==PATHS and all(member.isfile() for member in files),
+                'Git archive missing APK trio or nonregular member')
+        for member in files:
+            require(tar.extractfile(member).read()==subprocess.check_output(['git','show',target+':'+member.name]),
+                    'Git archive bytes differ from tracked APK trio')
+    print('PASS real git archive APK trio, regular files, SHA256',hashlib.sha256(snapshot).hexdigest(),flush=True)
     print('PASS actual signed archive provenance',commit,'target',target,'FULL',full_id,'signed',run_id,'artifact',artifact_id,'SHA256',digest,flush=True)
 
 if __name__=='__main__':
