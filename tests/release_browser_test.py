@@ -932,6 +932,10 @@ with sync_playwright() as p:
             assert sample['entered']['phase'] in ('entry','slide') and abs(sample['entered']['slip'])>.025,sample
             assert abs(sample['counter']['slip'])<abs(sample['entered']['slip']) and sample['paused']['slip']==0 and sample['state']['finite'],sample
             drift.evaluate('roadQA.resume()')
+            if m=='road':
+                compare=drift.evaluate("""()=>{const snap=()=>{const s=roadQA.state();return JSON.stringify([s.d,s.x,s.v,s.cash,s.stage,s.nitro,localStorage.length,Object.entries(localStorage).sort()])};const old=snap(),opts={seed:17,style:'technical',difficulty:1,record:true};const a=roadQA.driftCompare(opts),{trace,...plain}=a,b=roadQA.driftCompare({...opts,record:false,replay:trace});return {result:plain,exact:JSON.stringify(plain)===JSON.stringify(b),unchanged:old===snap(),steps:trace.length}}""")
+                assert compare['result']['completed'] and compare['result']['reward']==0 and compare['exact'] and compare['unchanged'] and compare['steps']>100,compare
+                print('PASS REBIRTH deterministic QA compare/replay, no scene or save mutation',flush=True)
             # Previous map screenshots are retained; handling state tested separately.
             drift.evaluate('roadQA.menu()')
             assert not drift.evaluate('roadQA.driftLayoutAudit().experimental')

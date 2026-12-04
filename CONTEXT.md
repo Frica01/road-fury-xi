@@ -57,7 +57,7 @@
 
 ## 6. REBIRTH实验及下一步
 - 01/02/03报告与JSON见docs/rebirth；PR57/58容器More失败、58/59源码合同失败，PR60 CI47269758539 FAST/container已成功、regression查询时运行。PR60 artifact15811815006 165PNG，三实验地图和旧双指/坡/AI等7图已目视；15810553445 24/24 SwiftShader、3–6帧/组、GPU null，非真机。PR61 03cfe065bf415c589fac71d11f511fa776020e00 tree 6292c820060b37ad9073c739699dc7d18b889301 CI47270794362 FAST成功、regression失败（routes_test缺实验变量、roadshape旧curve.drift合同）、container运行中。旧候选保留。
-- 04 [DRIFT-04](docs/rebirth/DRIFT-04.md) / [JSON](docs/rebirth/drift-04.json)；实验计算移到旧运动片段前，旧断言未改；实际V8 108组3km+3组6km+4座驾、固定seed及输入重放通过边界；对照为独立QA同核控制器，不是真实可见AI竞速/真人实测，动态障碍碰撞为代理。所有策略无收益，无存档/协议/ghost变更，main冻结。RISK-05：新完整Node/FULL/双指漂移/音频/实际动态碰撞/真机待验。候选自身HEAD/PR/CI待回读。
+- 04 [DRIFT-04](docs/rebirth/DRIFT-04.md) / [JSON](docs/rebirth/drift-04.json)；实验计算移到旧运动片段前，旧断言未改；实际V8 首轮及末次各108组3km（最终难度63.34/59.88/57.07s）、3组6km+4座驾、3311tick精确重放及负向桥/障碍/无输入/NaN；旧运动片段与main完全一致；莽冲更快风险保留；对照为独立QA同核控制器，不是真实可见AI竞速/真人实测，动态障碍碰撞为代理。所有策略无收益，无存档/协议/ghost变更，main冻结。RISK-05：新完整Node/FULL/双指漂移/音频/实际动态碰撞/真机待验。候选自身HEAD/PR/CI待回读。
 - 下一步需授权DRIFT FINAL · 炉火纯青：先核查累计CI及实际三图/新双指/飞跃/断桥/复位产物，验证旧运动合同、真实音频、真实场景净空和对照数据，仅修确认失败；明确实验与正式驾驶边界，原FULL不降，不合并main、不升级、不重打APK、不部署。GPU阶段后续独立授权。
 
 ## 7. 历史索引

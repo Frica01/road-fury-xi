@@ -311,7 +311,7 @@ export function driftLabRun(p,{map='road',seed=1,style='technical',difficulty=1,
  function collision(o,d0,x0,d1,x1,t){const a=at(o,t),b=at(o,t+dt);let lo=0,hi=1;for(const [a0,b0,h] of [[d0-a.d,d1-b.d,2.65],[x0-a.x,x1-b.x,o.half+.88]]){const delta=b0-a0;if(Math.abs(delta)<1e-9){if(Math.abs(a0)>h)return false;}else{const l=(-h-a0)/delta,u=(h-a0)/delta;lo=Math.max(lo,Math.min(l,u));hi=Math.min(hi,Math.max(l,u));}}return lo<=hi;}
  for(;steps<10800&&s.d<distance;steps++){
   time=steps*dt;const sf=p.surface(map,s.d,s.x),gr=p.grade(map,s.d,s.x,profile),k=p.curve(map,s.d),forward=s.d+Math.max(20,s.v*cfg.look*(.8+.2*difficulty)),ahead=Math.max(Math.abs(k),Math.abs(p.curve(map,forward)),Math.abs(p.curve(map,(s.d+forward)/2))),gap=p.crossing(map,s.d,190);
-  let targetX=cfg.lane*Math.sign(k||1),desired=Math.min(cfg.speed+3*(difficulty-1),Math.max(32,Math.sqrt(cfg.grip*(wet?.72:1)/Math.max(.0001,ahead))+13));
+  let targetX=cfg.lane*Math.sign(k||1),desired=Math.min(cfg.speed+3*(difficulty-1),Math.max(32,Math.sqrt(cfg.grip*(.80+.20*difficulty)*(wet?.72:1)/Math.max(.0001,ahead))+13));
   const nearest=obs.map(o=>({o,...at(o,time)})).filter(o=>o.d>=s.d-4&&o.d-s.d<Math.max(45,s.v*cfg.look)).sort((a,b)=>a.d-b.d)[0];
   if(nearest){const projected=at(nearest.o,time+Math.max(0,nearest.d-s.d)/Math.max(12,s.v));targetX=projected.x>=0?-4.6:4.6;if(Math.abs(s.x-projected.x)<2.4&&nearest.d-s.d<Math.max(18,s.v*.55))desired=Math.min(desired,32);}
   if(gap){targetX=Math.abs(s.x)>3.8?Math.sign(s.x)*5.5:(seed%2?5.5:-5.5);if(Math.abs(s.x-targetX)>1.6&&gap.distance<Math.max(18,s.v*.60))desired=Math.min(desired,30);}
