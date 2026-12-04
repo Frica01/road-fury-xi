@@ -8,6 +8,9 @@ case "${1:-}" in
   audio)
     node tests/soundtrack_test.mjs
     node tests/mount_voice_test.mjs
+    python -m pip install playwright
+    python -m playwright install --with-deps chromium
+    python tests/audio_browser_test.py
     ;;
   pwa)
     python tools/release_check.py
@@ -39,6 +42,28 @@ case "${1:-}" in
     python tests/guest_save_test.py
     python tests/android_download_test.py
     for test in tests/online_race_rules_test.py tests/online_ai_test.py tests/online_combat_test.py tests/online_world_test.py tests/online_escape_test.py tests/online_reconnect_test.py tests/online_resilience_ui_test.py tests/online_escape_ui_test.py; do python "$test"; done
+    ;;
+  apk)
+    python -m pip install -r requirements.txt httpx
+    python tests/android_download_test.py
+    trap 'docker compose -f compose.yaml down' EXIT
+    docker compose -f compose.yaml up -d --build --wait
+    python tests/android_download_test.py http://127.0.0.1:18080
+    ;;
+  balance)
+    npm install --ignore-scripts --no-audit --no-fund
+    for test in tests/rival_balance_test.mjs tests/mount_balance_test.mjs tests/nitro_balance_test.mjs tests/shared_loot_test.mjs; do node "$test"; done
+    ;;
+  performance)
+    npm install --ignore-scripts --no-audit --no-fund
+    node tests/performance_n_test.mjs
+    node tests/jump_performance_test.mjs
+    python -m pip install playwright
+    python -m playwright install --with-deps chromium
+    trap 'docker compose -f compose.yaml down' EXIT
+    docker compose -f compose.yaml up -d --build --wait
+    mkdir -p "$RF_UI_EVIDENCE"
+    python tools/performance_benchmark.py http://127.0.0.1:18080 --suite smoke --output "$RF_UI_EVIDENCE/performance.json"
     ;;
   docker)
     bash -n deploy.sh rollback.sh

@@ -1,3 +1,8 @@
+## CI REVOLUTION III（2026-12-04 当前有效）
+- 固定通用Skill 3.0源 https://github.com/Frica01/road-fury-xi/blob/c1452c689ed5b1998688aa87f44c6f63a16e0c47/.agents/skills/game-development-workflow/SKILL.md ，先读原文及项目Skill实际映射。
+- 独立Audio只执行Node及真实Web Audio，不加载GPU；APK专属下载测试执行HTTP/SHA256，不跑完整旅程；balance/performance专项按项目映射。共享核心/未知/签名及CI迁移FULL，不降旧门禁。累计待验差异与实际checkout树收据，独立FULL生产门禁不变。
+- 每轮成果、适用动漫示意（非实机）、证据、下一阶段2–4项及轻量预演/一键继续；无授权则收官。已授权滚动开发，不以CI排队阻塞，不为同步修改待验候选；不升级版本、不自动部署。
+
 ## CI REVOLUTION · 极速交付（2026-12-03，当前有效）
 
 - FAST 检查语法/分类自测，SMART 根据 Git Diff 选择专项组；仅监听 main push 与目标 main 的 PR，同 ref 过时 SMART 自动取消。main 从最近成功 SMART 的可证明祖先累计 diff，覆盖失败/取消轮次；无可靠基线、未知路径、核心/依赖/CI 改动保守回退 FULL。纯文档且无累计待验代码只做工程自测。仅可证明同一完整树、全部原 FULL 作业通过时复用 PR 证据，不算新 SHA 正式发布凭证。

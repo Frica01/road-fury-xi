@@ -32,35 +32,81 @@ function checkFiles(paths){
   else if(/\.json$/.test(p))JSON.parse(fs.readFileSync(p,'utf8'));
  }
 }
+
+const os=require('node:os'),path=require('node:path');
+function jobsCover(jobs,groups){
+ const pass=n=>jobs.some(j=>j.name===n&&j.status==='completed'&&j.conclusion==='success');
+ return pass('FAST CI')&&(cfg.fullJobs.every(n=>pass('FULL fallback / '+n))||(!groups.includes('full')&&groups.every(g=>pass('SMART '+g))));
+}
+function receiptCovers(receipt,run,tree,groups,jobs,repo){
+ return receipt?.schema===3&&receipt.repository===repo&&receipt.event==='pull_request'&&receipt.runId===run.id&&receipt.tree===tree&&/^[0-9a-f]{40}$/.test(receipt.head)&&run.status==='completed'&&run.conclusion==='success'&&run.event==='pull_request'&&jobsCover(jobs,groups);
+}
+function newestBaseline(runs,head,target,currentId,isAncestor){
+ return runs.find(r=>r.id!==currentId&&r.head_sha!==head&&r.status==='completed'&&r.conclusion==='success'&&r.event==='push'&&isAncestor(r.head_sha,head)&&isAncestor(r.head_sha,target))?.head_sha||null;
+}
+function getReceipt(repo,runId){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'rf-ci-receipt-'));
+ try{
+  cp.execFileSync('gh',['run','download',String(runId),'--repo',repo,'--name','ci-checkout-receipt','--dir',dir],{stdio:'pipe',timeout:30000});
+  return JSON.parse(fs.readFileSync(path.join(dir,'ci-checkout-receipt.json'),'utf8'));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+}
+function evidenceSelftest(){
+ const repo=cfg.repository,tree='a'.repeat(40),head='b'.repeat(40),receipt={schema:3,repository:repo,event:'pull_request',runId:7,tree,head},run={id:7,event:'pull_request',status:'completed',conclusion:'success'},ok=name=>({name,status:'completed',conclusion:'success'}),jobs=[ok('FAST CI'),ok('SMART audio'),ok('SMART pwa')];
+ assert(receiptCovers(receipt,run,tree,['audio','pwa'],jobs,repo));
+ assert(!receiptCovers(receipt,run,head,['audio'],jobs,repo));
+ assert(!receiptCovers(null,run,tree,['audio'],jobs,repo));
+ assert(!receiptCovers(receipt,{...run,conclusion:'cancelled'},tree,['audio'],jobs,repo));
+ assert(!receiptCovers(receipt,run,tree,['audio','visual'],jobs,repo));
+ assert(!receiptCovers(receipt,run,tree,['audio'],jobs.slice(1),repo));
+ assert(!receiptCovers(receipt,run,tree,['full'],jobs,repo));
+ const fullJobs=[ok('FAST CI'),...cfg.fullJobs.map(n=>ok('FULL fallback / '+n))];
+ assert(receiptCovers(receipt,run,tree,['full'],fullJobs,repo));
+ assert(!receiptCovers(receipt,run,tree,['full'],fullJobs.slice(0,-1),repo));
+ const runs=[{id:4,head_sha:'bad',event:'push',status:'completed',conclusion:'failure'},{id:3,head_sha:'cancel',event:'push',status:'completed',conclusion:'cancelled'},{id:2,head_sha:'different',event:'push',status:'completed',conclusion:'success'},{id:1,head_sha:'old',event:'push',status:'completed',conclusion:'success'}];
+ assert.equal(newestBaseline(runs,'head','target',5,a=>a==='old'),'old');
+ assert.equal(newestBaseline(runs,'head','target',5,()=>false),null);
+ const mix=['src/mount-voice.js','tests/android_download_test.py','tests/rival_balance_test.mjs'];
+ assert.deepEqual(classify(mix,cfg.rules),['apk','audio','balance','pwa']);
+ assert.deepEqual(classify([...mix,'src/game.js'],cfg.rules),['full']);
+ const shell=fs.readFileSync('.github/ci/smart.sh','utf8');
+ for(const g of cfg.groups)assert(shell.includes('  '+g+')'),g);
+ for(const m of shell.matchAll(/(?:tests|tools)\/[a-z0-9_]+\.(?:py|mjs|cjs)/g))assert(fs.existsSync(m[0]),m[0]);
+ console.log('PASS tree receipts, cumulative failure/cancellation, mixed routing and executable entry inventory');
+}
 function plan(){
- const head=git('rev-parse','HEAD'),event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),repo=process.env.GITHUB_REPOSITORY;
+ const head=git('rev-parse','HEAD'),tree=git('rev-parse','HEAD^{tree}'),event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')),repo=process.env.GITHUB_REPOSITORY,kind=process.env.GITHUB_EVENT_NAME,target=kind==='pull_request'?event.pull_request.base.sha:head;
  let base=null,why='';
- if(process.env.GITHUB_EVENT_NAME==='pull_request'){
-  const candidate=event.pull_request.base.sha;if(ancestor(candidate,head))base=candidate;
-  why='PR merged-tree comparison';
- }else{
-  try{const runs=api('repos/'+repo+'/actions/workflows/smart-ci.yml/runs?branch=main&event=push&status=success&per_page=100').workflow_runs;
-   base=runs.find(r=>r.id!==Number(process.env.GITHUB_RUN_ID)&&r.head_sha!==head&&ancestor(r.head_sha,head))?.head_sha||null;
-  }catch(e){console.warn('No proven previous baseline:',e.message)}
-  why=base?'cumulative main changes since successful SMART CI':'no proven baseline; fail closed to FULL';
- }
+ try{
+  if(!ancestor(target,head))throw Error('target is not ancestor of checkout');
+  const runs=api('repos/'+repo+'/actions/workflows/smart-ci.yml/runs?branch=main&event=push&status=success&per_page=100').workflow_runs;
+  base=newestBaseline(runs,head,target,Number(process.env.GITHUB_RUN_ID),ancestor);
+ }catch(e){console.warn('No proven previous main baseline:',e.message)}
+ why=base?'cumulative changes since successful main SMART (actual checkout)':'no proven baseline; fail closed to FULL';
  let paths=[],groups=['full'];
  if(base){
   paths=cp.execFileSync('git',['diff','--name-only','--no-renames','-z',base,head],{encoding:'utf8',maxBuffer:32*1024*1024}).split('\0').filter(Boolean);
   groups=classify(paths,cfg.rules);checkFiles(paths);
  }
- // Reuse only a successful FULL PR with identical tree, not as release evidence.
- if(groups.includes('full')&&process.env.GITHUB_EVENT_NAME==='push'){
-  try{const tree=git('rev-parse','HEAD^{tree}'),runs=api('repos/'+repo+'/actions/workflows/smart-ci.yml/runs?event=pull_request&status=success&per_page=30').workflow_runs;
-   for(const r of runs){if(api('repos/'+repo+'/git/commits/'+r.head_sha).tree.sha!==tree)continue;
+ const required=[...groups];
+ if(groups.length&&kind==='push'){
+  try{
+   const runs=api('repos/'+repo+'/actions/workflows/smart-ci.yml/runs?event=pull_request&status=success&per_page=30').workflow_runs;
+   for(const r of runs){
+    if(r.head_repository?.full_name!==repo)continue;
+    const artifacts=api('repos/'+repo+'/actions/runs/'+r.id+'/artifacts?per_page=100').artifacts;
+    if(!artifacts.some(a=>a.name==='ci-checkout-receipt'&&!a.expired))continue;
+    let receipt;try{receipt=getReceipt(repo,r.id)}catch(e){console.warn('Receipt unavailable:',r.id,e.message);continue;}
+    if(receipt.tree!==tree)continue;
     const jobs=api('repos/'+repo+'/actions/runs/'+r.id+'/jobs?per_page=100').jobs;
-    if(cfg.fullJobs.every(n=>jobs.some(j=>j.name==='FULL fallback / '+n&&j.status==='completed'&&j.conclusion==='success'))){groups=[];why+='; reused identical fully tested PR tree '+r.id;break;}
+    if(receiptCovers(receipt,r,tree,groups,jobs,repo)){groups=[];why+='; reused identical actual checkout tree '+r.id;break;}
    }
-  }catch(e){console.warn('No reusable FULL evidence; running fallback:',e.message)}
+  }catch(e){console.warn('No reusable PR evidence; run planned checks:',e.message)}
  }
- const full=groups.includes('full'),selected=full?[]:groups;
- console.log(JSON.stringify({head,base,why,paths,full,groups:selected},null,2));
- fs.appendFileSync(process.env.GITHUB_OUTPUT,'full='+full+'\ngroups='+JSON.stringify(selected)+'\n');
- if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## CI plan\n- Base: '+(base||'unproven')+'\n- Head: '+head+'\n- '+why+'\n- '+(full?'FULL fallback':selected.length?'SMART: '+selected.join(', '):'No game tests selected')+'\n');
+ const full=groups.includes('full'),selected=full?[]:groups,receipt={schema:3,repository:repo,event:kind,runId:Number(process.env.GITHUB_RUN_ID),head,tree,base,required,full,groups:selected,why};
+ fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'ci-checkout-receipt.json'),JSON.stringify(receipt,null,2));
+ console.log(JSON.stringify({...receipt,paths},null,2));
+ fs.appendFileSync(process.env.GITHUB_OUTPUT,'full='+full+'\ngroups='+JSON.stringify(selected)+'\ntree='+tree+'\n');
+ if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## CI plan\n- Base: '+(base||'unproven')+'\n- Head: '+head+'\n- Actual tree: '+tree+'\n- '+why+'\n- '+(full?'FULL fallback':selected.length?'SMART: '+selected.join(', '):'No game tests selected')+'\n');
 }
-selftest();if(process.argv.includes('--plan'))plan();
+selftest();evidenceSelftest();if(process.argv.includes('--plan'))plan();

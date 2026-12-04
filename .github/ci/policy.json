@@ -46,7 +46,7 @@
       ]
     ],
     [
-      "^tests/(?!online_|pwa_test|soundtrack_test|mount_voice_test)[^/]+_test\\.(?:mjs|cjs)$",
+      "^tests/(?!online_|pwa_test|soundtrack_test|mount_voice_test|(?:rival_balance|mount_balance|nitro_balance|shared_loot|performance_n|jump_performance)_test)[^/]+_test\\.(?:mjs|cjs)$",
       [
         "logic"
       ]
@@ -58,10 +58,45 @@
       ]
     ],
     [
-      "^(?:downloads/|tests/android_download_test\\.py$)",
+      "^downloads/",
       [
-        "server",
-        "docker"
+        "full"
+      ]
+    ],
+    [
+      "^tests/audio_browser_test\\.py$",
+      [
+        "audio"
+      ]
+    ],
+    [
+      "^tests/android_download_test\\.py$",
+      [
+        "apk"
+      ]
+    ],
+    [
+      "^tests/(?:rival_balance|mount_balance|nitro_balance|shared_loot)_test\\.mjs$",
+      [
+        "balance"
+      ]
+    ],
+    [
+      "^(?:tests/(?:performance_n|jump_performance)_test\\.mjs|tools/performance_benchmark\\.py)$",
+      [
+        "performance"
+      ]
+    ],
+    [
+      "^src/(?:performance|gpu-lab)\\.js$",
+      [
+        "performance"
+      ]
+    ],
+    [
+      "^tests/(?:online_resilience_ui|online_escape_ui)_test\\.py$",
+      [
+        "server"
       ]
     ]
   ],
@@ -91,6 +126,73 @@
       [
         "full"
       ]
+    ],
+    [
+      "tests/audio_browser_test.py",
+      [
+        "audio"
+      ]
+    ],
+    [
+      "tests/android_download_test.py",
+      [
+        "apk"
+      ]
+    ],
+    [
+      "downloads/ROAD-FURY-XI.apk",
+      [
+        "full"
+      ]
+    ],
+    [
+      "tests/rival_balance_test.mjs",
+      [
+        "balance"
+      ]
+    ],
+    [
+      "tests/performance_n_test.mjs",
+      [
+        "performance"
+      ]
+    ],
+    [
+      "src/performance.js",
+      [
+        "logic",
+        "performance",
+        "pwa",
+        "visual"
+      ]
+    ],
+    [
+      "src/groundfx.js",
+      [
+        "logic",
+        "pwa",
+        "visual"
+      ]
+    ],
+    [
+      "android/app/src/main/assets/edge-insets.js",
+      [
+        "full"
+      ]
+    ],
+    [
+      "src/session.js",
+      [
+        "logic",
+        "pwa",
+        "visual"
+      ]
+    ],
+    [
+      "tests/online_reconnect_test.py",
+      [
+        "server"
+      ]
     ]
   ],
   "groups": [
@@ -100,6 +202,9 @@
     "ui",
     "visual",
     "server",
-    "docker"
+    "docker",
+    "apk",
+    "balance",
+    "performance"
   ]
 }
