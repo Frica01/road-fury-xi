@@ -578,3 +578,7 @@
 
 ## REBIRTH 02 实验数值测试
 - 162864激活及反馈组合，6组弯密度、4断桥侧道、12固定侧向轨迹及几何代理通过V8；实际Node/FULL/三图PNG及真机待验。前轮漏id推断已撤销，原报告反事实保留；详[DRIFT-02](docs/rebirth/DRIFT-02.md)。
+
+## REBIRTH 02 追加前序失败修复（独立后继）
+- PR57 CI47268565906 FAST/regression success，container 144825296465 failure，实际日志：release_browser_test.py L323 #resultRetry 可见可用却被 homeMoreDialog 拦截，20s超时；此前18图引擎/新增6图真实渲染通过，后续性能矩阵未运行。非曲率故障。旧UI只有特定click清pending，程序化QA reset可绕过；统一开赛生命周期road-race-start，取消pending并关闭已开More，保留子菜单返回逻辑与原Retry真实click。新增显示More后开赛断言，不force、不移除原门禁。实际修复是否通过待新CI。
+- PR58 HEAD 99d218e836a5ac14d8c7cad9b9f1304f767605ea / tree 24627d77ae1ef0c8edc390f5bc9338f2806ef2db / CI47269399870 FAST success，FULL运行中，不改原候选、不取消。新后继分支rebirth/02-dialog-fix叠加全部差异，原FULL保持。main不变；不升级版本、不重打APK、不部署。

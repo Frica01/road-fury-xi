@@ -301,8 +301,12 @@ with sync_playwright() as p:
     for mode in modes[:-1]: run('road',mode)
     # PLAYABILITY FINAL: exercise real game loop, result UI, retry and mode isolation.
     # Controlled QA positions shorten the race; this is not a human difficulty test.
+    # Exercise the actual previously failing path: a pending home child-close can
+    # cross a programmatic race start, leaving More above the result layer.
+    page.evaluate("""()=>{const d=document.querySelector('#homeMoreDialog');if(!d.open)d.showModal();} """)
     for race_mode in ('pure','classic','item','time'):
         page.evaluate("""mode=>{roadQA.menu();document.querySelector('#raceType').value=mode;document.querySelector('#raceDistance').value='3000';syncModeDescription();roadQA.start('road');roadQA.scenario({d:2050,x:0,v:40,clearTraffic:true,rivalD:2850});roadQA.step(4);}""",race_mode)
+        assert not page.locator('#homeMoreDialog').is_visible(),race_mode
         ranked=race_mode!='time'
         assert page.locator('#racePulseHUD').is_visible()==ranked, race_mode
         if ranked: assert '最后1公里' in page.locator('#racePulseHUD').inner_text(),race_mode
