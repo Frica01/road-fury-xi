@@ -137,7 +137,7 @@ with sync_playwright() as p:
         page.locator('#saveClose').click()
         page.wait_for_function("document.querySelector('#homeMoreDialog').open")
         page.locator('#guideOpen').click()
-        assert page.locator('#accessGuide').is_visible()
+        assert page.locator('#accessGuide').is_visible() and not page.locator('#homeMoreDialog').is_visible()
         page.locator('#guideClose').click()
         page.wait_for_function("document.querySelector('#homeMoreDialog').open")
         # Execute the exact Java callback's JavaScript in the real browser;
@@ -145,7 +145,7 @@ with sync_playwright() as p:
         java=(Path(__file__).resolve().parents[1]/'android/app/src/main/java/com/frica/roadfuryxi/MainActivity.java').read_text()
         native_back=java.split('String js="',1)[1].split('";',1)[0]
         page.locator('#advancedOpen').click()
-        assert page.locator('#advancedSettings').is_visible()
+        assert page.locator('#advancedSettings').is_visible() and not page.locator('#homeMoreDialog').is_visible()
         page.locator('[data-settings-category=cheats]').click()
         assert page.locator('#secretPanel').is_visible()
         assert page.evaluate(native_back) is True

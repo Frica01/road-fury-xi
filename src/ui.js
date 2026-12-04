@@ -440,7 +440,9 @@ applyTouchPreferences();
   const route={id,trigger,scroll:grid.scrollTop};pending=route;more.close();
   // Existing entry handlers synchronously open their dialog. If an action is
   // currently unavailable, keep the user in More rather than losing context.
-  queueMicrotask(()=>{if(!$(id)?.open)restore(route);});
+  // Trusted dispatch may perform a microtask checkpoint between capture and
+  // target listeners. Wait until the click task ends before testing fallback.
+  setTimeout(()=>{if(pending===route&&!$(id)?.open)restore(route);},0);
  },true);
  document.addEventListener('close',e=>{if(pending&&e.target.id===pending.id&&!e.target.open)restore(pending);},true);
  // Practice is a deliberate transition to the race, not a return to tools.

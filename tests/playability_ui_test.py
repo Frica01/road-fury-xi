@@ -105,6 +105,7 @@ with sync_playwright() as w:
         p.locator('#homeMoreOpen').click()
         p.locator('#guideOpen').click()
         assert p.locator('#accessGuide').is_visible() and p.locator('#guidePractice').is_disabled()
+        assert not p.locator('#homeMoreDialog').is_visible()
         assert p.locator('#resultEquip').get_attribute('hidden') is not None
         p.locator('#guideClose').click()
         p.wait_for_function("document.querySelector('#homeMoreDialog').open")
@@ -112,6 +113,8 @@ with sync_playwright() as w:
         p.evaluate("""()=>{const s=document.querySelector('#start'),m=document.querySelector('#raceType');s.disabled=false;window.practiceChanges=0;window.practiceStarts=0;m.addEventListener('change',()=>window.practiceChanges++);s.addEventListener('click',()=>window.practiceStarts++,{once:true});m.value='classic';syncModeDescription();}""")
         p.locator('#guideOpen').click()
         p.locator('#guidePractice').click()
+        p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+        p.screenshot(path=str(home_evidence/f'more-practice-return-{width}x{height}.png'))
         assert not p.locator('#homeMoreDialog').is_visible()
         assert p.evaluate("window.roadPracticePrevious==='classic' && window.roadPracticeRequested && document.querySelector('#raceType').value==='free' && window.practiceChanges===0 && window.practiceStarts===1")
         p.evaluate("window.roadPracticeRequested=false;window.roadPracticePrevious=null;document.querySelector('#raceType').value='item';syncModeDescription();document.querySelector('#start').disabled=true")
