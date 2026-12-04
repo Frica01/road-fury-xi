@@ -1,5 +1,5 @@
 # ROAD FURY XI · 当前开发上下文
-> REBIRTH 01 · 洞察先机 / 2026-12-04（UTC日期）。独立实验分支 rebirth/01-baseline 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
+> REBIRTH 02 · DRIFT I · 蜿蜒世界 / 2026-12-04（UTC日期）。独立实验分支 rebirth/02-drift-layout 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
 
 ## 0. 基线与规范
 - repo Frica01/road-fury-xi；本轮实际加载 engine-three / genre-racing / craft-feel / craft-performance 与V4.4主Skill、模块索引、权限预检。实际安装 Game Dev Studio V4.4，已读主Skill、分层管理/迁移/模板、来源核查、模块索引和权限预检；纯文档无需引擎/专业模块。项目Skill原V3.0固定源 c1452c689ed5b1998688aa87f44c6f63a16e0c47，保留实际CI III，不迁移V4.2 relay或V4.3原生窄CI。
@@ -8,7 +8,7 @@
 - 原档案固定版本及blob/字符清单见开发文档末尾 MEMORY REVOLUTION；[TEST_REPORT](TEST_REPORT.md)、[CHANGELOG](CHANGELOG.md)、[README](README.md)、[上线验收清单](上线验收清单.md)、[DEPLOYMENT](DEPLOYMENT.md)按职责保留。历史§11/12与旧“当前/最新”只作历史。
 
 ## 1. 目标、冻结、版本
-- 3D卡通公路格斗街机：速度、打击、随机冒险、创意座驾、好友联机；手机第一、好上手、“再来一局”，避免低龄和堆功能。limited_unfreeze：main仍frozen；用户仅授权独立实验分支REBIRTH 01基线，未来阶段按点击授权滚动，不提前合并。不新增玩法、不改运行时、不升级版本、不重打APK、不自动部署。
+- 3D卡通公路格斗街机：速度、打击、随机冒险、创意座驾、好友联机；手机第一、好上手、“再来一局”，避免低龄和堆功能。limited_unfreeze：main仍frozen；用户授权独立实验分支REBIRTH 02道路实验，未来阶段按点击授权滚动，不提前合并。不新增玩法，仅改实验布局运行时、不升级版本、不重打APK、不自动部署。
 - runtime 13.6-RC1 / package 13.6.0-rc.1 / protocol 6 / SW v136rc1p95（实际package.json/sw.js核对），备份 road-fury-save v1、save.mounts可选兼容；非RC2正式发布。网页升级与原生壳正式签名分离。
 - APK归档 downloads/ROAD-FURY-XI.apk（blob 6f4239c441e0f70cb61111cb73419d60986e0ef0）、ROAD-FURY-XI-SHA256.txt、android-update.json。实际元数据 com.frica.roadfuryxi.android / versionCode 3 / 1680210 bytes / SHA256 dfa95b26acd6421d8f6bc3fb4f3d6725569ba29e1324420c4191a8ccc746ef06 / signer SHA256 83621d808df986c94d846dd80dc14ffd47d8defdfd04bccf30e54b72cfeaba23；两摘要文本一致，本轮未重新验证二进制。历史正式签名构建47114088095、FULL47115486839成功；旧preview/edgepreview与正式包独立，临时密钥不可恢复，不保证跨包迁移。实际线上版本、地址、安装状态unknown，无生产操作。
 
@@ -55,10 +55,10 @@
 - RISK-03 OPEN：公开素材/第三方依赖权利核查、固定干净SHA正式独立FULL、原设备/公网/用户批准、签名与产物回执、生产目标未知；V4.2 relay及V4.3原生窄CI未集成验证，不使用。权限scope不可完整查询，凭实际读写/CI确认，不索取秘密。
 - RISK-04 OPEN（非阻塞）：Node20 action弃用/缓存路径警告，未授权CI优化；迁移FAST已通过。不得以摘要消除历史失败。
 
-## 6. REBIRTH 01 实验及下一步
-- 基线 [BASELINE-01](docs/rebirth/BASELINE-01.md) 与 [JSON](docs/rebirth/baseline-01.json)；18×3/6km及12转向组V8实际源函数通过，三图road/jungle/cyber；真实历史SwiftShader 47249695115 18场仅12旧地图+6配置、3–5帧/组、GPU null，不是现SHA/真机性能。新Node测试纳入npm test；benchmark smoke扩至24场、rebirth 6场20s手动套件。新候选按原FULL待验。
-- RISK-05 OPEN：game.js三处curveFeedback漏id，默认road vs raceTerrain.id，DRIFT I单机实验核查，旧联机/计时/ghost保留；新候选CI/产物、三标杆长样本及实体GPU/温度待验。详报告定量门禁，其他旧风险均保留。
-- 下一阶段（需用户点击授权）DRIFT I · 蜿蜒世界：先复查本轮真实PR/CI，按累计门禁仅修失败；三图实验连续曲率与组合弯、路线净空/坡/桥/障碍/预警、旧规则隔离；不提前合并main、不升级、不重打APK、不自动部署。候选自身SHA/PR/CI pending，提交后回复回读。
+## 6. REBIRTH实验及下一步
+- 01 PR57 003aa69776e01a0c8a3a7d88e0be7e4ec1459fd8 / tree 41b874568a7a2129a20503266e5fda0a16af7ffe / CI47268565906 FAST success、FULL regression/container查询时运行；保留原候选不改不合并。[01基线](docs/rebirth/BASELINE-01.md) / JSON保留，原报告漏id判断已纠正：game.js包装早已传raceTerrain.id；默认参数测量只是反事实。02 [实验报告](docs/rebirth/DRIFT-02.md) / JSON；实际V4.4及engine-three/genre-racing/craft-feel/craft-world-ai。
+- 02仅?qa=1&rebirth=1+free+单机+road/jungle/cyber锁定新曲率，退菜单清除；正常玩家、其他15图、计时/纯竞速/联机/ghost不变。6组3/6km弯密度通过25–50%，有限差分、网格插值代理、断桥侧道/预警、坡/岔路/地标/加减速带逻辑通过；12组简化侧滑轨迹通过。RISK-05原漏id推测撤销，替代风险为实际三图渲染、动态障碍净空、玩家触感、AI与真实硬件待验。新候选叠加01，原FULL不缩减；自身SHA/PR/CI待回读。
+- 下一步需用户授权DRIFT II · 人车合一：复查01/02真实CI与截图，仅修确认失败；在实验入口建立侧滑、反打、回正、出弯连续状态，保留固定键位、数值/协议/旧记录隔离；不提前合并main、不升级、不重打APK、不自动部署。旧风险继续保留。
 
 ## 7. 历史索引
 固定迁移前 [开发档案](https://github.com/Frica01/road-fury-xi/blob/80cea430c9179f8ed1cd86706e1e4fa75e907299/开发文档.md)（现文件保留原前缀）：
