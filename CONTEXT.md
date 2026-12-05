@@ -1,8 +1,13 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON REBIRTH III · 山河万象（累计候选待验；旧冻结保持）
+> 当前权威任务：BABYLON REBIRTH IV · 光影神韵（累计候选待验；旧冻结保持）
 
 提交前追加真实V8轮胎外法线检查：旧tread索引方向导致环面所有法线向内（high max<0），确认失败后仅反转环面索引；复测high min dot 0.999880，重导出sport GLB，新增三档外法线门禁，三角数与字节数不变。
+
+## BABYLON REBIRTH IV · 光影神韵（2026-12-05，独立累计候选待验）
+父PR89 e71749438c93127ad1fbec706a62547f56a1fc99；I CI47511439723完成8/9（Regression启动旧断言失败）；II CI47512161756完成7/9（Regression旧断言+sport GLB跨运行时字节差异、PWA缺GLB）；III CI47513183203初查7项成功（PWA及HTTPS修复确认），Regression145652943505失败（roadshape VM fixture缺roadMat/jungleRoad；GLB sport跨运行时深度字节不等），Container尚运行但已上传UI产物。保留前序精确HEAD、不等待独立任务。实际下载I UI15930180133/性能15929506709、II UI15930496700/性能15930431951、III UI15930448291，五份复算SHA256均与GitHub一致；逐张目视I 6图、II 26图（含I复测6）、III世界6图。实际I同帧驾驶/触控/存档不变/释放报告，II 16 studio+4 race/restored原生rig，III三图均9区块、28 roadMeshes、thin instances 72/216/108、owner55/64/64。关键真实视觉缺陷：三个世界路面/部分地表不可见，背景穿透；原生模型虽可见但仍为简洁潮玩灰盒，不能以Container成功冒充画质验收。III实际native读回3次范围104.8–167.9ms；I/II 18组旧引擎软件冒烟报告不是Babylon硬件FPS。 
+累计仅针对证据修复：VM fixture注入两个原材质标识；GLB gate从跨运行时整文件字节相等改为同运行时重复字节精确+跨运行时结构/整数索引/非浮点/填充精确、所有float accessor及TRS/bounds<=2e-6，仍需实际CI验证差异在容限内，非删除门禁；原始GLB保持。针对确认缺地表，raw右手网格显式CCW及groundStrip双面材质、原生road/ridge双面，不改变原物理，新增白天固定车道像素可见性断言；是否修复必须新截图验证。 
+新增native-light-data/lighting：原天气快照驱动LDR原创线性cube反射（非HDR/非生产预过滤）、PBR wet roughness、曝光/对比、空气透视（storm/fog不增雾），low无cube/阴影，mid 16px/256px PCF最多32 hero meshes，high 32px/512px最多56；显式loopback light=1，独立开关、关闭释放资源。实际V8 567组grade预算和2种cube生成、转换后JS语法通过。新增三图day/storm/night同状态15张实际截图、native model/world与预算、像素、资源和软件readback测试；尚未真实运行，非实体手机/硬件GPU。资源键p117四入口一致，完整累计门禁。详见docs/babylon-light-art.md。下一轮先验修复地面及实际光影，只有独立动作任务可以滚动推进，不冒充已验。保留原13.6-RC1/协议6/Three0.160.1及正式APK，不使用Codex、不合并main、不升级、不部署。
 
 ## BABYLON REBIRTH III · 山河万象（2026-12-05，独立累计候选待验）
 恢复PR88 HEAD 0caf0edf10f6782278277cbc08f425fe6e248819。I CI47511439723初查7/9通过、Regression145647462226失败（startup_test.mjs:18匹配旧render分支源码）、Container145647462267实际WebGL运行；II CI47512161756初查FAST/APK/Balance成功，PWA145649811073失败（release_check.py缺assets/native/rider.glb），其余相关作业运行，实际I/II截图与性能未出。保持PR87/88精确HEAD；累计III仅修确认失败：启动断言精确匹配原预热/渲染/计时次序的新可选分支，未放宽门禁；四GLB全部列入原离线清单，不排除资源。资源键p116四处一致。

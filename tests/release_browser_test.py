@@ -1355,6 +1355,43 @@ with sync_playwright() as p:
         assert lab.evaluate("JSON.stringify({...localStorage})")==stored
         print('PASS Babylon native worlds, exact road strip ownership, thin instances, teleport cleanup and fallback',flush=True)
 
+        # IV: explicitly test visible road (prior images showed sky through the deck),
+        # native rig + world, same state, phase, tiers, budget and restore.
+        light_report=[]
+        for world,mount,weather in (('road','sport','day'),('jungle','duck','storm'),('tibet','sport','night')):
+            lab.evaluate("""([world,mount,weather])=>{roadQA.menu();document.querySelector('#raceType').value='free';document.querySelector('#climateMode').value=weather;const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",[world,mount,weather])
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('mid');roadQA.babylonWorld(true);roadQA.babylonLight(null)")
+            state=lab.evaluate('roadQA.babylonState()')
+            rows=[]
+            for tier in (None,'low','mid','high',None):
+                lab.evaluate("tier=>roadQA.babylonLight(tier)",tier)
+                out=lab.evaluate('roadQA.babylonEvidence()')
+                assert out['state']==state==out['after'],out['state']
+                b=out['babylon'];audit=b['lighting']
+                assert b['native']['id']==mount and b['world']['roadMeshes']>0
+                if tier:
+                    assert audit['tier']==tier and audit['grade']['phase']==weather,audit
+                    if tier=='low':
+                        assert audit['cubeSize']==audit['shadowSize']==audit['casters']==0,audit
+                    else:
+                        assert audit['cubeSize']==(16 if tier=='mid' else 32) and audit['shadowSize']==(256 if tier=='mid' else 512) and 0<audit['casters']<=(32 if tier=='mid' else 56) and audit['receivers']>0,audit
+                else:
+                    assert audit['tier'] is None and audit['cubeSize']==audit['shadowSize']==audit['casters']==audit['receivers']==0,audit
+                if weather=='day':
+                    assert sum(v>25 for v in b['roadContrast'])>=3,b['roadContrast']
+                label=('before' if not rows else 'restore') if tier is None else tier
+                (ux_evidence/f'babylon-iv-{world}-{weather}-{label}.png').write_bytes(base64.b64decode(b.pop('png').split(',',1)[1]))
+                out['three'].pop('png')
+                rows.append({'tier':label,'render':out})
+            close=lab.evaluate('roadQA.babylonClose()')
+            assert close['lighting']['cubeSize']==close['lighting']['shadowSize']==close['world']['ownedMeshes']==0
+            light_report.append({'map':world,'mount':mount,'weather':weather,'rows':rows,'close':close})
+        (ux_evidence/'babylon-iv-light-report.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2; render + PNG readback, not mobile hardware FPS','cases':light_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS native lighting budgets, actual frames, road visibility, phase, native rig, restore and ownership',flush=True)
+
+
     finally:
         lab.close()
     browser.close()
