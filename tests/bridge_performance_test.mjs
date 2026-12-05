@@ -15,6 +15,9 @@ assert.deepEqual(new Set(p.rows.flatMap(r=>r.members?r.members.map(e=>e.id):[r.e
 p=planBridge(rows,registry,true);assert.equal(p.audit.hashes+p.audit.comparisons,0);
 assert.equal(planBridge(rows,registry,false).rows.length,8);assert.equal(registry.audit().sourceGeometries,0);
 for(let i=0;i<2006;i++){const z=Array.from({length:12},(_,j)=>e('id'+(i+j),g('g'+(i+j),1+(i+j)%3)));const a=planBridge(z,registry,true).audit;assert.equal(a.sourceGeometries,12);assert.equal(a.uniqueGeometries,3);assert.equal(a.batches,3);assert.equal(a.instances,12);assert.equal(a.savedOwners,9);}
+const noBatch=planBridge(rows,registry,true,'no-batch');assert.equal(noBatch.audit.batches,0);assert.equal(noBatch.audit.uniqueGeometries,2);assert.deepEqual(noBatch.rows.map(r=>r.entry.id),rows.map(r=>r.id));
+const noAlias=planBridge(rows,registry,true,'no-alias');assert.equal(noAlias.audit.aliases,0);assert.equal(noAlias.audit.sourceGeometries,8);assert.equal(noAlias.audit.uniqueGeometries,8);assert.equal(noAlias.audit.batches,0);
+const noCache=planBridge(rows,registry,true,'no-cache');assert.equal(noCache.audit.batches,1);assert.equal(noCache.audit.uniqueGeometries,2);
 registry.clear();assert.equal(registry.audit().sourceGeometries,0);
 assert.deepEqual(summarizeSamples([8,7,6,5,4,3,2,1]),{samples:8,p50:4,p95:8,p99:8,min:1,max:8});
 console.log('PASS exact geometry equivalence, hash collision, conservative batches, 2006 bounded streaming frames and sample statistics');

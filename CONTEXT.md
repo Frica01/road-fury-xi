@@ -1,6 +1,11 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON REBIRTH FINAL · 浑然天成（冻结新增功能，独立修复候选待验）
+> 当前权威任务：BABYLON REBIRTH FINAL · 浑然天成（冻结新增功能，独立像素诊断待验）
+
+## FINAL 补验 · 雪山性能像素偏差（独立诊断，仍未冻结）
+PR94精确HEAD aaef57228fde1c43e077a812eb5903795e5f8c8b/tree a5c464b49b35bede03a3a167cde2fe8be0801953，CI47521193593 attempt1 8/9；Container145677793296真实失败 line1458：fractionOver3=.002824074074074074 > .002；meanAbs=.13276234567901235 <= .15；max168。实际下载UI15933137495，ZIP SHA256 23a1167a1ccb5c2c3e3301d898c1761ac5e64c8e5069fc8f7492ea80b332ecdf与API一致。目视75张相关PNG（含20座驾/原生车库/雪山近景及追尾/道路），滨海及雨林VII六图逐像素A/B/A完全一致；雪山VII失败图未保存，完整性能JSON未出。车库20款与可见选择器通过，雪山原landscape近景门禁通过，bridge道路37个贴图mesh、1/1 texture ready，lane亮度99.67/97.67/106.33/103.67，菜单/关闭0；三原生世界各created=retired=45，所有owner/chunk/material归零。IV/V及后续Container步骤本次未执行，旧证据不冒充新候选通过。
+仅修复确认的证据丢失：逐场先持久化三帧/原始分位数与计数，失败后隔离关闭薄实例批处理、精确几何别名、逐帧材质缓存三个单变量并保留独立A/B/A和JSON；默认完整优化路径、像素阈值、所有原断言不变，诊断结果不得代替原完整gate。无失败帧尚不能确认渲染根因，不猜测性关闭优化、不降低画质。保留PR94不改HEAD，独立新候选待CI，累计未闭合FULL按实际项目门禁；不新增玩法、不合并main、不升级、不重打APK、不部署、不使用Codex。
+
 
 提交前追加真实V8轮胎外法线检查：旧tread索引方向导致环面所有法线向内（high max<0），确认失败后仅反转环面索引；复测high min dot 0.999880，重导出sport GLB，新增三档外法线门禁，三角数与字节数不变。
 

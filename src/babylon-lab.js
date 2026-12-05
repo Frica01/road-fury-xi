@@ -30,8 +30,9 @@ export async function createBabylonLab(referenceCanvas){
   const camera=new B.FreeCamera('shared-camera',B.Vector3.Zero(),scene);scene.activeCamera=camera;camera.fovMode=B.Camera.FOVMODE_VERTICAL_FIXED;
   const sky=new B.HemisphericLight('shared-sky',new B.Vector3(0,1,0),scene),sun=new B.DirectionalLight('shared-sun',new B.Vector3(-1,-1,-1),scene);
   const meshes=new Map(),geometries=new Map(),materials=new Map(),asphaltTextures=new Map(),aliases=createGeometryAliases();
-  const instrumentation=new B.SceneInstrumentation(scene);let optimized=false;
-  const setOptimization=on=>{optimized=!!on;return optimized;};
+  const instrumentation=new B.SceneInstrumentation(scene);let optimized=false,optimizationPolicy='full';
+  // Alternate policies are used solely by fixed-frame loopback QA to isolate a failed full-policy comparison.
+  const setOptimization=(on,policy='full')=>{if(!['full','no-batch','no-alias','no-cache'].includes(policy))throw Error('Invalid diagnostic policy');optimized=!!on;optimizationPolicy=optimized?policy:'full';return optimized;};
   let closed=false,shown=false,stats=null,nativeTier=null,nativeRig=null,worldEnabled=false;
   const nativeWorld=createNativeWorld(B,scene),nativeLighting=createNativeLighting(B,scene,sun,sky),nativeMotion=createNativeMotion(B,scene);
   const col=a=>B.Color3.FromArray(a),vec=a=>B.Vector3.FromArray(a);
@@ -74,9 +75,9 @@ export async function createBabylonLab(referenceCanvas){
    if(nativeActive){if(!nativeRig||nativeRig.audit().id!==frame.state.mount){clearNative();nativeRig=createNativeRig(B,scene,frame.state.mount,nativeTier);}nativeRig.pose(frame.state,frame.hero.matrix,motion);}else clearNative();
    const roadReplacement=worldEnabled?nativeWorld.update(frame):new Set();
    const eligible=frame.meshes.filter(entry=>!roadReplacement.has(entry.id)&&!(nativeActive&&entry.hero));
-   const plan=planBridge(eligible,aliases,optimized),frameMaterials=new Map();let materialWrites=0;
+   const plan=planBridge(eligible,aliases,optimized,optimizationPolicy),frameMaterials=new Map();let materialWrites=0;
    for(const {entry,members} of plan.rows){
-    const key=materialKey(entry),g=geometry(entry.geometry);let m=optimized?frameMaterials.get(key):null;
+    const key=materialKey(entry),g=geometry(entry.geometry);let m=optimized&&optimizationPolicy!=='no-cache'?frameMaterials.get(key):null;
     if(!m){m=material(entry);frameMaterials.set(key,m);materialWrites++;}
     active.add(entry.id);geos.add(entry.geometry.id);mats.add(key);triangles+=entry.geometry.triangles*(members?.length||1);
     let row=meshes.get(entry.id);

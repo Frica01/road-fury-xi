@@ -1436,6 +1436,10 @@ with sync_playwright() as p:
         # VII: independent bridge optimization at fixed LOD/light; no reduced visual budget.
         # Actual draw calls + wall time breakdown. Eight measured draws per A/B/A pass.
         perf_report=[]
+        # Persist each scene before any gate can discard the failed frames/measurements.
+        perf_path=ux_evidence/'babylon-vii-bridge-report.json'
+        def write_perf(cases,complete=False):
+            perf_path.write_text(json.dumps({'schema':1,'backend':'SwiftShader WebGL2, fixed LOD and state, capture/submit/readback wall time, not hardware FPS','complete':complete,'cases':cases},indent=2))
         for world,mount in (('road','sport'),('jungle','duck'),('tibet','sport')):
             lab.evaluate("""([world,mount])=>{roadQA.menu();document.querySelector('#raceType').value='free';document.querySelector('#climateMode').value='day';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",[world,mount])
             lab.evaluate('roadQA.babylonOpen()')
@@ -1443,6 +1447,11 @@ with sync_playwright() as p:
             out=lab.evaluate('roadQA.babylonPerfEvidence()')
             assert out['state']==out['after'] and len(out['runs'])==3
             a,b,c=out['runs']
+            for label,row in zip(('before','optimized','restore'),out['runs']):
+                (ux_evidence/f'babylon-vii-{world}-{label}.png').write_bytes(base64.b64decode(row.pop('png').split(',',1)[1]))
+            current={'world':world,'mount':mount,'comparison':out,'stream':None,'release':None,'diagnostics':{},'complete':False}
+            perf_report.append(current)
+            write_perf(perf_report)
             assert [x['enabled'] for x in out['runs']]==[False,True,False]
             for row in out['runs']:
                 s=row['stats'];p=s['performance']
@@ -1455,9 +1464,15 @@ with sync_playwright() as p:
             assert b['stats']['performance']['materialWrites']<=a['stats']['performance']['materialWrites']
             assert b['stats']['performance']['drawCalls']<=max(a['stats']['performance']['drawCalls'],c['stats']['performance']['drawCalls'])
             assert c['delta']['max']==0,c['delta']
+            if b['delta']['fractionOver3']>.002 or b['delta']['meanAbs']>.15:
+                # Original full-policy gate remains mandatory. These alternate A/B/A samples only locate the cause.
+                for policy in ('no-batch','no-alias','no-cache'):
+                    diagnostic=lab.evaluate('policy=>roadQA.babylonPerfEvidence(policy)',policy)
+                    for label,row in zip(('before','optimized','restore'),diagnostic['runs']):
+                        (ux_evidence/f'babylon-vii-{world}-{policy}-{label}.png').write_bytes(base64.b64decode(row.pop('png').split(',',1)[1]))
+                    current['diagnostics'][policy]=diagnostic
+                    write_perf(perf_report)
             assert b['delta']['fractionOver3']<=.002 and b['delta']['meanAbs']<=.15,b['delta']
-            for label,row in zip(('before','optimized','restore'),out['runs']):
-                (ux_evidence/f'babylon-vii-{world}-{label}.png').write_bytes(base64.b64decode(row.pop('png').split(',',1)[1]))
             lab.evaluate('roadQA.babylonOptimize(true)')
             stream=[]
             for distance in (650,2100,4200,300):
@@ -1470,8 +1485,9 @@ with sync_playwright() as p:
             assert released['meshes']==released['geometries']==released['materials']==released['aliases']['sourceGeometries']==released['world']['ownedMeshes']==released['motion']['ownedMeshes']==0,released
             close=lab.evaluate('roadQA.babylonClose()')
             assert close['closed'] and close['aliases']['sourceGeometries']==0
-            perf_report.append({'world':world,'mount':mount,'comparison':out,'stream':stream,'release':released})
-        (ux_evidence/'babylon-vii-bridge-report.json').write_text(json.dumps({'schema':1,'backend':'SwiftShader WebGL2, fixed LOD and state, capture/submit/readback wall time, not hardware FPS','cases':perf_report},indent=2))
+            current.update({'stream':stream,'release':released,'complete':True})
+            write_perf(perf_report)
+        write_perf(perf_report,complete=True)
         assert lab.evaluate("JSON.stringify({...localStorage})")==stored
         print('PASS exact bridge geometry/instance A/B/A, pixel fidelity, draw calls, bounded streaming and menu cleanup',flush=True)
 

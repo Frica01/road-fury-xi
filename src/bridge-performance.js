@@ -37,18 +37,20 @@ export function batchable(e){
  if(s<1e-8||Math.abs(dot(y,y)-s)>s*1e-7||Math.abs(dot(z,z)-s)>s*1e-7||Math.abs(dot(x,y))+Math.abs(dot(x,z))+Math.abs(dot(y,z))>s*1e-7)return false;
  const det=x[0]*(y[1]*z[2]-y[2]*z[1])-x[1]*(y[0]*z[2]-y[2]*z[0])+x[2]*(y[0]*z[1]-y[1]*z[0]);return det>0;
 }
-export function planBridge(entries,aliases,on){
+export function planBridge(entries,aliases,on,policy='full'){
  if(!on){aliases.clear();return {rows:entries.map(entry=>({entry,members:null})),audit:{enabled:false,sourceGeometries:new Set(entries.map(e=>e.geometry.id)).size,uniqueGeometries:new Set(entries.map(e=>e.geometry.id)).size,aliases:0,hashes:0,comparisons:0,batches:0,instances:0,savedOwners:0}};}
- aliases.begin();const groups=new Map(),rows=[];
- for(const e of entries){const geometry=aliases.resolve(e.geometry),entry=geometry===e.geometry?e:{...e,geometry};
-  if(!batchable(entry)){rows.push({entry,members:null});continue;}
+ const reuse=policy!=='no-alias';if(reuse)aliases.begin();else aliases.clear();const groups=new Map(),rows=[];
+ for(const e of entries){const geometry=reuse?aliases.resolve(e.geometry):e.geometry,entry=geometry===e.geometry?e:{...e,geometry};
+  if(policy==='no-batch'||!batchable(entry)){rows.push({entry,members:null});continue;}
   const key=JSON.stringify([geometry.id,entry.material.id]);let list=groups.get(key);if(!list){list=[];groups.set(key,list);}list.push(entry);
  }
  let batches=0,instances=0;
  for(const [key,list] of groups){if(list.length<3){for(const entry of list)rows.push({entry,members:null});continue;}
   batches++;instances+=list.length;rows.push({entry:{...list[0],id:'rf-batch:'+key},members:list});
  }
- return {rows,audit:{enabled:true,...aliases.end(),batches,instances,savedOwners:instances-batches}};
+ const sourceCount=new Set(entries.map(e=>e.geometry.id)).size;
+ const audit=reuse?aliases.end():{sourceGeometries:sourceCount,uniqueGeometries:sourceCount,aliases:0,hashes:0,comparisons:0};
+ return {rows,audit:{enabled:true,...audit,batches,instances,savedOwners:instances-batches}};
 }
 export function summarizeSamples(values){
  if(!values.length||!values.every(x=>Number.isFinite(x)&&x>=0))throw Error('Invalid measurement');
