@@ -25,5 +25,5 @@ export function createNativeLighting(B,scene,sun,sky){
    shadow.setDarkness(g.shadowDarkness);const nextReceivers=new Set(ground);for(const m of receivers)if(!nextReceivers.has(m)&&!m.isDisposed())m.receiveShadows=false;for(const m of nextReceivers)m.receiveShadows=true;receivers=nextReceivers;
   }
  }
- return {setTier,apply,dispose:()=>{setTier(null);},audit:()=>({tier,grade,cubeSize:cube?.getSize().width||0,shadowSize:shadow?.getShadowMap()?.getSize().width||0,casters:casterList.length,receivers:receivers.size})};
+ return {setTier,apply,suspend:clear,dispose:()=>{setTier(null);},audit:()=>({tier,grade,cubeSize:cube?.getSize().width||0,shadowSize:shadow?.getShadowMap()?.getSize().width||0,casters:casterList.length,receivers:receivers.size})};
 }

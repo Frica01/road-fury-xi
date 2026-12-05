@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {bufferDescriptor,frameContract} from './render-frame.js';
 const rgb=c=>c?.isColor?[c.r,c.g,c.b]:[.65,.65,.65];
-const materialPacket=m=>({id:m.uuid,color:rgb(m.color),emissive:m.emissive?rgb(m.emissive):[0,0,0],emissiveIntensity:m.emissiveIntensity??0,metallic:m.metalness??0,roughness:m.roughness??.85,alpha:m.transparent?m.opacity:1,unlit:!!m.isMeshBasicMaterial,doubleSided:m.side===THREE.DoubleSide,vertexColors:!!m.vertexColors,textured:!!(m.map||m.normalMap||m.bumpMap||m.envMap)});
+const materialPacket=m=>({id:m.uuid,color:rgb(m.color),emissive:m.emissive?rgb(m.emissive):[0,0,0],emissiveIntensity:m.emissiveIntensity??0,metallic:m.metalness??0,roughness:m.roughness??.85,alpha:m.transparent?m.opacity:1,transparent:!!m.transparent,depthWrite:m.depthWrite!==false,wireframe:!!m.wireframe,alphaTest:m.alphaTest||0,unlit:!!m.isMeshBasicMaterial,doubleSided:m.side===THREE.DoubleSide,vertexColors:!!m.vertexColors,textured:!!(m.map||m.normalMap||m.bumpMap||m.envMap)});
 export function captureThreeFrame(scene,camera,canvas,state,sun,hemi,hero=null,weather=null){
  scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
  const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));

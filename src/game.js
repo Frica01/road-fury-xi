@@ -1612,7 +1612,7 @@ function babylonHero(){return {root:player.root,body:player.body,trail:Array.fro
 function closeBabylonExperiment(){const old=babylonExperiment;babylonExperiment=null;old?.lab.dispose();return old?.lab.report()||null;}
 function renderBabylonExperiment(){
  const exp=babylonExperiment;if(!exp)return false;
- const state=babylonRaceState();if(!exp.contract.labRace(state)){exp.lab.suspendWorld();exp.lab.suspendMotion();exp.lab.show(false);return false;}
+ const state=babylonRaceState();if(!exp.contract.labRace(state)){exp.lab.suspendPresentation();exp.lab.show(false);return false;}
  try{exp.lab.draw(exp.source.captureThreeFrame(scene,camera,renderer.domElement,exp.contract.raceFrame(state),sun,hemi,babylonHero(),climate.visual));exp.lab.show(true);return true;}
  catch(e){closeBabylonExperiment();const b=document.getElementById('babylonExperimentStatus');if(b)b.textContent='Babylon 实验回退：'+e.message;console.warn('Babylon experiment fallback',e);return false;}
 }
@@ -1641,8 +1641,27 @@ async function babylonEvidence(){
  const pixel=(x,y)=>Array.from(data.subarray((y*32+x)*4,(y*32+x)*4+3));const skyPixel=pixel(16,1);babylon.roadContrast=[12,14,17,19].map(x=>Math.hypot(...pixel(x,15).map((v,i)=>v-skyPixel[i])));
  return {state:before,after:exp.contract.raceFrame(babylonRaceState()),three,babylon,timing:'software render plus PNG readback; non-equivalent materials/effects',featureParity:false};
 }
+async function babylonPerfEvidence(){
+ const exp=babylonExperiment;if(!exp||!qaStepping||!exp.contract.labRace(babylonRaceState()))throw Error('Fixed solo sample required');
+ const {summarizeSamples}=await import('./bridge-performance.js'),state=exp.contract.raceFrame(babylonRaceState());
+ updateSky(camera,climate.visual,climate.clock);
+ const capture=()=>exp.source.captureThreeFrame(scene,camera,renderer.domElement,state,sun,hemi,babylonHero(),climate.visual);
+ const packet=capture(),canvas=exp.lab.canvas,sample=document.createElement('canvas');sample.width=packet.pixels[0];sample.height=packet.pixels[1];const ctx=sample.getContext('2d',{willReadFrequently:true});
+ const read=()=>{ctx.drawImage(canvas,0,0);return ctx.getImageData(0,0,sample.width,sample.height).data;};
+ const compare=(a,b)=>{let sum=0,changed=0,max=0;for(let i=0;i<a.length;i+=4){let d=0;for(let k=0;k<3;k++){const v=Math.abs(a[i+k]-b[i+k]);sum+=v;d=Math.max(d,v);max=Math.max(max,v);}if(d>3)changed++;}return {meanAbs:sum/(a.length*.75),fractionOver3:changed/(a.length/4),max};};
+ const runs=[];let original=null;
+ try{for(const enabled of [false,true,false]){
+  exp.lab.setOptimization(enabled);
+  await new Promise((resolve,reject)=>{const deadline=performance.now()+30000;function ready(){try{exp.lab.draw(packet);if(exp.lab.ready())return resolve();if(performance.now()>deadline)return reject(Error('Perf shader timeout'));requestAnimationFrame(ready);}catch(e){reject(e);}}ready();});
+  const captureMs=[],submitMs=[],readbackMs=[],totalMs=[];let pixels=null,stats=null;
+  for(let i=0;i<10;i++){const t0=performance.now(),p=capture(),t1=performance.now();stats=exp.lab.draw(p);const t2=performance.now();pixels=read();const t3=performance.now();if(i>=2){captureMs.push(t1-t0);submitMs.push(t2-t1);readbackMs.push(t3-t2);totalMs.push(t3-t0);}}
+  if(!original)original=pixels.slice();
+  runs.push({enabled,stats,delta:compare(original,pixels),capture:summarizeSamples(captureMs),submit:summarizeSamples(submitMs),readback:summarizeSamples(readbackMs),total:summarizeSamples(totalMs),png:canvas.toDataURL('image/png')});
+ }return {state,after:exp.contract.raceFrame(babylonRaceState()),runs,method:'fixed state SwiftShader; CPU capture, synchronous draw submission and canvas readback wall time; not GPU timer/FPS'};
+ }finally{exp.lab.setOptimization(false);}
+}
 if(qaMode&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
- Object.assign(window.roadQA,{babylonOpen:openBabylonExperiment,babylonClose:closeBabylonExperiment,babylonEvidence,babylonState:babylonRaceState,babylonReport:()=>babylonExperiment?.lab.report()||null,babylonDraw:()=>renderBabylonExperiment(),babylonMotion:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setMotion(tier);},babylonLight:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setLighting(tier);},babylonWorld:on=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setWorld(on);},babylonNative:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setNative(tier);},babylonStudio:(id,tier,angle,t)=>{if(!babylonExperiment||!qaStepping)throw Error('Fixed QA frame required');return babylonExperiment.lab.preview(id,tier,angle,t);}});
+ Object.assign(window.roadQA,{babylonOpen:openBabylonExperiment,babylonClose:closeBabylonExperiment,babylonEvidence,babylonState:babylonRaceState,babylonReport:()=>babylonExperiment?.lab.report()||null,babylonDraw:()=>renderBabylonExperiment(),babylonOptimize:on=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setOptimization(on);},babylonPerfEvidence,babylonMotion:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setMotion(tier);},babylonLight:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setLighting(tier);},babylonWorld:on=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setWorld(on);},babylonNative:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setNative(tier);},babylonStudio:(id,tier,angle,t)=>{if(!babylonExperiment||!qaStepping)throw Error('Fixed QA frame required');return babylonExperiment.lab.preview(id,tier,angle,t);}});
  addEventListener('pagehide',closeBabylonExperiment);
  // Standalone local preview only; never equip, purchase or change save.
  if(new URLSearchParams(location.search).get('garageNative')==='1')import('./native-garage-ui.js').then(({installNativeGarage})=>installNativeGarage({profiles:mountProfiles,host:$('garagePreviewTip').parentElement,selected:()=>inspectedMount||vehicleSelect.value,canOpen:()=>!running&&$('wardrobe').open,preview:async(id,tier,angle)=>{const owned=!babylonExperiment;try{await openBabylonExperiment();return await babylonExperiment.lab.preview(id,tier,angle,0);}finally{if(owned)closeBabylonExperiment();}}})).catch(e=>console.warn('Native garage preview unavailable',e));
@@ -1650,7 +1669,7 @@ if(qaMode&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
   const b=document.createElement('button');b.id='babylonExperimentStatus';b.type='button';
   Object.assign(b.style,{position:'absolute',top:'8px',left:'50%',transform:'translateX(-50%)',zIndex:'8',fontSize:'11px',padding:'6px',maxWidth:'60%'});
   b.textContent='BABYLON LAB · 点击启用 / 滨海 / 雨林 / 雪山自由驾驶 · 摩托或鸭子';
-  b.onclick=async()=>{if(babylonExperiment){closeBabylonExperiment();b.textContent='THREE.JS · 点击启用 Babylon';return;}b.disabled=true;try{await openBabylonExperiment();if(new URLSearchParams(location.search).get('native')==='1')babylonExperiment.lab.setNative('high');if(new URLSearchParams(location.search).get('world')==='1')babylonExperiment.lab.setWorld(true);if(new URLSearchParams(location.search).get('light')==='1')babylonExperiment.lab.setLighting(renderSettings.q==='high'?'high':renderSettings.q==='low'?'low':'mid');if(new URLSearchParams(location.search).get('motion')==='1')babylonExperiment.lab.setMotion(renderSettings.q==='high'?'high':renderSettings.q==='low'?'low':'mid');b.textContent='BABYLON LAB · 滨海 / 雨林 / 雪山自由驾驶 / 点击回退';}catch(e){b.textContent='实验未启动：'+e.message;}finally{b.disabled=false;}};
+  b.onclick=async()=>{if(babylonExperiment){closeBabylonExperiment();b.textContent='THREE.JS · 点击启用 Babylon';return;}b.disabled=true;try{await openBabylonExperiment();if(new URLSearchParams(location.search).get('native')==='1')babylonExperiment.lab.setNative('high');if(new URLSearchParams(location.search).get('world')==='1')babylonExperiment.lab.setWorld(true);if(new URLSearchParams(location.search).get('light')==='1')babylonExperiment.lab.setLighting(renderSettings.q==='high'?'high':renderSettings.q==='low'?'low':'mid');if(new URLSearchParams(location.search).get('motion')==='1')babylonExperiment.lab.setMotion(renderSettings.q==='high'?'high':renderSettings.q==='low'?'low':'mid');if(new URLSearchParams(location.search).get('perf')==='1')babylonExperiment.lab.setOptimization(true);b.textContent='BABYLON LAB · 滨海 / 雨林 / 雪山自由驾驶 / 点击回退';}catch(e){b.textContent='实验未启动：'+e.message;}finally{b.disabled=false;}};
   document.body.append(b);
  }
 }
