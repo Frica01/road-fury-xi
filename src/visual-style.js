@@ -14,3 +14,31 @@ export function jungleGrade(v){const night=clamp(v.night,0,1),rain=clamp(v.rain,
 export const CYBER_LIGHT=Object.freeze({sky:0x29364e,ground:0x303d50,sun:0xc4d6f1,fog:.0031,hemi:1.95,light:2.55});
 export const CYBER_SURFACE=Object.freeze({road:0xc5d4e3,deck:0x465363,glass:0x293b51,steel:0x52657b,cyan:0x68c6d3,amber:0xe4b778,violet:0xaa91cb});
 export function cyberGrade(v){const night=clamp(v.night,0,1),rain=clamp(v.rain,0,1);return {mix:Math.max(v.mix,night*.62),exposure:1.06+.06*night-.04*rain,roughness:.58-.29*rain,metalness:.14+.10*rain};}
+
+
+// GRAPHICS II: reversible presentation-only sample. No extra shadow map,
+// exposure change, clock change or simulated lighting-dependent grip.
+export function cinematicLightProfile(quality,level,visual={},override=null){
+ const enabled=quality==='high'&&level<2&&override!==false;
+ const n=clamp(Number.isFinite(visual.night)?visual.night:0,0,1);
+ const wet=clamp(Math.max(visual.rain||0,(visual.wet||0)*.8),0,1);
+ if(!enabled)return {enabled:false,hemi:1,key:1,rim:0,contact:0};
+ return {enabled:true,hemi:1-.10*(1-n)*(1-wet*.45),key:1+.045*(1-wet)*(1-n),rim:.28+.12*n-.08*wet,contact:.27-.075*wet-.07*n};
+}
+const wideContact=new Set(['eagle','owl','carpet','cart','bath','cloud']);
+const narrowContact=new Set(['sport','cruiser','banana','sword','broom','fish']);
+export function contactShadowShape(id,air=0,lift=0,strength=.27){
+ const h=Math.max(0,Number.isFinite(air)?air:0)+Math.max(0,Number.isFinite(lift)?lift:0);
+ const scale=1+Math.min(1.2,h)*.22;
+ return {halfWidth:(wideContact.has(id)?1.08:narrowContact.has(id)?.58:.83)*scale,halfLength:1.65*scale,opacity:clamp(strength,0,.35)*Math.max(0,1-h/2.6)};
+}
+// Match the real strip() lattice: 2.5m longitudinal samples and
+// [-7,0,7] lateral samples, diagonal B--C. Never use this on a bridge gap.
+export function contactRoadVertex(out,i,d,x,height,center){
+ const a=Math.floor(d/2.5)*2.5,b=a+2.5,t=(d-a)/2.5,l=x<0?-7:0,r=l+7,u=clamp((x-l)/7,0,1);
+ const y=t+u<=1?(1-t-u)*height(a,l)+u*height(a,r)+t*height(b,l):(t+u-1)*height(b,r)+(1-t)*height(a,r)+(1-u)*height(b,l);
+ out[i]=center(a)*(1-t)+center(b)*t+x;out[i+1]=y+.042;out[i+2]=-d;
+}
+export function contactShadowAllowed(d,x,shape,blocked){
+ return Number.isFinite(d)&&Number.isFinite(x)&&shape.opacity>.012&&Math.abs(x)+shape.halfWidth<6.35&&!blocked(d-shape.halfLength)&&!blocked(d)&&!blocked(d+shape.halfLength);
+}

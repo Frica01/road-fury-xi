@@ -463,6 +463,41 @@ with sync_playwright() as p:
     page.evaluate("""climate=>{roadQA.menu();const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value=climate;}""",old_climate)
     assert not page.evaluate('roadQA.materialAudit().enabled') and page.evaluate('roadQA.materialAudit().activeMaps')==0
     print('PASS low quality restores original finish and all fixed material A/B/A pairs',flush=True)
+    # GRAPHICS II: isolate lighting on the verified legacy-material baseline.
+    # Keep the cumulative I A/B/A tests above intact; inspect a combined HD frame too.
+    light_report=[]
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#raceType').value='free';}""")
+    def light_pair(label,garage=False):
+        frames=[]
+        for suffix,on,hdmat in (('a-original',False,False),('b-light',True,False),('a-restored',False,False),('combined',True,True)):
+            out=page.evaluate("([on,garage,hdmat])=>roadQA.lightEvidence(on,garage,hdmat)",[on,garage,hdmat])
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-ii-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2,combined=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state']==combined['state'] and a['pixels']==b['pixels']==a2['pixels']==combined['pixels'],(a,b,a2,combined)
+        assert a['light']['rim']==a2['light']['rim']==0 and b['light']['rim']>0 and a['light']['hemi']==a2['light']['hemi'] and a['light']['garage']==a2['light']['garage'],(a,b,a2)
+        assert a['light']['shadowSize']==b['light']['shadowSize']==a2['light']['shadowSize'] and a['light']['shadowBias']==b['light']['shadowBias'],(a,b)
+        assert a['calls']==a2['calls'] and a['triangles']==a2['triangles'] and a['triangles']>100 and b['calls']<=a['calls']+1 and b['triangles']<=a['triangles']+32,(a,b,a2)
+        assert not a['light']['contact']['visible'] and not a2['light']['contact']['visible'] and b['light']['contact']['finite'] and b['light']['contact']['textureBytes']<=4096,(a,b,a2)
+        if not garage: assert b['light']['contact']['visible'],b
+        assert not a['materials'] and not b['materials'] and not a2['materials'] and combined['materials']
+        assert frames[0][0]!=frames[1][0],label
+        light_report.append({'case':label,'legacy':a,'light':b,'restored':a2,'combined':combined})
+        (ux_evidence/'graphics-ii-lighting-report.json').write_text(json.dumps({'schema':1,'backend':'SwiftShader software','timing':'render and PNG readback, not hardware FPS','cases':light_report},indent=2))
+        print('PASS lighting A/B/A + combined',label,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    for world,mount,weather in (('road','sport','day'),('jungle','duck','storm'),('cyber','owl','night')):
+        page.evaluate("""([world,mount,weather])=>{roadQA.menu();document.querySelector('#climateMode').value=weather;const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""",[world,mount,weather])
+        light_pair(world+'-'+mount+'-'+weather)
+    page.evaluate("roadQA.menu();document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+    light_pair('garage-owl',True)
+    page.locator('#wardrobeClose').click()
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#climateMode').value='day';roadQA.start('road');roadQA.scenario({d:942,x:0,v:0,clearTraffic:true});roadQA.step(1);}""")
+    assert not page.evaluate('roadQA.hdLightingAudit().contact.visible')
+    page.evaluate("""()=>{roadQA.scenario({d:250,x:0,v:0,clearTraffic:true});roadQA.step(2);const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));roadQA.step(1);}""")
+    assert not page.evaluate('roadQA.hdLightingAudit().contact.visible') and page.evaluate('roadQA.hdLightingAudit().rim')==0
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    print('PASS contact shadow gap and low quality guards',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):

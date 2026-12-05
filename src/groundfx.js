@@ -19,3 +19,23 @@ export function createGroundFX(scene,capacity=96){
  }
  return {step,clear,capacity};
 }
+
+
+// One reusable 32x32 radial alpha texture and 4x4 projected grid.
+// Never attached to the chunk/collision graph; no per-frame geometry creation.
+export function createContactShadow(scene,writeVertex){
+ const size=32,rgba=new Uint8Array(size*size*4);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const q=Math.hypot((x+.5)*2/size-1,(y+.5)*2/size-1),a=Math.max(0,1-q*q),i=(y*size+x)*4;
+  rgba[i]=rgba[i+1]=rgba[i+2]=255;rgba[i+3]=Math.round(255*a*a);
+ }
+ const tex=new THREE.DataTexture(rgba,size,size,THREE.RGBAFormat);tex.name='rf-contact-shadow';tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
+ const geo=new THREE.PlaneGeometry(1,1,4,4),position=geo.getAttribute('position'),uv=geo.getAttribute('uv');position.setUsage(THREE.DynamicDrawUsage);
+ const mat=new THREE.MeshBasicMaterial({color:0x17212b,map:tex,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const mesh=new THREE.Mesh(geo,mat);mesh.name='rf-contact-shadow';mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;mesh.renderOrder=1;scene.add(mesh);
+ let last=null;
+ return {hide(){mesh.visible=false;last=null;},update(d,x,shape,height,center){
+  for(let i=0;i<position.count;i++)writeVertex(position.array,i*3,d+(uv.getY(i)*2-1)*shape.halfLength,x+(uv.getX(i)*2-1)*shape.halfWidth,height,center);
+  position.needsUpdate=true;mat.opacity=shape.opacity;mesh.visible=true;last={d,x,...shape};
+ },audit(){return {allocated:true,visible:mesh.visible,triangles:32,textureBytes:rgba.length,last,finite:position.array.every(Number.isFinite)};}};
+}

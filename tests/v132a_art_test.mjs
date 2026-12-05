@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {sceneryData,coastalRoadData,coastalTunnelData,jungleForestData,jungleTrackData} from '../src/scenery.js';
-import {COASTAL_LIGHT,COASTAL_SURFACE,VEHICLE_FINISH,coastalGrade} from '../src/visual-style.js';
+import {COASTAL_LIGHT,COASTAL_SURFACE,VEHICLE_FINISH,coastalGrade,cinematicLightProfile,contactShadowShape,contactRoadVertex,contactShadowAllowed} from '../src/visual-style.js';
 import {climateState,advanceClimate,PHASES} from '../src/climate.js';
 import {roadCenter,lateralLift} from '../src/roadshape.js';
 import {branchAt} from '../src/routes.js';
@@ -26,3 +26,20 @@ test('weather switching uses original climate clock and restores non-coastal ren
 test('new geometry reuses managed chunk meshes and collision exclusions',()=>{assert(src.includes('if(mode!=="road")for(const x of [-8,8])'));assert(src.includes('if(crossing){addCrossingChunk(p,z,crossing);return;}'));assert(src.includes('o.castShadow=false;o.receiveShadow=false;o.userData.visualDetail=true'));assert(src.includes('o.userData.groundStrip||o.userData.visualDetail'));assert(src.includes('q.geometry.dispose();contactLatch.delete(q)'));});
 test('offline cache includes visual module and two local asphalt maps',()=>{const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');for(const name of ['src/visual-style.js','assets/textures/coastal-asphalt.png','assets/textures/coastal-asphalt-height.png']){assert(sw.includes(name));assert(fs.existsSync(new URL('../'+name,import.meta.url)));}const version=sw.match(/const VERSION='(v136rc1p\d+)'/)?.[1];assert(version);assert(fs.readFileSync('src/pwa.js','utf8').includes("cacheVersion='"+version+"'"));assert(fs.readFileSync('index.html','utf8').includes('?v='+version));});
 console.log(`${n}/${n} V13.2-A visual checks passed (CPU/data/source/VM, not GPU)`);
+
+test('GRAPHICS II light limits and full legacy restoration',()=>{
+ for(const q of ['low','mid','high'])for(let level=0;level<4;level++)for(const night of [0,.5,1])for(const rain of [0,.5,1]){
+  const p=cinematicLightProfile(q,level,{night,rain,wet:rain});
+  assert.equal(p.enabled,q==='high'&&level<2);assert(p.hemi>=.89&&p.hemi<=1&&p.key>=1&&p.key<=1.05&&p.rim>=0&&p.rim<=.41&&p.contact>=0&&p.contact<=.27);
+  assert.deepEqual(cinematicLightProfile(q,level,{night,rain},false),{enabled:false,hemi:1,key:1,rim:0,contact:0});
+ }
+});
+test('GRAPHICS II contact fade, edge/void/pad guards and strip interpolation',()=>{
+ const base=contactShadowShape('sport',0,0,.27),air=contactShadowShape('sport',1,0,.27),far=contactShadowShape('sport',3,0,.27);
+ assert(air.opacity<base.opacity&&air.halfLength>base.halfLength&&far.opacity===0);
+ assert(contactShadowShape('eagle',0,0,.27).halfWidth>base.halfWidth);
+ assert(contactShadowAllowed(250,0,base,()=>false));assert(!contactShadowAllowed(250,6.2,base,()=>false));assert(!contactShadowAllowed(250,0,base,d=>d>=250.5));assert(!contactShadowAllowed(250,0,far,()=>false));
+ const out=new Float64Array(3),h=(d,x)=>2*d+3*x+5,c=d=>d*.4;
+ for(let d=-10;d<=10;d+=.25)for(let x=-7;x<=7;x+=.25){contactRoadVertex(out,0,d,x,h,c);assert(Math.abs(out[0]-(c(d)+x))<1e-9);assert(Math.abs(out[1]-(h(d,x)+.042))<1e-9);assert.equal(out[2],-d);}
+ const nonlinear=(d,x)=>d*d+x*x;contactRoadVertex(out,0,.5,1,nonlinear,c);assert(Math.abs(out[1]-(.2*6.25+1/7*49+.042))<1e-9);
+});
