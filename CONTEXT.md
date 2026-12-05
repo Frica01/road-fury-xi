@@ -1,6 +1,12 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：PROJECT FUN · 彩虹岛大乱斗（独立实验候选待验）
+> 当前权威任务：PROJECT FUN · 实际可玩验收补修（独立候选待验）
+
+## PROJECT FUN · 实际可玩验收补修（2026-12-06，独立候选待验）
+PR105精确HEAD c36ba37786b6b1fe1ba280daaa2bb8f42ad368eb/tree f807ebc5dd197aa8ca84651c940fbc335f00c101，CI47561423723 attempt1 9/9，合成检出ccf54153e6eb1778d8f4c154749a277df98b068c同树，main仍024f83357344b4ec4a2ca73b9e27e5e1ce748740。下载并复算UI15950487082 SHA256 27b3c1b80b20123815b3682f0785e745aead0e21a1b9d0c70a4318f4c739c073（735条）、performance15950187775 59be19bfc90eba39aa11cb75b15777489cba992aefbc56970e47a99b6c090b8a、receipt15950048657 0eff5f5435bf3c364a4a47c581cd9a32f44f0e6109a846a2c468a87aa29b8160；receipt schema4/full=true/baseRun47555947971。目视全部11张844x390实验实际截图（公共大厅/比赛、三款大厅/捷径/结算）：色彩更鲜艳，地图仍轻量原型；三种路线只是彩色平面、同款AI与主角难辨、边路玩家偏离镜头中心。三款固定步专属门均1/7，结算鸭89.0秒/撞3、魔毯83.93秒/撞1、购物车81.32秒/撞1，均第4（此脚本只主动用一次技能，不是平衡或真人乐趣证据）。公共路径无Three/旧game/API请求、旧存档canary保留；单引擎WebGL2，3款中档17784/13572/18000面，288网格71材质重赛不增长，dispose后引擎0。真实公共ready819ms、click-to-HUD138ms；固定步首回调20.8/66.5/61.8ms，重赛14.1/58.3/11.9ms；P95/P99为空（QA不自然采样）。软件SwiftShader不是实体GPU或最终显示延迟。独立Docker尚未构建。
+仅补修已确认缺陷：三色路线加入稀疏合批可辨识的水波/冲刺/飞跃标记（仍为原赛道平面，不虚称真实水体）；主角专属亮环与边路追尾镜头修正；公共Performance User Timing首次渲染回调、真实无QA首局/重赛各90个RAF样本与P95/P99补证；原固定步/原累计门禁保留；在现有Container测试内实际docker build独立Dockerfile、临时随机回环端口、无挂载/非root、旧Five资源404、真实Babylon大厅截图、finally精准清理。当前工具无Docker（未在本地构建），补证CI待跑，不冒称独立镜像可部署；新增文件只在独立分支，不改变正式玩法、协议/版本/APK、生产/main，不扩地图/养成、不使用Codex、不自动部署。源码解析通过；后续仅目视新截图及核对自然采样和独立镜像报告，再决定交用户体验，不继续盲目开发。
+
+以下为前序历史，不是当前任务。
 
 ## PROJECT FUN · 彩虹岛大乱斗（2026-12-06，独立 Babylon 样板待验）
 用户不放弃首款共同创作，授权小规模纯Babylon独立实验；明确反馈色彩不够多巴胺、缺记忆点/新鲜玩法、开始卡顿。基线main 024f83357344b4ec4a2ca73b9e27e5e1ce748740，已合并PR104与9/9同树证据，归档e6325eaa62d83353c5496abfb9c73908212c7029。原main/正式APK/版本13.6-RC1/协议6/存档/生产保持不动；新分支 experiment/project-fun-babylon。GENESIS0单引擎可逆纵切：已有Babylon9.38.1同源固定运行时及原生雕塑证据，取消实验中的Three桥接、旧游戏启动和双引擎，不迁移原游戏。入口src/fun/index.html，独立Dockerfile（仅Babylon/雕塑/静态页）与README测试端口18081，未实际构建独立镜像；不自动部署、不使用Codex、不重打APK。
