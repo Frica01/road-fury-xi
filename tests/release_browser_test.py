@@ -1326,6 +1326,35 @@ with sync_playwright() as p:
         assert lab.evaluate("JSON.stringify({...localStorage})")==stored
         (ux_evidence/'babylon-i-report.json').write_text(json.dumps({'schema':1,'renderer':'SwiftShader WebGL2, fixed camera and source state; materials/effects NOT equivalent','cases':results,'storageUnchanged':True,'realChromiumTouch':True},indent=2))
         print('PASS Babylon actual paired renders, source driving/contact, touch, zero resource owners, save isolation',flush=True)
+
+        # III: same authoritative state, native roads, ridges and thin-instance batches.
+        world_report=[]
+        for world in ('road','jungle','tibet'):
+            lab.evaluate("""world=>{roadQA.menu();document.querySelector('#raceType').value='free';roadQA.start(world);roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",world)
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate('roadQA.babylonWorld(false)')
+            before=lab.evaluate('roadQA.babylonEvidence()')
+            lab.evaluate('roadQA.babylonWorld(true)')
+            after=lab.evaluate('roadQA.babylonEvidence()')
+            assert before['state']==after['state']==after['after']
+            w=after['babylon']['world']
+            assert w['theme']==world and w['chunks']==9 and w['roadMeshes']>0 and w['thinInstances']>0,w
+            for label,out in (('bridge',before),('native',after)):
+                (ux_evidence/f'babylon-iii-{world}-{label}.png').write_bytes(base64.b64decode(out['babylon'].pop('png').split(',',1)[1]))
+                out['three'].pop('png')
+            for distance in (650,2100,4200,300):
+                lab.evaluate("d=>{roadQA.scenario({d,x:0,v:30,clearTraffic:true});roadQA.step(2);if(!roadQA.babylonDraw())throw Error('native world draw failed');}",distance)
+                audit=lab.evaluate('roadQA.babylonReport().world')
+                assert audit['chunks']==9 and audit['created']-audit['retired']==9 and audit['ownedMeshes']<=80,audit
+            lab.evaluate('roadQA.babylonWorld(false)')
+            cleared=lab.evaluate('roadQA.babylonReport().world')
+            assert cleared['chunks']==cleared['roadMeshes']==cleared['ownedMeshes']==cleared['materials']==0 and cleared['created']==cleared['retired']
+            lab.evaluate('roadQA.babylonClose()')
+            world_report.append({'world':world,'bridge':before,'native':after,'disposed':cleared})
+        (ux_evidence/'babylon-iii-world-report.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2; equal camera/state/pixels, not hardware FPS','cases':world_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS Babylon native worlds, exact road strip ownership, thin instances, teleport cleanup and fallback',flush=True)
+
     finally:
         lab.close()
     browser.close()

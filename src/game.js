@@ -1612,7 +1612,7 @@ function babylonHero(){return {root:player.root,body:player.body,eligible:!playe
 function closeBabylonExperiment(){const old=babylonExperiment;babylonExperiment=null;old?.lab.dispose();return old?.lab.report()||null;}
 function renderBabylonExperiment(){
  const exp=babylonExperiment;if(!exp)return false;
- const state=babylonRaceState();if(!exp.contract.labRace(state)){exp.lab.show(false);return false;}
+ const state=babylonRaceState();if(!exp.contract.labRace(state)){exp.lab.suspendWorld();exp.lab.show(false);return false;}
  try{exp.lab.draw(exp.source.captureThreeFrame(scene,camera,renderer.domElement,exp.contract.raceFrame(state),sun,hemi,babylonHero()));exp.lab.show(true);return true;}
  catch(e){closeBabylonExperiment();const b=document.getElementById('babylonExperimentStatus');if(b)b.textContent='Babylon 实验回退：'+e.message;console.warn('Babylon experiment fallback',e);return false;}
 }
