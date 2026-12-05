@@ -39,7 +39,8 @@ const terrainSource=fs.readFileSync(require('node:path').join(__dirname,'../src/
 const jc=run(['jumpStep'],{jumpCD:1.35,jumpY:0,jumpV:10,player:{down:0,d:0},chaos:{},obstacleLock:0,trap:0,say:()=>{},boostActive:false,obstacleImpact:()=>{}},terrainSource);
 test('jump returns to ground and cooldown ends',()=>{let peak=0;for(let i=0;i<120;i++){jc.jumpStep(1/60);peak=Math.max(peak,jc.jumpY)}assert(peak>2.5&&peak<3);eq(jc.jumpY,0);eq(jc.jumpV,0);eq(jc.jumpCD,0)});
 test('crash cancels airborne state',()=>{jc.jumpY=2;jc.jumpV=4;jc.player.down=1;jc.jumpStep(.04);eq(jc.jumpY,0);eq(jc.jumpV,0)});
-let oc=run(['obstacleProtected','obstacleImpact','impact','limitPlayerSpeed'],{player,shield:0,cleanD:12,flash:0,boostActive:true,jumpY:0,jumpV:0,obstacleLock:0,beep:()=>{},say:()=>{},markClip:()=>{}});
+// Physics-only legacy fixture: optional presentation is deliberately disabled.
+let oc=run(['obstacleProtected','obstacleImpact','impact','limitPlayerSpeed'],{effectsProfile:()=>({enabled:false}),player,shield:0,cleanD:12,flash:0,boostActive:true,jumpY:0,jumpV:0,obstacleLock:0,beep:()=>{},say:()=>{},markClip:()=>{}});
 function resetP(v=80){Object.assign(player,{v,down:0,recoveryGrace:0,d:0,x:0});oc.shield=0;oc.boostActive=true;oc.obstacleLock=0;}
 test('light collision loses at least 62% speed and cancels boost',()=>{resetP();oc.obstacleImpact('bike');assert(player.v<=80*.38);eq(player.down,0);eq(oc.boostActive,false);assert(oc.obstacleLock>0)});
 test('heavy collision stops and falls',()=>{resetP();oc.obstacleImpact('truck',true);eq(player.v,0);eq(player.down,1)});
