@@ -1,6 +1,7 @@
 // Explicit loopback QA experiment. No CDN, no save writes, no second simulation.
 import {LAB_VERSION,frameContract} from './render-frame.js';
 import {createNativeRig} from './native-rig.js';
+import {createNativeWorld} from './native-world.js';
 let loading=null;
 function loadRuntime(){
  if(globalThis.BABYLON)return Promise.resolve(globalThis.BABYLON);
@@ -26,7 +27,8 @@ export async function createBabylonLab(referenceCanvas){
   const camera=new B.FreeCamera('shared-camera',B.Vector3.Zero(),scene);scene.activeCamera=camera;camera.fovMode=B.Camera.FOVMODE_VERTICAL_FIXED;
   const sky=new B.HemisphericLight('shared-sky',new B.Vector3(0,1,0),scene),sun=new B.DirectionalLight('shared-sun',new B.Vector3(-1,-1,-1),scene);
   const meshes=new Map(),geometries=new Map(),materials=new Map();
-  let closed=false,shown=false,stats=null,nativeTier=null,nativeRig=null;
+  let closed=false,shown=false,stats=null,nativeTier=null,nativeRig=null,worldEnabled=false;
+  const nativeWorld=createNativeWorld(B,scene);
   const col=a=>B.Color3.FromArray(a),vec=a=>B.Vector3.FromArray(a);
   function geometry(g){
    let out=geometries.get(g.id);if(out)return out;
@@ -43,6 +45,7 @@ export async function createBabylonLab(referenceCanvas){
   function remove(id,row){row.geometry.releaseForMesh(row.mesh,false);row.mesh.dispose(false,false);meshes.delete(id);}
   function clearNative(){nativeRig?.dispose();nativeRig=null;}
   function setNative(tier){if(tier!==null&&!['low','mid','high'].includes(tier))throw Error('Invalid native LOD');if(nativeTier!==tier){clearNative();nativeTier=tier;}return nativeTier;}
+  function setWorld(on){worldEnabled=!!on;if(!worldEnabled)nativeWorld.clear();return worldEnabled;}
   function draw(frame){
    if(closed)throw Error('Disposed Babylon lab');frameContract(frame);
    const [w,h]=frame.pixels;if(canvas.width!==w||canvas.height!==h)engine.setSize(w,h,true);
@@ -53,8 +56,9 @@ export async function createBabylonLab(referenceCanvas){
    const active=new Set(),geos=new Set(),mats=new Set(),matrix=B.Matrix.Identity();let triangles=0;
    const nativeActive=!!(nativeTier&&frame.hero?.eligible&&['sport','duck','dragon'].includes(frame.state.mount)&&frame.meshes.some(e=>e.hero));
    if(nativeActive){if(!nativeRig||nativeRig.audit().id!==frame.state.mount){clearNative();nativeRig=createNativeRig(B,scene,frame.state.mount,nativeTier);}nativeRig.pose(frame.state,frame.hero.matrix);}else clearNative();
+   const roadReplacement=worldEnabled?nativeWorld.update(frame):new Set();
    for(const entry of frame.meshes){
-    if(nativeActive&&entry.hero)continue;
+    if(roadReplacement.has(entry.id)||(nativeActive&&entry.hero))continue;
     const g=geometry(entry.geometry),m=material(entry.material);active.add(entry.id);geos.add(entry.geometry.id);mats.add(entry.material.id);triangles+=entry.geometry.triangles;
     let row=meshes.get(entry.id);
     if(!row){const mesh=new B.Mesh(entry.id,scene);mesh.rotationQuaternion=B.Quaternion.Identity();g.applyToMesh(mesh);row={mesh,geometry:g};meshes.set(entry.id,row);}
@@ -70,15 +74,15 @@ export async function createBabylonLab(referenceCanvas){
    for(const [id,g] of geometries)if(!geos.has(id)){g.dispose();geometries.delete(id);}
    for(const [id,m] of materials)if(!mats.has(id)){m.dispose(false,false);materials.delete(id);}
    scene.render();
-   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null};
+   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled};
    return {...stats};
   }
   function show(on){if(closed)return;shown=!!on;canvas.style.visibility=shown?'visible':'hidden';referenceCanvas.style.visibility=shown?'hidden':'';}
-  function dispose(){if(closed)return;show(false);closed=true;clearNative();for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();scene.dispose();engine.dispose();canvas.remove();}
+  function dispose(){if(closed)return;show(false);closed=true;clearNative();nativeWorld.clear();for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();scene.dispose();engine.dispose();canvas.remove();}
   async function preview(id,tier,angle=0,t=0){
    if(closed)throw Error('Disposed');const sample=new B.Scene(engine);sample.useRightHandedSystem=true;sample.clearColor.set(.12,.17,.24,1);let rig;
    try{const c=new B.FreeCamera('studio-camera',new B.Vector3(Math.sin(angle)*5.4,2.8,Math.cos(angle)*5.4),sample);c.setTarget(new B.Vector3(0,1.12,0));c.fov=.74;sample.activeCamera=c;const h=new B.HemisphericLight('studio-fill',new B.Vector3(0,1,0),sample);h.intensity=2;h.groundColor.set(.32,.37,.45);const k=new B.DirectionalLight('studio-key',new B.Vector3(-.5,-1,-.6),sample);k.intensity=3;const rim=new B.DirectionalLight('studio-rim',new B.Vector3(.8,-.45,.5),sample);rim.intensity=1.4;rig=createNativeRig(B,sample,id,tier);rig.pose({d:t*.92,v:8,raceSeconds:t});await sample.whenReadyAsync();const times=[];for(let i=0;i<4;i++){const start=performance.now();sample.render();const png=canvas.toDataURL('image/png');if(i)times.push(performance.now()-start);if(i===3)return {png,times,audit:rig.audit(),pixels:[canvas.width,canvas.height],activeIndices:sample.getActiveIndices()};}}finally{rig?.dispose();sample.dispose();}
   }
-  return {draw,show,dispose,canvas,setNative,preview,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
+  return {draw,show,dispose,canvas,setNative,setWorld,preview,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,world:nativeWorld.audit(),webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
  }catch(e){scene?.dispose();engine?.dispose();canvas.remove();throw e;}
 }
