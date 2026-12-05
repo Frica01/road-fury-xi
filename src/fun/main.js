@@ -92,7 +92,7 @@ function controls(){
 }
 async function init(){
  controls();if(!B||B.Engine.Version!=='9.38.1')throw Error('Babylon 本地运行时缺失或版本不符');
- engine=new B.Engine($('view'),true,{preserveDrawingBuffer:false,stencil:false,antialias:true},false);engine.setHardwareScalingLevel(Math.max(1,Math.min(2,devicePixelRatio/1.25)));scene=new B.Scene(engine);scene.useRightHandedSystem=true;scene.clearColor=new B.Color4(.43,.79,.98,1);scene.fogMode=B.Scene.FOGMODE_LINEAR;scene.fogColor=new B.Color3(.48,.82,.97);scene.fogStart=58;scene.fogEnd=160;
+ engine=new B.Engine($('view'),true,{preserveDrawingBuffer:false,stencil:false,antialias:true},false);engine.onContextLostObservable.add(()=>{clearInput();pause();$('loadtext').textContent='图形上下文丢失，请重新加载实验。';$('retryBoot').hidden=false;visible('loading',true);});engine.setHardwareScalingLevel(Math.max(1,Math.min(2,devicePixelRatio/1.25)));scene=new B.Scene(engine);scene.useRightHandedSystem=true;scene.clearColor=new B.Color4(.43,.79,.98,1);scene.fogMode=B.Scene.FOGMODE_LINEAR;scene.fogColor=new B.Color3(.48,.82,.97);scene.fogStart=58;scene.fogEnd=160;
  camera=new B.FreeCamera('chase',V(0,4.2,8.5),scene);camera.minZ=.15;camera.maxZ=210;camera.fov=.8;scene.activeCamera=camera;const sky=new B.HemisphericLight('sky',V(0,1,0),scene);sky.intensity=1.5;sky.groundColor=new B.Color3(.48,.28,.65);const sun=new B.DirectionalLight('sun',V(-.45,-1,-.5),scene);sun.intensity=2.0;sun.diffuse=new B.Color3(1,.87,.67);
  buildWorld();createRigs();$('loadtext').textContent='预热全部座驾与材质…';lobbyView(0);
  const compiled=new Set();for(const m of scene.meshes){if(m.material&&!compiled.has(m.material)){compiled.add(m.material);await m.material.forceCompilationAsync(m);}}
