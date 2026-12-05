@@ -1,4 +1,4 @@
-// Explicit loopback QA experiment. No CDN, no save writes, no second simulation.
+// Shared presentation adapter; public access and loopback QA separately controlled by game.js. No CDN/save writes/second simulation.
 import {LAB_VERSION,frameContract} from './render-frame.js';
 import {createNativeRig} from './native-rig.js';
 import {createNativeWorld} from './native-world.js';
@@ -11,8 +11,10 @@ function loadRuntime(){
  if(!loading)loading=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
   script.src=new URL('../vendor/babylon/babylon.js',import.meta.url).href;
-  script.onload=()=>globalThis.BABYLON?resolve(globalThis.BABYLON):reject(Error('Babylon namespace missing'));
-  script.onerror=()=>{script.remove();reject(Error('Pinned local Babylon runtime unavailable'));};
+  const fail=message=>{clearTimeout(timer);script.onload=script.onerror=null;script.remove();reject(Error(message));};
+  const timer=setTimeout(()=>fail('Pinned local Babylon runtime timed out'),20000);
+  script.onload=()=>{clearTimeout(timer);if(globalThis.BABYLON)resolve(globalThis.BABYLON);else fail('Babylon namespace missing');};
+  script.onerror=()=>fail('Pinned local Babylon runtime unavailable');
   document.head.append(script);
  }).catch(e=>{loading=null;throw e;});
  return loading;
