@@ -1,4 +1,10 @@
 # ROAD FURY XI · 当前开发上下文
+## PROJECT SOUL · 速度之魂（2026-12-06，独立实验候选）
+真实用户反馈 FUN 65分：多巴胺50、人物15、玩法0；色彩鲜艳、立体感提升、木偶人丑、原摩托更爽。否决FUN慢速专属路线/摆锤，保留分支与历史，不把CI通过当乐趣。FUN PR105 HEAD 50753b9629ee16c2ad2a78503f159ffb5f6893f3 / CI47563989836 容器查询时运行中。main基线 024f83357344b4ec4a2ca73b9e27e5e1ce748740/tree 5b18840da6221c9ef50b4af3849aed69cafb64e7，独立 experiment/project-soul-babylon。Game Forge V1.2 MICRO LAB + 3D ART STUDIO V1.0。
+实际候选 src/soul：3000m滨海主路，sport基础驾驶公式逐字迁移、原转向/曲率/高程/腾空/氮气模块复用；仅一款摩托和一套原创骑手，两AI同模型低档换色；原格斗仅复用短距命中/恢复，简化路障/AI，不宣称完整原版等价。连续样条扫掠衣袖/裤腿/头盔/护具，旧骑手子树禁用；不声称骨骼蒙皮或零穿模。分段合批、固定FX、RAF首局重赛记录、手动全屏和触控。独立Docker 18082，无旧服务/存档/Three/APK/SW。新增逻辑与原真实浏览器专项及独立镜像，保留全部门禁；待真实Node、WebGL、Docker、目视及手机。禁止扩地图/座驾/养成/联机，不合并main、不升级、不重打APK、不部署、不使用Codex。仅修实际失败，达到可试玩再交用户，不做机械新阶段。README src/soul/README.md。
+
+以下为原main历史，不是当前任务。
+# ROAD FURY XI · 当前开发上下文
 
 > 当前权威任务：BABYLON EVOLUTION III · 百变神机（滚动独立候选待验）
 

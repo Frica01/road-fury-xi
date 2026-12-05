@@ -1,0 +1,58 @@
+"""SOUL isolated public journey, real Chromium software GL only."""
+import json, subprocess, uuid
+from pathlib import Path
+def exercise_soul(browser,base,out):
+    out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    page=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block')
+    errors=[];requests=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('request',lambda r:requests.append(r.url))
+    try:
+        page.goto(base+'/src/soul/index.html',wait_until='domcontentloaded')
+        page.wait_for_function("typeof soulMetrics==='function' && !document.querySelector('#start').disabled",timeout=120000)
+        page.screenshot(path=str(out/'soul-lobby.png'))
+        initial=page.evaluate("soulMetrics()")
+        page.locator('#start').tap()
+        page.wait_for_function("soulMetrics().mode==='race' && soulMetrics().player.v>15",timeout=120000)
+        page.keyboard.down('Shift')
+        page.wait_for_function("soulMetrics().player.v>45",timeout=120000)
+        page.screenshot(path=str(out/'soul-boost.png'))
+        page.keyboard.up('Shift')
+        page.keyboard.press('Space')
+        page.wait_for_function("soulMetrics().player.y>.3",timeout=30000)
+        page.screenshot(path=str(out/'soul-flight.png'))
+        page.wait_for_function("soulMetrics().samples>=90",timeout=60000)
+        first=page.evaluate("soulMetrics()")
+        page.locator('#pause').tap()
+        page.locator('#again').tap()
+        page.wait_for_function("soulMetrics().mode==='race' && soulMetrics().samples>=90",timeout=120000)
+        second=page.evaluate("soulMetrics()")
+        assert first['meshes']==second['meshes'] and first['materials']==second['materials']
+        assert initial['engine']>=2 and first['firstMs'] is not None and second['p95']>0
+        assert not errors,errors
+        assert not any('/vendor/three' in u or '/api/' in u or '/src/game.js' in u for u in requests)
+        (out/'soul-performance.json').write_text(json.dumps({'softwareWebGL':True,'initial':initial,'first':first,'restart':second,'requests':requests},indent=2))
+    finally: page.close()
+    name='soul-ci-'+uuid.uuid4().hex[:10];image=name+':test'
+    try:
+        subprocess.run(['docker','build','-f','src/soul/Dockerfile','-t',image,'.'],check=True,timeout=240)
+        subprocess.run(['docker','run','-d','--name',name,'-p','127.0.0.1::8000',image],check=True,timeout=30)
+        host=subprocess.check_output(['docker','port',name,'8000/tcp'],text=True).strip()
+        import urllib.request,time
+        url='http://'+host+'/src/soul/index.html';deadline=time.monotonic()+30
+        while True:
+            try:
+                with urllib.request.urlopen(url,timeout=2) as response: assert response.status==200
+                break
+            except OSError:
+                if time.monotonic()>deadline: raise
+                time.sleep(.2)
+        page=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1)
+        try:
+            page.goto(url);page.wait_for_function("typeof soulMetrics==='function'&&!document.querySelector('#start').disabled",timeout=120000)
+            page.screenshot(path=str(out/'soul-isolated-docker.png'))
+            (out/'soul-isolated-docker.json').write_text(json.dumps({'ready':page.evaluate('soulMetrics()'),'image':image},indent=2))
+        finally:page.close()
+    finally:
+        subprocess.run(['docker','rm','-f',name],capture_output=True,timeout=30)
+        subprocess.run(['docker','image','rm',image],capture_output=True,timeout=30)
