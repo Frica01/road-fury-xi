@@ -1,6 +1,19 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON EVOLUTION III · 百变神机（滚动独立候选待验）
+> 当前权威任务：PROJECT FUN · 实际可玩验收补修（独立候选待验）
+
+## PROJECT FUN · 实际可玩验收补修（2026-12-06，独立候选待验）
+PR105精确HEAD c36ba37786b6b1fe1ba280daaa2bb8f42ad368eb/tree f807ebc5dd197aa8ca84651c940fbc335f00c101，CI47561423723 attempt1 9/9，合成检出ccf54153e6eb1778d8f4c154749a277df98b068c同树，main仍024f83357344b4ec4a2ca73b9e27e5e1ce748740。下载并复算UI15950487082 SHA256 27b3c1b80b20123815b3682f0785e745aead0e21a1b9d0c70a4318f4c739c073（735条）、performance15950187775 59be19bfc90eba39aa11cb75b15777489cba992aefbc56970e47a99b6c090b8a、receipt15950048657 0eff5f5435bf3c364a4a47c581cd9a32f44f0e6109a846a2c468a87aa29b8160；receipt schema4/full=true/baseRun47555947971。目视全部11张844x390实验实际截图（公共大厅/比赛、三款大厅/捷径/结算）：色彩更鲜艳，地图仍轻量原型；三种路线只是彩色平面、同款AI与主角难辨、边路玩家偏离镜头中心。三款固定步专属门均1/7，结算鸭89.0秒/撞3、魔毯83.93秒/撞1、购物车81.32秒/撞1，均第4（此脚本只主动用一次技能，不是平衡或真人乐趣证据）。公共路径无Three/旧game/API请求、旧存档canary保留；单引擎WebGL2，3款中档17784/13572/18000面，288网格71材质重赛不增长，dispose后引擎0。真实公共ready819ms、click-to-HUD138ms；固定步首回调20.8/66.5/61.8ms，重赛14.1/58.3/11.9ms；P95/P99为空（QA不自然采样）。软件SwiftShader不是实体GPU或最终显示延迟。独立Docker尚未构建。
+仅补修已确认缺陷：三色路线加入稀疏合批可辨识的水波/冲刺/飞跃标记（仍为原赛道平面，不虚称真实水体）；主角专属亮环与边路追尾镜头修正；公共Performance User Timing首次渲染回调、真实无QA首局/重赛各90个RAF样本与P95/P99补证；原固定步/原累计门禁保留；在现有Container测试内实际docker build独立Dockerfile、临时随机回环端口、无挂载/非root、旧Five资源404、真实Babylon大厅截图、finally精准清理。当前工具无Docker（未在本地构建），补证CI待跑，不冒称独立镜像可部署；新增文件只在独立分支，不改变正式玩法、协议/版本/APK、生产/main，不扩地图/养成、不使用Codex、不自动部署。源码解析通过；后续仅目视新截图及核对自然采样和独立镜像报告，再决定交用户体验，不继续盲目开发。
+
+以下为前序历史，不是当前任务。
+
+## PROJECT FUN · 彩虹岛大乱斗（2026-12-06，独立 Babylon 样板待验）
+用户不放弃首款共同创作，授权小规模纯Babylon独立实验；明确反馈色彩不够多巴胺、缺记忆点/新鲜玩法、开始卡顿。基线main 024f83357344b4ec4a2ca73b9e27e5e1ce748740，已合并PR104与9/9同树证据，归档e6325eaa62d83353c5496abfb9c73908212c7029。原main/正式APK/版本13.6-RC1/协议6/存档/生产保持不动；新分支 experiment/project-fun-babylon。GENESIS0单引擎可逆纵切：已有Babylon9.38.1同源固定运行时及原生雕塑证据，取消实验中的Three桥接、旧游戏启动和双引擎，不迁移原游戏。入口src/fun/index.html，独立Dockerfile（仅Babylon/雕塑/静态页）与README测试端口18081，未实际构建独立镜像；不自动部署、不使用Codex、不重打APK。
+实现子提交 81e866f0d39f63f53c812101945278c2bf1050e9：彩虹岛原创新路线彩带、海岛棕榈糖果岛、三色门及移动摆锤；鸭子水路减速免疫、魔毯升空越障、购物车冲刺/转向滞后，七次专属门速度奖励，自动油门与左右/技能、三对手同规则无追赶作弊、2100m/90秒模拟时限、暂停/重赛/换座驾；无养成、无旧存档读写、无旧服务/网络、无SW。单Babylon Engine及Scene、三玩家中档+三AI低档预建、材质预编译、场景复用、静态按材质合批、10条复用速度线、接触阴影、平滑镜头、原创短提示音；光影保守不加重型后处理，画质仍待实图。帧时间样本、ready及开赛首帧内部测量，极低帧率模拟时间可能慢于墙钟。真实V8执行纯规则：三款专属门、冷却、确定性完整模拟、重赛、摆锤碰撞与魔毯越障，通过4组；JS解析通过，非完整Node/WebGL。
+增加Node原回归入口和release_browser_test首部独立浏览器专项（保留全部旧门禁），真实公共触控、只Babylon请求、旧存档canary、三款固定步同一实际渲染过程专属门/结算/重赛/释放、首帧及资源计数，产物project-fun-*；CI共享新入口及未知路径按原累计FULL，未实际通过。可独立开发和部署测试，不以旧CI冒充新实验。先真实目视/核验实际截图、启动、三款玩法差异、重赛及资源后，交用户实体手机娱乐性评判；不扩18地图/20座驾、不做养成、不合并main。只在证明玩家愿意再来一局后决定后续范围。
+
+以下为前序历史，不是当前任务。
 
 ## BABYLON EVOLUTION III · 百变神机（2026-12-06，滚动独立候选待验）
 基线PR103 HEAD 2085a9262d85d62bb4d51a002f01df56ae2940ab/tree e588b6cf02de4b23333ff05f771586fcc2dc174c。PR102 CI47547689420 attempt1与PR103 CI47548688214 attempt1均8/9，Regression/Android等八项通过，Container145760077585/145763255858同一真实失败：release_browser_test.py:1599在异步babylonOpen尚未完成时同步调用babylonNative，Error: Open lab first。两个旧候选均已保留，不取消/修改。实际下载四个ZIP复算SHA256一致：PR102 UI15943704291 b58014d3cbbdae2429146d8129a97ac682edd5c7377e54eb3a02b9d7ad3805f0；PR103 UI15944813254 91b8eb019490220a94baeb65223a0bad61e63bc7c808e6eb2569c631d60c167f，各484条、105张Babylon PNG；checkout15944027457 55c236da10085b577622a55c5e8d06d8f98d6cf6cb551be6eff67581a816096f、15944404270 45d1347b804c9a047a76b35c3aeffae36c31923ee2ef7f1d33e1065bc27936a6，tree与候选相同、full=true，baseRun47543314026。实际目视PR102 II旧样板20图、PR103 VI旧展厅29图及VII三地图9图：旧造型仍有明显简化、马桶后部与座驾背影需要辨识强化；旧QA全部III/IV/V/VI/VII日志通过，VII complete=true。两个产物均无新增EVOLUTION I/II A/B/A、正式新座驾及Chromium换代报告，未到该步骤，不冒称通过。唯一确认失败修复：I/II两处分开evaluate，直接等待原async函数promise，再调用原Native/World/Light/Motion，不改游戏初始化、不延长或减弱门禁。

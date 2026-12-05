@@ -14,6 +14,8 @@ maps=('road','rift','jungle','india','tibet','desert','cyber','heaven','lava','a
 modes=('item','classic','pure','time','free')
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    from fun_browser import exercise_fun
+    exercise_fun(browser,base,Path(os.environ.get('RF_UI_EVIDENCE','artifacts/fun-revolution-i')))
     page=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,service_workers='block')
     # Existing all-model visual/physics regressions operate on a fully collected save, not a cheat run.
     page.add_init_script("if(location.protocol==='http:' && !localStorage.getItem('roadfury8'))localStorage.setItem('roadfury8',JSON.stringify({cash:0,level:0,stage:0,vehicle:'sport',mounts:['hover','chair','fish','horse','banana','cart','broom','shuttle','sword','owl','toilet','eagle','dragon','carpet','bath']}))")
