@@ -50,8 +50,8 @@ test('GRAPHICS III chunk ownership, explicit visual-only flags and original gate
 test('NEXT GEN II exact topology, original low/mid, landmarks and all other worlds',()=>{
  for(const theme of themes)for(const q of qualities)for(const d of [0,60,120,240,720,2440,4340,5940]){
   const a=sceneryData(theme,d,q,false),b=sceneryData(theme,d,q,true);
-  valid(b.solid);valid(b.light);assert.equal(count(a.solid),count(b.solid));assert.deepEqual(a.light,b.light);
-  if(!b.landscape)assert.deepEqual(a,b);else{assert(landscapeThemes.includes(theme)&&q==='high'&&!b.landmark);assert.notDeepEqual(a.solid.positions,b.solid.positions);assert.deepEqual(b,sceneryData(theme,d,q,true));}
+  valid(b.solid);valid(b.light);assert.equal(count(a.solid),count(b.solid));assert.equal(JSON.stringify(a.light),JSON.stringify(b.light));
+  if(!b.landscape)assert.equal(JSON.stringify(a),JSON.stringify(b));else{assert(landscapeThemes.includes(theme)&&q==='high'&&!b.landmark);assert.notDeepEqual(a.solid.positions,b.solid.positions);assert.equal(JSON.stringify(b),JSON.stringify(sceneryData(theme,d,q,true)));}
  }
 });
 test('NEXT GEN II boot budget exists before initial outfit/vehicle refresh',()=>{

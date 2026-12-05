@@ -324,7 +324,7 @@ function addSceneryChunk(p,z){
  p.userData.fineSource={theme,local:trackDistance(z)};
  const local=['road','jungle','cyber'].includes(theme)?trackDistance(z):z,detail=sceneryData(theme,local,q),origin=pos(z);
  const solid=sceneryMesh(p,detail.solid,scenerySolid,origin);sceneryMesh(p,detail.light,sceneryLight,origin);
- if(qaMode&&detail.landscape&&solid)p.userData.landscapeQA={mesh:solid,theme,local};
+ if(detail.landscape&&solid&&qaMode)p.userData.landscapeQA={mesh:solid,theme,local};
  if(landmarkAt(raceTerrain.id,z+STEP/2)?.kind!=='ford')sceneryMesh(p,theme==='jungle'?jungleTrackData(z,(d,x,y)=>pos(d,x,y).toArray(),q,local):roadDetailData(local,(d,x,y)=>pos(z+d-local,x,y).toArray(),q),roadDetailMat);
  if(theme==='jungle')sceneryMesh(p,jungleForestData(z,(d,x,y)=>pos(d,x,y).toArray(),q,d=>roadBounds(raceTerrain.id,d),local),jungleFoliageMat);
  if(theme==='cyber')sceneryMesh(p,cyberTrackData(z,(d,x,y)=>pos(d,x,y).toArray(),q,local),cyberInlayMat);
