@@ -30,7 +30,11 @@ with sync_playwright() as p:
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' and ('Shader Error' in m.text or 'VALIDATE_STATUS' in m.text) else None)
     page.on('response',lambda r:bad.append(f'{r.status} {r.url}') if r.status>=400 and r.url.startswith(base+'/') else None)
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
-    page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+    try:
+        page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+    except Exception:
+        print('Engine startup page errors:',errors,flush=True)
+        raise
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
     assert [page.locator('#'+key).input_value() for key in ('musicVolume','engineVolume','effectsVolume')]==['65','65','80']
     assert not page.evaluate('roadQA.artAudit().preview'), 'garage must not allocate a second WebGL renderer on startup'
@@ -642,6 +646,28 @@ with sync_playwright() as p:
         assert all(x['tier']==0 and x['triangles']==x['base'] for x in page.evaluate('roadQA.nextGenAudit()'))
     page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
     print('PASS nextgen old meshes restored at medium/low; geometry owners preserved',flush=True)
+    # NEXT GEN II: compare original and sculpted environment at the same actual frame.
+    landscape_report=[]
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    for world in ('road','jungle','tibet','desert','lava','alien'):
+        page.evaluate("""world=>{roadQA.menu();const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(5);}""",world)
+        frames=[]
+        for suffix,on in (('a-original',False),('b-landscape',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.landscapeEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'nextgen-ii-{world}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'] and a['chunks']==b['chunks']==a2['chunks'],(a,b,a2)
+        assert a['batches']==b['batches']==a2['batches']>0 and a['changedTriangles']==b['changedTriangles']==a2['changedTriangles']>0,(a,b,a2)
+        assert a['calls']==a2['calls'] and a['triangles']==a2['triangles'] and a['textures']==b['textures']==a2['textures'],(a,b,a2)
+        # Same topology and mesh count; frustum culling may differ with the new silhouette.
+        assert abs(b['calls']-a['calls'])<=b['batches'] and abs(b['triangles']-a['triangles'])<=b['changedTriangles'],(a,b)
+        assert frames[0][0]!=frames[1][0],world
+        landscape_report.append({'case':world,'legacy':a,'landscape':b,'restored':a2})
+        (ux_evidence/'nextgen-ii-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not hardware FPS','cases':landscape_report},indent=2))
+        print('PASS landscape replacement A/B/A',world,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
