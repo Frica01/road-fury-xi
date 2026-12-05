@@ -1,6 +1,11 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：NEXT GEN REVOLUTION FINAL · 浑然天成（独立候选正式冻结，精确源码PR86 HEAD不变）；历史GRAPHICS已按授权合并main，不再恢复独立冻结。
+> 当前权威任务：BABYLON REBIRTH I · 开天辟地（独立实验待验；PR86正式冻结保持）
+
+## BABYLON REBIRTH I · 开天辟地（2026-12-05，独立实验，待验）
+基线冻结PR86 ec120fbb62662791137f016d6f1492dd51a2c0d6/tree3de482c1d4519c31fd170048cd9e216d444584a8、CI47508278411 9/9成功及66图，直接父为仅文档归档 eca489059ad5751b54db028ae01260f3113d4747。官方npm稳定UMD babylonjs@9.38.1（Apache-2.0，https://www.npmjs.com/package/babylonjs），两Dockerfile精确npm pack、同源vendor、许可文件、版本/许可及运行时版本检查；Three0.160.1及原游戏版本13.6-RC1/协议6不变。UMD是无构建器项目的过渡选择，独立tarball完整性待实际构建。
+采用渐进真实渲染桥而非虚构物理已完全脱钩：render-frame.js数值/缓冲描述/资格合同；babylon-source.js唯一Three适配层；babylon-lab.js实际Babylon原生右手WebGL2场景/PBR/几何/相机/灯/雾及资源释放，按真实游戏画面状态呈现。原模拟、漂移、碰撞、触控、姿势、经济存档保持唯一来源；Three场景与渲染器仍存在于桥接层用于模拟/回退。只允许localhost/127.0.0.1/[::1]且qa=1、滨海自由驾驶sport/duck；/?qa=1&babylon=1手动启用，失败回退。既有QA存档禁写、联机/云禁用。WebGPU能力记录，不启用外部WASM。尚未迁移贴图/环境反射/阴影/特殊shader/粒子/后处理，实例展开而非合批；同相机状态像素对照不代表同等画质，不能宣称性能收益或达到商业级。下一轮逐步提取模拟核心、原生模型资产与批次；不提前新增。
+新增CPU合同和语法检查，真实浏览器新增sport/duck两对固定帧PNG、2张手机HUD、渲染+PNG读回时间/几何统计、原驾驶/护栏接触、真实Chromium触控、存档不变和释放门禁。实际CI/截图尚待产生，非真机/硬件GPU。新依赖、共享render及Docker按原FULL fallback，保留原门禁；四入口资源缓存p114（非游戏版本）。独立branch babylon-rebirth/01-foundation；不使用Codex、不合并main、不升级游戏、不重打正式APK、不部署。
 
 ## NEXT GEN REVOLUTION FINAL · 浑然天成（2026-12-05，正式冻结独立候选）
 冻结精确源码 PR86 / nextgen-revolution/03-lighting HEAD ec120fbb62662791137f016d6f1492dd51a2c0d6，tree 3de482c1d4519c31fd170048cd9e216d444584a8，base main ff2d7db8eb4eb2635c44dfaa7d457267a6ea2f52；实际CI checkout 6e3074567605c733e14e5fa0dc6f8cb22d8e1e7b 同树、双亲对应base/head。CI47508278411 attempt1 completed success，9/9必要作业通过：FAST145637455814、container145637562183、HTTPS145637562196、APK145637562211、PWA145637562243、regression145637562265、balance145637562371、Android debug145637562666、emulator145637855213。共享渲染/启动与前序未闭合FULL使SMART实际fallback FULL，不降低原门禁、不跨树拼接。实际容器日志确认无Import Map WebGL启动、18世界free+公路其他4模式、低中档原几何/材质恢复、六次真实渲染生命周期零遗留chunk及context loss、三视口双触、Docker历史SHA回滚和真实存档持久化均通过；前序启动TDZ、缓存不一致、旧VM夹具失败闭合。

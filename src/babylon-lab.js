@@ -1,0 +1,74 @@
+// Explicit loopback QA experiment. No CDN, no save writes, no second simulation.
+import {LAB_VERSION,frameContract} from './render-frame.js';
+let loading=null;
+function loadRuntime(){
+ if(globalThis.BABYLON)return Promise.resolve(globalThis.BABYLON);
+ if(!loading)loading=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=new URL('../vendor/babylon/babylon.js',import.meta.url).href;
+  script.onload=()=>globalThis.BABYLON?resolve(globalThis.BABYLON):reject(Error('Babylon namespace missing'));
+  script.onerror=()=>{script.remove();reject(Error('Pinned local Babylon runtime unavailable'));};
+  document.head.append(script);
+ }).catch(e=>{loading=null;throw e;});
+ return loading;
+}
+export async function createBabylonLab(referenceCanvas){
+ const B=await loadRuntime();if(B.Engine.Version!==LAB_VERSION)throw Error('Babylon version mismatch: '+B.Engine.Version);
+ const canvas=document.createElement('canvas');canvas.id='babylonLabCanvas';canvas.setAttribute('aria-label','Babylon.js 实验画面');
+ Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',visibility:'hidden'});
+ referenceCanvas.before(canvas);
+ let engine,scene;
+ try{
+  engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,disableWebGL2Support:false,adaptToDeviceRatio:false});
+  if(engine.webGLVersion!==2)throw Error('WebGL2 required; use original Three.js');
+  scene=new B.Scene(engine);scene.useRightHandedSystem=true;
+  const camera=new B.FreeCamera('shared-camera',B.Vector3.Zero(),scene);scene.activeCamera=camera;camera.fovMode=B.Camera.FOVMODE_VERTICAL_FIXED;
+  const sky=new B.HemisphericLight('shared-sky',new B.Vector3(0,1,0),scene),sun=new B.DirectionalLight('shared-sun',new B.Vector3(-1,-1,-1),scene);
+  const meshes=new Map(),geometries=new Map(),materials=new Map();
+  let closed=false,shown=false,stats=null;
+  const col=a=>B.Color3.FromArray(a),vec=a=>B.Vector3.FromArray(a);
+  function geometry(g){
+   let out=geometries.get(g.id);if(out)return out;
+   const vd=new B.VertexData();vd.positions=Float32Array.from(g.positions);
+   vd.indices=g.indices?Array.from(g.indices):Array.from({length:g.vertices},(_,i)=>i);
+   if(g.normals)vd.normals=Float32Array.from(g.normals);else{vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals,{useRightHandedSystem:true});}
+   if(g.colors){vd.colors=new Float32Array(g.vertices*4);for(let i=0;i<g.vertices;i++){const j=i*g.colorSize,k=i*4;vd.colors[k]=g.colors[j];vd.colors[k+1]=g.colors[j+1];vd.colors[k+2]=g.colors[j+2];vd.colors[k+3]=g.colorSize===4?g.colors[j+3]:1;}}
+   out=new B.Geometry(g.id,scene,vd,false);geometries.set(g.id,out);return out;
+  }
+  function material(m){
+   let out=materials.get(m.id);if(!out){out=new B.PBRMaterial(m.id,scene);materials.set(m.id,out);}
+   out.albedoColor.copyFrom(col(m.color));out.emissiveColor.copyFrom(col(m.emissive).scale(m.emissiveIntensity));out.metallic=m.metallic;out.roughness=m.roughness;out.alpha=m.alpha;out.unlit=m.unlit;out.backFaceCulling=!m.doubleSided;return out;
+  }
+  function remove(id,row){row.geometry.releaseForMesh(row.mesh,false);row.mesh.dispose(false,false);meshes.delete(id);}
+  function draw(frame){
+   if(closed)throw Error('Disposed Babylon lab');frameContract(frame);
+   const [w,h]=frame.pixels;if(canvas.width!==w||canvas.height!==h)engine.setSize(w,h,true);
+   camera.position.copyFrom(vec(frame.camera.position));camera.upVector.copyFrom(vec(frame.camera.up));camera.setTarget(camera.position.add(vec(frame.camera.direction)));camera.fov=frame.camera.fov;camera.minZ=frame.camera.near;camera.maxZ=frame.camera.far;
+   const bg=col(frame.background).toGammaSpace();scene.clearColor.set(bg.r,bg.g,bg.b,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogColor.copyFrom(col(frame.fog.color).toGammaSpace());scene.fogDensity=frame.fog.density;
+   sun.direction.copyFrom(vec(frame.light.direction));sun.diffuse.copyFrom(col(frame.light.sun));sun.intensity=frame.light.sunIntensity;
+   sky.diffuse.copyFrom(col(frame.light.sky));sky.groundColor.copyFrom(col(frame.light.ground));sky.intensity=frame.light.skyIntensity;
+   const active=new Set(),geos=new Set(),mats=new Set(),matrix=B.Matrix.Identity();let triangles=0;
+   for(const entry of frame.meshes){
+    const g=geometry(entry.geometry),m=material(entry.material);active.add(entry.id);geos.add(entry.geometry.id);mats.add(entry.material.id);triangles+=entry.geometry.triangles;
+    let row=meshes.get(entry.id);
+    if(!row){const mesh=new B.Mesh(entry.id,scene);mesh.rotationQuaternion=B.Quaternion.Identity();g.applyToMesh(mesh);row={mesh,geometry:g};meshes.set(entry.id,row);}
+    else if(row.geometry!==g){row.geometry.releaseForMesh(row.mesh,false);g.applyToMesh(row.mesh);row.geometry=g;}
+    const mesh=row.mesh;mesh.material=m;mesh.useVertexColors=entry.material.vertexColors&&!!entry.geometry.colors;mesh.hasVertexAlpha=false;
+    B.Matrix.FromArrayToRef(entry.matrix,0,matrix);
+    // Zero-scale animated props may be invisible in Three. Preserve translation
+    // and hide degenerate transforms instead of inventing a collision or pose.
+    const valid=matrix.decompose(mesh.scaling,mesh.rotationQuaternion,mesh.position);
+    mesh.setEnabled(!!valid);
+   }
+   for(const [id,row] of meshes)if(!active.has(id))remove(id,row);
+   for(const [id,g] of geometries)if(!geos.has(id)){g.dispose();geometries.delete(id);}
+   for(const [id,m] of materials)if(!mats.has(id)){m.dispose(false,false);materials.delete(id);}
+   scene.render();
+   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped};
+   return {...stats};
+  }
+  function show(on){if(closed)return;shown=!!on;canvas.style.visibility=shown?'visible':'hidden';referenceCanvas.style.visibility=shown?'hidden':'';}
+  function dispose(){if(closed)return;show(false);closed=true;for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();scene.dispose();engine.dispose();canvas.remove();}
+  return {draw,show,dispose,canvas,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
+ }catch(e){scene?.dispose();engine?.dispose();canvas.remove();throw e;}
+}

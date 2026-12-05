@@ -5,6 +5,7 @@ import {racePads,padState,padNear,padStep,speedIntensity,speedFeedback,nearPass,
 let racePulse=null;let passStates=new WeakMap(),speedPassed=new WeakSet(),speedStats=speedRun(),lastNearPass=-Infinity,soloDistance=6000,steerResponse=0,nextEnemyStrike=0;
 const qaMode=new URLSearchParams(location.search).get('qa')==='1';
 let qaStepping=false;
+let babylonExperiment=null,babylonPending=null;
 let careerActive=null,careerRestore=null;
 import {readSettings,writeSettings,cleanSave,cleanHistory,cleanGhosts,padSample,padNeutral,padEdges,neutralPad} from './quality.js';
 let retained={};try{retained=readSettings(localStorage);}catch{}
@@ -1291,7 +1292,7 @@ setPosition(sun.position,player.d+15,-35,65);setPosition(sun.target.position,pla
  drawMapRider(m,player,mapCenter,!!onlineRace);
  for(const rider of mapRiders)drawMapRider(m,rider,mapCenter,!!onlineRace);
  if(onlineRace?.escapeMode&&Number.isFinite(onlineRace.rexD)&&!onlineRace.result)drawEscapeRex(m,onlineRace,mapCenter);
-}cage.visible=trap>0&&running&&!finished;cage.position.copy(player.root.position);updateRivalLabels(now,manual);const pacing=manual?null:renderPacer.step(now,$('frameLimit').value,running&&!paused&&!finished,$('wardrobe').open,document.hidden);if(pacing?.draw&&!(roadViewport.handheld&&!running&&$('wardrobe').open)){for(const r of rivals)if(r.root.visible)updateRivalDetail(r,Math.hypot(r.d-player.d,r.x-player.x),renderSettings.q,!!(r.down||r.attack||r.crash));adaptFrame(pacing.intervalMs,running&&!paused&&!finished&&countdown<=0,pacing.budgetMs);applyPresentationLighting(climateVisual);syncFineScenery();syncModelSculpt();syncCinematicEffects();updatePointSlots();shadowUpdated=false;if(renderSettings.shadows&&shadowRefresh(now,lastShadow,shadowAnchor.distanceTo(player.root.position),lightBudget,renderer.shadowMap.needsUpdate)){renderer.shadowMap.needsUpdate=true;lastShadow=now;shadowAnchor.copy(player.root.position);shadowUpdated=true;}updateSky(camera,climateVisual,climate.clock);const warmed=onlineRace||!running||paused||finished||countdown<=0||countdownAt!==null||warmup.step(n=>{const before=pointSlots.map(l=>l.visible);try{pointSlots.forEach((l,i)=>{l.visible=i<n;});renderer.compile(scene,camera);}finally{pointSlots.forEach((l,i)=>{l.visible=before[i];});}},()=>performance.now());perfStats.visualMs=performance.now()-visualStart;const capture=debugOn&&running&&!paused&&!finished&&countdown<=0&&!onlineRace?.done&&!onlineRace?.escapeCaught;preparePerformanceFrame(now,capture);if(debugOn)renderer.info.reset();const submitStart=performance.now();try{if(visualBudget.post)composer.render();else renderer.render(scene,camera);}finally{if(capture)gpuTimer?.end();}perfStats.submitMs=performance.now()-submitStart;if(warmed)primeCountdown(performance.now());debugFrame(now,capture);}if(manual)primeCountdown(now);else{const cpuMs=performance.now()-callbackStart;cpuMean=cpuMean?cpuMean*.88+cpuMs*.12:cpuMs;workBudget=cpuWorkBudget(cpuMean,Math.min(16.67,pacing?.budgetMs??16.67));}}const touchPointers=new Map();function sendKey(k,down){dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key:k,cancelable:true}));}document.querySelectorAll('#touch [data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='mouse'&&e.button!==0)return;try{b.setPointerCapture(e.pointerId);}catch{}const first=![...touchPointers.values()].includes(b);touchPointers.set(e.pointerId,b);b.classList.add('active');if(first)sendKey(b.dataset.key,true)});const release=e=>{if(touchPointers.get(e.pointerId)!==b)return;touchPointers.delete(e.pointerId);if(![...touchPointers.values()].includes(b)){b.classList.remove('active');sendKey(b.dataset.key,false)}};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release)});for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{const b=touchPointers.get(e.pointerId);if(!b)return;touchPointers.delete(e.pointerId);if(![...touchPointers.values()].includes(b)){b.classList.remove('active');sendKey(b.dataset.key,false);}});const joystick=$('joystick'),stick=$('stick');
+}cage.visible=trap>0&&running&&!finished;cage.position.copy(player.root.position);updateRivalLabels(now,manual);const pacing=manual?null:renderPacer.step(now,$('frameLimit').value,running&&!paused&&!finished,$('wardrobe').open,document.hidden);if(pacing?.draw&&!(roadViewport.handheld&&!running&&$('wardrobe').open)){for(const r of rivals)if(r.root.visible)updateRivalDetail(r,Math.hypot(r.d-player.d,r.x-player.x),renderSettings.q,!!(r.down||r.attack||r.crash));adaptFrame(pacing.intervalMs,running&&!paused&&!finished&&countdown<=0,pacing.budgetMs);applyPresentationLighting(climateVisual);syncFineScenery();syncModelSculpt();syncCinematicEffects();updatePointSlots();shadowUpdated=false;if(renderSettings.shadows&&shadowRefresh(now,lastShadow,shadowAnchor.distanceTo(player.root.position),lightBudget,renderer.shadowMap.needsUpdate)){renderer.shadowMap.needsUpdate=true;lastShadow=now;shadowAnchor.copy(player.root.position);shadowUpdated=true;}updateSky(camera,climateVisual,climate.clock);const warmed=onlineRace||!running||paused||finished||countdown<=0||countdownAt!==null||warmup.step(n=>{const before=pointSlots.map(l=>l.visible);try{pointSlots.forEach((l,i)=>{l.visible=i<n;});renderer.compile(scene,camera);}finally{pointSlots.forEach((l,i)=>{l.visible=before[i];});}},()=>performance.now());perfStats.visualMs=performance.now()-visualStart;const capture=debugOn&&running&&!paused&&!finished&&countdown<=0&&!onlineRace?.done&&!onlineRace?.escapeCaught;preparePerformanceFrame(now,capture);if(debugOn)renderer.info.reset();const submitStart=performance.now();try{if(!renderBabylonExperiment()){if(visualBudget.post)composer.render();else renderer.render(scene,camera);}}finally{if(capture)gpuTimer?.end();}perfStats.submitMs=performance.now()-submitStart;if(warmed)primeCountdown(performance.now());debugFrame(now,capture);}if(manual)primeCountdown(now);else{const cpuMs=performance.now()-callbackStart;cpuMean=cpuMean?cpuMean*.88+cpuMs*.12:cpuMs;workBudget=cpuWorkBudget(cpuMean,Math.min(16.67,pacing?.budgetMs??16.67));}}const touchPointers=new Map();function sendKey(k,down){dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key:k,cancelable:true}));}document.querySelectorAll('#touch [data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='mouse'&&e.button!==0)return;try{b.setPointerCapture(e.pointerId);}catch{}const first=![...touchPointers.values()].includes(b);touchPointers.set(e.pointerId,b);b.classList.add('active');if(first)sendKey(b.dataset.key,true)});const release=e=>{if(touchPointers.get(e.pointerId)!==b)return;touchPointers.delete(e.pointerId);if(![...touchPointers.values()].includes(b)){b.classList.remove('active');sendKey(b.dataset.key,false)}};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release)});for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{const b=touchPointers.get(e.pointerId);if(!b)return;touchPointers.delete(e.pointerId);if(![...touchPointers.values()].includes(b)){b.classList.remove('active');sendKey(b.dataset.key,false);}});const joystick=$('joystick'),stick=$('stick');
 const joyZone=document.createElement('div');joyZone.id='joystickZone';joyZone.setAttribute('aria-label','浮动驾驶轮盘区域');joystick.before(joyZone);
 let joyOrigin=null;
 function clearJoy(){
@@ -1605,4 +1606,48 @@ labRun.onclick=async()=>{if(!labDialog.open||gpuLabController||running||onlineRa
  finally{gpuLabController=null;labRun.disabled=false;}
 };
 $('gpuLabExport').onclick=()=>{if(!gpuLabReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(gpuLabReport,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='road-fury-gpu-lab.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+// Explicit local-only render lab. No simulation branch or persistence path.
+function babylonRaceState(){return {d:player.d,x:player.x,v:player.v,jumpY,down:player.down||0,contacts:player.contacts||0,mount:player.mount.id,map:mode,raceType,running,online:!!onlineRace,nitro,steer:steerResponse,raceSeconds};}
+function closeBabylonExperiment(){const old=babylonExperiment;babylonExperiment=null;old?.lab.dispose();return old?.lab.report()||null;}
+function renderBabylonExperiment(){
+ const exp=babylonExperiment;if(!exp)return false;
+ const state=babylonRaceState();if(!exp.contract.labRace(state)){exp.lab.show(false);return false;}
+ try{exp.lab.draw(exp.source.captureThreeFrame(scene,camera,renderer.domElement,exp.contract.raceFrame(state),sun,hemi));exp.lab.show(true);return true;}
+ catch(e){closeBabylonExperiment();const b=document.getElementById('babylonExperimentStatus');if(b)b.textContent='Babylon 实验回退：'+e.message;console.warn('Babylon experiment fallback',e);return false;}
+}
+async function openBabylonExperiment(){
+ if(!qaMode||!['127.0.0.1','localhost','[::1]'].includes(location.hostname))throw Error('Loopback QA only');
+ if(babylonExperiment)return babylonExperiment.lab.report();
+ if(!babylonPending)babylonPending=(async()=>{
+  const [contract,source,adapter]=await Promise.all([import('./render-frame.js'),import('./babylon-source.js'),import('./babylon-lab.js')]);
+  if(!contract.labAllowed(location))throw Error('QA only');
+  const lab=await adapter.createBabylonLab(renderer.domElement);babylonExperiment={lab,contract,source};return lab.report();
+ })().finally(()=>babylonPending=null);
+ return babylonPending;
+}
+async function babylonEvidence(){
+ const exp=babylonExperiment;if(!exp||!qaStepping||!exp.contract.labRace(babylonRaceState()))throw Error('Fixed solo coastal sample required');
+ const before=exp.contract.raceFrame(babylonRaceState());
+ updateSky(camera,climate.visual,climate.clock);
+ const packet=exp.source.captureThreeFrame(scene,camera,renderer.domElement,before,sun,hemi);
+ const measure=(draw,canvas)=>{let png='',times=[];for(let i=0;i<4;i++){const t=performance.now();draw();png=canvas.toDataURL('image/png');const ms=performance.now()-t;if(i)times.push(ms);}return {png,times};};
+ renderer.setRenderTarget(null);const three=measure(()=>renderer.render(scene,camera),renderer.domElement);
+ Object.assign(three,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:[renderer.domElement.width,renderer.domElement.height]});
+ await new Promise((resolve,reject)=>{const deadline=performance.now()+30000;function ready(){if(performance.now()>deadline)return reject(Error('Babylon shaders timed out'));try{exp.lab.draw(packet);if(exp.lab.ready()&&exp.lab.report().stats?.activeIndices>0)return resolve();requestAnimationFrame(ready);}catch(e){reject(e);}}ready();});
+ const babylon=measure(()=>exp.lab.draw(packet),exp.lab.canvas);Object.assign(babylon,exp.lab.report().stats);
+ const sample=document.createElement('canvas');sample.width=32;sample.height=18;const ctx=sample.getContext('2d',{willReadFrequently:true});ctx.drawImage(exp.lab.canvas,0,0,32,18);const data=ctx.getImageData(0,0,32,18).data,colors=new Set();for(let i=0;i<data.length;i+=4)colors.add((data[i]>>4)*256+(data[i+1]>>4)*16+(data[i+2]>>4));babylon.colors=colors.size;
+ return {state:before,after:exp.contract.raceFrame(babylonRaceState()),three,babylon,timing:'software render plus PNG readback; non-equivalent materials/effects',featureParity:false};
+}
+if(qaMode&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
+ Object.assign(window.roadQA,{babylonOpen:openBabylonExperiment,babylonClose:closeBabylonExperiment,babylonEvidence,babylonState:babylonRaceState,babylonReport:()=>babylonExperiment?.lab.report()||null,babylonDraw:()=>renderBabylonExperiment()});
+ addEventListener('pagehide',closeBabylonExperiment);
+ if(new URLSearchParams(location.search).get('babylon')==='1'){
+  const b=document.createElement('button');b.id='babylonExperimentStatus';b.type='button';
+  Object.assign(b.style,{position:'absolute',top:'8px',left:'50%',transform:'translateX(-50%)',zIndex:'8',fontSize:'11px',padding:'6px',maxWidth:'60%'});
+  b.textContent='BABYLON LAB · 点击启用 / 滨海自由驾驶 · 摩托或鸭子';
+  b.onclick=async()=>{if(babylonExperiment){closeBabylonExperiment();b.textContent='THREE.JS · 点击启用 Babylon';return;}b.disabled=true;try{await openBabylonExperiment();b.textContent='BABYLON LAB · 滨海自由驾驶 / 点击回退';}catch(e){b.textContent='实验未启动：'+e.message;}finally{b.disabled=false;}};
+  document.body.append(b);
+ }
+}
+
 pose(player,0);camera.position.copy(pos(-7,0,3.7));$('loading').textContent='3D 引擎已就绪';$('start').disabled=false;$('quickStart').disabled=false;$('careerOpen').disabled=false;$('gpuLabOpen').disabled=false;window.roadEngineReady=true;garage();performance.mark('road-engine-ready');$('engineRecovery').hidden=true;requestAnimationFrame(loop);

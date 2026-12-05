@@ -1236,4 +1236,62 @@ with sync_playwright() as p:
         print('PASS real collection purchase, idempotence, trial isolation, pending claim and reload',flush=True)
     finally:
         collection.close()
+
+    # Genuine native Babylon draw from the same authoritative game frame.
+    # Comparison uses identical camera/state/pixels; material/effect parity is not claimed.
+    lab=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36')
+    try:
+        lab.set_default_timeout(30000)
+        lab.add_init_script("localStorage.setItem('roadfury8',JSON.stringify({cash:300,level:0,stage:0,vehicle:'sport'}))")
+        lab.goto(base+'/?qa=1&babylon=1',wait_until='domcontentloaded',timeout=120000)
+        lab.wait_for_function('window.roadEngineReady===true && !!roadQA.babylonOpen',timeout=120000)
+        stored=lab.evaluate("JSON.stringify({...localStorage})")
+        lab.evaluate("""()=>{for(const [id,value] of Object.entries({quality:'low',raceType:'free',climateMode:'day'})){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'));}document.querySelector('#autoGas').checked=false;}""")
+        results=[]
+        for mount in ('sport','duck'):
+            lab.evaluate("""mount=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=mount;el.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true,shield:0});roadQA.step(4);}""",mount)
+            assert lab.evaluate('roadQA.babylonState().mount')==mount
+            lab.evaluate('roadQA.babylonOpen()')
+            pair=lab.evaluate('roadQA.babylonEvidence()')
+            assert pair['state']==pair['after'] and pair['state']['mount']==mount
+            assert pair['three']['pixels']==pair['babylon']['pixels'] and pair['babylon']['activeIndices']>0 and pair['babylon']['version']=='9.38.1' and pair['babylon']['colors']>8,pair['babylon']
+            for name in ('three','babylon'):
+                png=base64.b64decode(pair[name].pop('png').split(',',1)[1])
+                assert png[:8]==b'\x89PNG\r\n\x1a\n'
+                (ux_evidence/f'babylon-i-{mount}-{name}.png').write_bytes(png)
+            before=lab.evaluate('roadQA.babylonState()')
+            lab.evaluate("roadQA.keys('w',true);roadQA.keys('d',true);roadQA.step(18);roadQA.keys('d',false);roadQA.step(18);roadQA.keys('w',false)")
+            driven=lab.evaluate('roadQA.babylonState()')
+            assert driven['d']>before['d'] and driven['x']>before['x'],(before,driven)
+            lab.evaluate("roadQA.scenario({d:250,x:7.5,v:35,shield:0});roadQA.keys('d',true);roadQA.step(45);roadQA.keys('d',false)")
+            contact=lab.evaluate('roadQA.babylonState()')
+            assert abs(contact['x'])<=8.1 and contact['contacts']>driven['contacts'],(driven,contact)
+            lab.evaluate("roadQA.scenario({d:250,x:0,v:30,shield:0});roadQA.step(4)")
+            assert lab.evaluate('roadQA.babylonDraw()')
+            assert lab.evaluate('roadQA.babylonReport().shown')
+            lab.screenshot(path=str(ux_evidence/f'babylon-i-{mount}-mobile-hud.png'),timeout=90000)
+            close=lab.evaluate('roadQA.babylonClose()')
+            assert close['closed'] and close['meshes']==close['geometries']==close['materials']==0
+            results.append({'mount':mount,'pair':pair,'driven':driven,'contact':contact,'dispose':close})
+        # Actual Chromium touch events drive the original floating joystick, not a copied input system.
+        lab.evaluate("roadQA.menu();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30});roadQA.step(4)")
+        lab.evaluate('roadQA.babylonOpen()')
+        assert lab.evaluate('roadQA.babylonDraw()')
+        z=lab.locator('#joystickZone').bounding_box()
+        assert z and z['width']>0 and z['height']>0
+        cdp=lab.context.new_cdp_session(lab)
+        point={'x':z['x']+z['width']*.5,'y':z['y']+z['height']*.5,'id':1}
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[point]})
+        point['x']+=20
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[point]})
+        assert lab.evaluate('roadQA.touchAudit().joyX')>0
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        assert lab.evaluate('roadQA.touchAudit().joyX')==0
+        cdp.detach()
+        lab.evaluate('roadQA.babylonClose()')
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        (ux_evidence/'babylon-i-report.json').write_text(json.dumps({'schema':1,'renderer':'SwiftShader WebGL2, fixed camera and source state; materials/effects NOT equivalent','cases':results,'storageUnchanged':True,'realChromiumTouch':True},indent=2))
+        print('PASS Babylon actual paired renders, source driving/contact, touch, zero resource owners, save isolation',flush=True)
+    finally:
+        lab.close()
     browser.close()
