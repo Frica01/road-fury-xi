@@ -1,5 +1,6 @@
 // Babylon adapter owns only new art; geometry and rig descriptions are engine-independent.
 import {sculpt,sculptPose,PALETTE} from './native-sculpt.js';
+import {jointMotion} from './native-motion-data.js';
 export function createNativeRig(B,scene,id,tier){
  const asset=sculpt(id,tier),root=new B.TransformNode('native:'+id,scene),nodes=[],materials=new Map();let disposed=false;
  for(const data of asset.nodes){
@@ -10,9 +11,9 @@ export function createNativeRig(B,scene,id,tier){
   }else node=new B.TransformNode(data.name,scene);
   node.parent=data.parent<0?root:nodes[data.parent];node.rotationQuaternion=B.Quaternion.Identity();nodes.push(node);
  }
- function pose(state,matrix=null){if(disposed)throw Error('Native rig disposed');
+ function pose(state,matrix=null,motion=null){if(disposed)throw Error('Native rig disposed');
   if(matrix){const m=B.Matrix.FromArray(matrix);if(!m.decompose(root.scaling,root.rotationQuaternion||(root.rotationQuaternion=B.Quaternion.Identity()),root.position))throw Error('Invalid hero transform');}
-  for(let i=0;i<nodes.length;i++){const p=sculptPose(asset.nodes[i],state);nodes[i].position.copyFromFloats(...p.at);nodes[i].rotationQuaternion.copyFromFloats(...p.rotation);}
+  for(let i=0;i<nodes.length;i++){const p=sculptPose(asset.nodes[i],state);nodes[i].position.copyFromFloats(...p.at);nodes[i].rotationQuaternion.copyFromFloats(...p.rotation);const extra=jointMotion(asset.nodes[i],state,motion);if(extra&&extra.angle)nodes[i].rotationQuaternion.multiplyInPlace(B.Quaternion.RotationAxis(B.Vector3.FromArray(extra.axis),extra.angle));}
  }
  function dispose(){if(disposed)return;disposed=true;root.dispose(false,false);for(const m of materials.values())m.dispose(false,false);materials.clear();}
  pose({});return {root,pose,dispose,audit:()=>({id,tier,triangles:asset.triangles,joints:asset.joints,nodes:nodes.length,materials:materials.size,disposed})};
