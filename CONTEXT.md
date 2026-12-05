@@ -1,8 +1,12 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON REBIRTH IV · 光影神韵（累计候选待验；旧冻结保持）
+> 当前权威任务：BABYLON REBIRTH V · 风驰电掣（累计候选待验；旧冻结保持）
 
 提交前追加真实V8轮胎外法线检查：旧tread索引方向导致环面所有法线向内（high max<0），确认失败后仅反转环面索引；复测high min dot 0.999880，重导出sport GLB，新增三档外法线门禁，三角数与字节数不变。
+
+## BABYLON REBIRTH V · 风驰电掣（2026-12-05，独立累计候选待验）
+基线PR90 4e5017641004e59a7bf28aabe3f995cd545ff7ac/tree b154a830273aa6537880a393096b817a64ff4c54。CI47515595271初查7项通过，Regression/Container运行；接入前复查Regression145660463671已成功，8/9通过，原roadshape VM和GLB跨运行时门禁、PWA/HTTPS修复通过；Container145660463696仍在真实WebGL阶段，无IV UI/性能产物，不能确认地表可见性或15图。保持PR90精确HEAD，无新确认失败项，不臆测修复、不等待独立动作任务。I/II/III原缺地面目视风险及实际证据见IV档案，未闭合。
+本轮新增native-motion-data.js（纯状态/动作函数）、native-motion.js（两个固定容量Babylon动态thin-instance池），读取真实curveFeedback.drift、boostActive、jumpY/jumpV、steer、暂停/结束/低动态、原地形样点及身体矩阵；无二次物理、数值/碰撞/存档改动。烟尘为短解析wake非历史物理粒子；空中无轮胎烟尘，湿地色调、氮气视觉喷射，low4/2 mid8/4 high12/6数量上限，原车身倾斜/悬挂/飞跃、原镜头不变，仅额外FOV≤.021rad，低档/低动态为0；头部及动物翼腿小幅加成≤.25rad、保留坐姿和手臂接触，原GLB不改。仅native rig已接入、loopback qa=1&babylon=1&native=1&motion=1开启；其他模式/暂停/低动态清理，回退原引擎。CPU实际V8 2592状态组合（max smoke12/flame6/FOV.021）和转换JS语法通过；新增Node专项、6组实际A/B/A共18图、真实sport坡顶飞跃、duck既有QA空中fixture、氮气/漂移/状态不变、低动态/释放，软件readback报告；真实CI尚未运行，非硬件GPU/真机。地面及光影验收仍阻断依赖画质结论。资源键p118四入口一致，累计共享渲染及尚未闭合FULL依原门禁。详见docs/babylon-motion-art.md。下一阶段VI先查真实地表/光影/动作产物，独立座驾资产可滚动，保留原13.6-RC1/协议6/Three0.160.1，不使用Codex、不合并main、不升级、不重打正式APK、不部署。
 
 ## BABYLON REBIRTH IV · 光影神韵（2026-12-05，独立累计候选待验）
 父PR89 e71749438c93127ad1fbec706a62547f56a1fc99；I CI47511439723完成8/9（Regression启动旧断言失败）；II CI47512161756完成7/9（Regression旧断言+sport GLB跨运行时字节差异、PWA缺GLB）；III CI47513183203初查7项成功（PWA及HTTPS修复确认），Regression145652943505失败（roadshape VM fixture缺roadMat/jungleRoad；GLB sport跨运行时深度字节不等），Container尚运行但已上传UI产物。保留前序精确HEAD、不等待独立任务。实际下载I UI15930180133/性能15929506709、II UI15930496700/性能15930431951、III UI15930448291，五份复算SHA256均与GitHub一致；逐张目视I 6图、II 26图（含I复测6）、III世界6图。实际I同帧驾驶/触控/存档不变/释放报告，II 16 studio+4 race/restored原生rig，III三图均9区块、28 roadMeshes、thin instances 72/216/108、owner55/64/64。关键真实视觉缺陷：三个世界路面/部分地表不可见，背景穿透；原生模型虽可见但仍为简洁潮玩灰盒，不能以Container成功冒充画质验收。III实际native读回3次范围104.8–167.9ms；I/II 18组旧引擎软件冒烟报告不是Babylon硬件FPS。 

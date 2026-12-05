@@ -1391,6 +1391,67 @@ with sync_playwright() as p:
         assert lab.evaluate("JSON.stringify({...localStorage})")==stored
         print('PASS native lighting budgets, actual frames, road visibility, phase, native rig, restore and ownership',flush=True)
 
+        # V: actual original driving state, same fixed tick with native motion off/on/off.
+        # Keep light/world off here to isolate independent motion resource and camera changes.
+        motion_report=[]
+        lab.emulate_media(reduced_motion='no-preference')
+        for mount in ('sport','duck'):
+            lab.evaluate("""mount=>{roadQA.menu();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true,shield:0});roadQA.step(4);}""",mount)
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('mid');roadQA.babylonWorld(false);roadQA.babylonLight(null)")
+            for effect in ('drift','boost','flight'):
+                lab.evaluate("roadQA.keys('shift',false);roadQA.keys('w',false);roadQA.keys('d',false);roadQA.babylonMotion(null)")
+                if effect=='drift':
+                    # Find a curve where the authoritative game's slip calculation is nonzero.
+                    found=lab.evaluate("""()=>{for(let d=180;d<1800;d+=10){roadQA.scenario({d,x:0,v:65,nitro:100,clearTraffic:true});if(Math.abs(roadQA.babylonState().slip)>.65)return d;}return null;}""")
+                    assert found is not None
+                    lab.evaluate("roadQA.keys('w',true);roadQA.step(2)")
+                    assert abs(lab.evaluate('roadQA.babylonState().slip'))>.2
+                elif effect=='boost':
+                    lab.evaluate("roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12)")
+                    assert lab.evaluate('roadQA.babylonState().boost')
+                else:
+                    # Actual existing terrain flight on sport; an existing QA air fixture
+                    # for duck (not a claim of natural duck terrain flight).
+                    if mount=='sport':
+                        lab.evaluate("""()=>{const [c,w]=roadQA.flightHills()[2];roadQA.scenario({d:c-w-12,x:0,v:80,nitro:100,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true);}""")
+                        flight=lab.evaluate("""()=>{for(let i=0;i<240;i++){roadQA.step(1);const s=roadQA.state();if(s.jumpY>.6)return s;}return roadQA.state();}""")
+                        assert flight['jumpY']>.6 and flight['naturalFlights']>0 and not flight['down'],flight
+                    else:
+                        lab.evaluate("roadQA.scenario({d:250,x:0,v:35,clearTraffic:true});roadQA.landingProbe(2,8);roadQA.step(2)")
+                        assert lab.evaluate('roadQA.babylonState().jumpY')>.15
+                state=lab.evaluate('roadQA.babylonState()')
+                rows=[]
+                for tier,label in ((None,'before'),('mid','motion'),(None,'restore')):
+                    lab.evaluate("tier=>roadQA.babylonMotion(tier)",tier)
+                    out=lab.evaluate('roadQA.babylonEvidence()')
+                    b=out['babylon'];a=b['motion']
+                    assert out['state']==state==out['after'] and b['native']['id']==mount
+                    if tier:
+                        assert a['ownedMeshes']==2 and a['smoke']<=8 and a['flame']<=4 and a['fovDelta']<=.012,a
+                        if effect=='drift': assert a['smoke']>0 and not a['flame'],a
+                        if effect=='boost': assert a['flame']>0 and a['fovDelta']>0,a
+                        if effect=='flight': assert a['profile']['air'] and a['smoke']==0,a
+                    else:
+                        assert a['ownedMeshes']==a['smoke']==a['flame']==a['fovDelta']==0,a
+                    (ux_evidence/f'babylon-v-{mount}-{effect}-{label}.png').write_bytes(base64.b64decode(b.pop('png').split(',',1)[1]))
+                    out['three'].pop('png')
+                    rows.append({'label':label,'render':out})
+                assert abs(rows[0]['render']['babylon']['cameraFov']-rows[2]['render']['babylon']['cameraFov'])<1e-8
+                motion_report.append({'mount':mount,'effect':effect,'state':state,'rows':rows})
+            lab.evaluate("roadQA.babylonMotion('high')")
+            lab.emulate_media(reduced_motion='reduce')
+            reduced=lab.evaluate('roadQA.babylonEvidence()')
+            assert reduced['state']['reduced'] and reduced['babylon']['motion']['ownedMeshes']==0
+            lab.emulate_media(reduced_motion='no-preference')
+            lab.evaluate("roadQA.keys('shift',false);roadQA.keys('w',false);roadQA.keys('d',false);roadQA.babylonMotion(null)")
+            closed=lab.evaluate('roadQA.babylonClose()')
+            assert closed['motion']['ownedMeshes']==closed['motion']['smoke']==closed['motion']['flame']==0
+        (ux_evidence/'babylon-v-motion-report.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2; fixed-tick A/B/A; render + PNG readback, not mobile GPU FPS','cases':motion_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS native motion same authoritative state, curve slip, actual sport flight, duck air fixture, boost, reduced motion and owner cleanup',flush=True)
+
+
 
     finally:
         lab.close()
