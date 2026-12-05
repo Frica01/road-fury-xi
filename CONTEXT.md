@@ -1,6 +1,15 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON REBIRTH FINAL · 浑然天成（冻结新增功能，经幡保真修复待验）
+> 当前权威任务：BABYLON REBIRTH FINAL · 浑然天成（独立实验正式冻结；2026-12-05）
+ 
+## 正式冻结回执 · BABYLON REBIRTH FINAL（现行）
+- 已验收源：PR96 HEAD 4ac679c4a5499e39ddc165970873a1315be8d75f，源树 e40c6da8617ffd929d38df53c38e6283853325e7；main 基线 ff2d7db8eb4eb2635c44dfaa7d457267a6ea2f52。SMART CI 47524952489 attempt1/workflow439474570，实际 PR checkout 78ac4604fe213833d3b0f3d7327e748fb7eca2c8/tree 同源；FAST 与八个 FULL fallback 作业 9/9 成功，Container145689446905全部必要步骤成功。三个 SMART 替代分支按计划跳过，非必要门禁。前序PR94/95失败被新同源累计FULL实际闭合，不改历史。
+- 实际下载并SHA256复算一致：UI15935491633（116462233 bytes）245368911baacb6bda76d7a910bf21168cc333fafc68b0c58c7a81a57b76ad8c；performance15935716221 ecabd146dbcba6fb27758ec171ccf397155bc1d877cfa2c62e2674a0c00f5c56；receipt15934403238 44e4736a7d29f41aeecbe3bd41fec61c8886cdca3e33616e477876eab41c967f。531 PNG全部按12组目视总览（含105 Babylon PNG），关键VII/IV/V/VI组进一步检查；18 UI JSON与独立性能JSON可追溯。无新增本实验合同阻断项。
+- VII三图固定mid/native world、8样本/相位、完整A/B/A：三组原PNG解码最大差0、超3色阶像素0、均值0；雪山57 source=57 individual、0 batched，其他4批19实例继续。四次传送经幡36/46/46/45均逐个绘制。三图各45创建45释放，mesh/geometry/material/texture/alias/world/motion均0；帧状态、分辨率、相机、提交三角数、native world实例不变。IV 15图及V 18图全部复验，三组IV与六组V开关恢复PNG解码完全相同。20原生车库及可见选择器、雪山地形、柏油贴图和完整Mobile/旧引擎矩阵18/18通过。V实际sport自然飞跃、duck为空中fixture，不混淆。详细计量/证据见开发文档本轮冻结章节。
+- 已关闭累计验收；无游戏源码修改、无新功能。仅文档冻结归档分支 babylon-rebirth/frozen-final（以PR96精确已验源为父，保留PR96精确HEAD及原绿色CI，归档SHA不同，不能宣称新SHA执行FULL）。保留现有13.6-RC1、协议6、Three0.160.1、Babylon9.38.1、p121缓存键、原存档/物理/数值、旧引擎回退、原正式签名APK；未合并main、未升级、未重打正式APK、未部署、未用Codex。无下一自动开发阶段；解冻、合并、正式签名/部署须用户另行明确授权。
+- 限制：实验仅loopback QA、三图自由驾驶sport/duck，20座驾是原生展厅能力，不能等同20款/18图完整比赛移植。仍是简洁低模样板，非商业美术成品；bridge只支持已选柏油albedo、雨林bridge旧浅色材质/其他未移植贴图与效果为已知非等价，native world雨林土路正确。SwiftShader软件WebGL、Android emulator及隔离容器，不是真机GPU/热/真实公网发布；滨海P95变慢、软件耗时收益不普遍，不以画质降低换性能。独立实验冻结不等于正式发布或实体手机验收。原全量正式发布/签名门禁继续有效。
+ 
+以下为原始历史阶段记录（保留以供审计，历史“待验”由上述冻结结论覆盖，不是当前行动指令）。
 
 ## FINAL 补验 · 经幡保真（独立修复待验，未冻结）
 PR95 bcc928c7ec129cacf93389fd55e13ed0f423a6d4/tree 3b947ed0e26b4aecfc2767765d89b29ba78b0dd8，CI47522667821 attempt1 8/9；Container145682351914 实际失败；UI15934128033 SHA256 0c6afded120f2b79d2c068b8edd236693f460e2e864e913e0b99e89b2ebdf6ef，checkout15933783567 SHA256 17b60726e656a3b6bcc8d86599a8e142cc4b22e0cd8928321a1653d908fc45b1，实际复算一致且 checkout tree 匹配。目视18张VII截图、480×270雪山差分：366像素>3（0.2824074%），集中x190–290/y73–91彩色经幡缺失，meanAbs .1329295267/max168；no-batch与no-alias均0，no-cache完全同偏差，A/A全0。no-alias同时使批处理为0，不能单独归罪几何复用；no-batch保留84别名与材质写22，完全恢复经幡。精确到经幡批处理路径，底层Babylon内部机制尚未单独证明。滨海/雨林完全同像素，VII退出45/45、所有owner/texture清零；雪山VII stream/release及后续IV/V等本次未执行。原完整优化雪山244→160几何、9批73实例、350→286 draws，但画面失败不认可；滨海/雨林355/218 draws不变、材质写261→18/125→14。软件8样本p95滨海253.5/251.3/198.3ms、雨林232.1/209.2/200.2ms、雪山234.2/242.2/207.8ms，不宣称真实GPU提升。
