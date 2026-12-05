@@ -528,6 +528,35 @@ with sync_playwright() as p:
     page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
     assert page.evaluate('roadQA.fineSceneryAudit().batches')==0
     print('PASS fine scenery gap, low-quality release and return-to-menu',flush=True)
+
+    # GRAPHICS IV: fixed rear close-up camera (QA only); no gameplay camera or state edits.
+    sculpt_report=[]
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    for mount in ('sport','cruiser','trike','hover','shuttle','cloud','sword','owl','duck','dragon','chair','fish','horse','broom','carpet','toilet','banana','eagle','cart','bath'):
+        page.evaluate("""id=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""",mount)
+        frames=[]
+        for suffix,on in (('a-original',False),('b-sculpt',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.sculptEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-iv-{mount}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and b['state'][3]==mount and a['pixels']==b['pixels']==a2['pixels'],(a,b,a2)
+        assert a['detail']['count']==b['detail']['count']==2 and a['detail']['visible']==a2['detail']['visible']==0 and b['detail']['visible']==2,b
+        assert b['detail']['triangles']==640 and all(x['finite'] and not x['castShadow'] for x in b['detail']['parts']),b
+        assert a['calls']==a2['calls'] and a['triangles']==a2['triangles'] and a['triangles']>100 and a['calls']<=b['calls']<=a['calls']+2 and a['triangles']<=b['triangles']<=a['triangles']+640,(a,b,a2)
+        assert frames[0][0]!=frames[1][0],mount
+        sculpt_report.append({'case':mount,'legacy':a,'sculpt':b,'restored':a2})
+        (ux_evidence/'graphics-iv-model-report.json').write_text(json.dumps({'schema':1,'backend':'software','camera':'QA rear closeup, not live gameplay camera','timing':'render/PNG readback, not GPU or FPS','cases':sculpt_report},indent=2))
+        print('PASS model sculpture A/B/A',mount,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)}""")
+    assert page.evaluate('roadQA.modelSculptAudit(true).visible')>0
+    page.screenshot(path=str(ux_evidence/'graphics-iv-garage-bath.png'),timeout=90000)
+    page.locator('#wardrobeClose').click()
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));}""")
+    assert page.evaluate('roadQA.modelSculptAudit().visible')==0
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    print('PASS high-tier model layers and low-quality restoration',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {finishMaterial} from './art.js';
-import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose,strideRigs,mountStride,mountStridePhase,carpetFabricPose} from './vehiclefx.js';
+import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose,strideRigs,mountStride,mountStridePhase,carpetFabricPose,modelSculptData} from './vehiclefx.js';
 const cache=new Map(),material=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48,side:T.DoubleSide});
 function mechMesh(parent,kind,hero){const key=kind+':'+hero;let g=cache.get(key);if(!g){const data=kind==='body'?bodyMechanics(hero):wheelMechanics(hero);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);}const o=new T.Mesh(g,material);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
 export function makeVehicleRig(body,wheels,upper,arms,tail,front,hero){
@@ -421,4 +421,14 @@ export function makeSimpleRivalMount(id){
   box(0x36c9bd,0,1.83,-.62,.84,.09,.09);box(gold,-.27,.72,.75,.25,.38,.24);box(0x7960c8,.27,.73,.76,.26,.40,.24);box(0x36c9bd,0,.79,.94,.34,.16,.035);
  }
  return root;
+}
+
+// One bounded vertex-colour mesh per player mount or outfit. The existing
+// mount/costume owner disposes geometry; material is shared for app lifetime.
+const sculptMaterial=new T.MeshStandardMaterial({vertexColors:true,metalness:.12,roughness:.46});
+export function makeModelSculpt(root,id,outfit=null){
+ const data=modelSculptData(id,outfit);if(!data.indices.length)return null;
+ const parent=data.parent?root.getObjectByName(data.parent):root;if(!parent)return null;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('normal',new T.Float32BufferAttribute(data.normals,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.setIndex(data.indices);g.computeBoundingSphere();
+ const o=new T.Mesh(g,sculptMaterial);o.name='rf-sculpt:'+id;o.castShadow=false;o.receiveShadow=false;o.visible=false;parent.add(o);return o;
 }

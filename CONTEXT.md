@@ -1,6 +1,11 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：GRAPHICS REVOLUTION III · 毫厘之间（累计接触阴影预算修正候选，I/II/III实际验收仍开放）。
+> 当前权威任务：GRAPHICS REVOLUTION IV · 栩栩如生（独立累计候选，待真实CI）。
+
+## GRAPHICS REVOLUTION IV · 栩栩如生（2026-12-05，独立累计候选，待验）
+恢复PR79 a40bd340756097325d83ca9d8efce2c2fbf6b822 tree 70cb3f7a0a7945d83f2a5254ef0449335476c36b。PR76 CI47495881781 9/9成功；PR77 CI47496541107 8/9、透明双面预算失败；PR78 CI47497264991 7/9、同一WebGL失败及CPU回归夹具失败；PR79 CI47497674241 attempt1 8/9、container145604442010真实成功，regression145604442074失败。下载复算收据15923306720 SHA256 af016ad69a38cfc293935b4e34661d63ec2cc6ce4fdd039706cea7d243029542，checkout e899b49def84ff8be9d4bae137e1efe761a9fce1 同树；UI15922789551 SHA256 15843bb65c6ec8e56b5e958bc17b6e785898b2830ccc4832ea61746b8b27a29b（286文件，I/II/III真实27+16+18张逐组目视）；九组材质calls/triangles等量、四组光影三赛道+1/+32、车库不增，六组场景+7calls/+728–1330triangles，原预算通过；改进仍偏微小，部分赛道空旷、追尾模型小。软件性能15923736008 SHA256 52466d01a85bf38cfa31df60fe1ff12a285b3d88b41994b17d5002feef701fbc 已下载复算，真实容器门禁通过，非真GPU。原回归失败日志两处v132a/c VM addSceneryChunk传入{}，实际Three Group已有userData；仅补夹具{userData:{}}，保留全部原断言与生产源码，不降低门禁。
+本轮精雕是稳定附加曲面而非重新建模骨架：20款独立四块弧面配置（后包覆/后部金属、鸟羽/动物尾鳞、织物饰边、陶瓷细节等），骑手背部同色护具/服装接缝，female使用原躯干尺度；附加层随原尾、布等节点，原动作、手脚接触、碰撞不改；每层320三角面，玩家2层最多640面/2绘制，无新纹理、光源或投影；AI原模型及LOD不改。仅high且适应0–1比赛可见，高档车库独立预览同层，中低档隐藏，沿原mount/costume/preview几何释放；共享一材质。V8转换语法及真实CPU数据21层5544顶点、6720外向三角面、单位法线、唯一确定造型/档位检查通过，非真实渲染。新增20款固定QA追尾近景A/B/A共60图及车库实际图、原正常追尾/动作/LOD/低档回归保留，新增层预算断言；未宣称完整视觉达标。缓存p108→p109仅资源；独立累计分支graphics-revolution/04-sculpt，不合并main、不升级、不重打正式APK、不部署；前序候选原样，最新累计真实CI与实机待验。
+
 
 ### III 累计复验修正 · 2026-12-05（新候选待验）
 III PR78 590825799645de3e543ef69bea83914d33936478 / tree d9cf864fd5564429d9c844352e753153f4be9061 / CI47497264991已自动启动，保留其精确候选不取消。开发后按新证据复查前序：PR76容器仍运行但已出UI15923162440 SHA256 17ead12ed4d07eaa0ba046bda97ca8db9552dea1a7925f54330fcefb6e406714及性能15921949578 SHA256 cc00b423dbe7705481a75dee6fbbb6e3cc0c3de494a069ea3e39adfaa8a86328（实际下载复算）；27张A/B/A全部目视，九组报告实际calls/triangles相等，复原与状态稳定；材质改善在正常追尾视角较细微、车库模型小、远景仍简化，不宣称商业级。18/18 SwiftShader smoke通过、全部退出chunks/pending/contextLost=0，FPS范围1.73–13.85，公路eco 1.73/473.75平均calls、hd60 4.50/472，短采样非真GPU/FPS提升证据。
