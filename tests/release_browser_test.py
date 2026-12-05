@@ -668,6 +668,33 @@ with sync_playwright() as p:
         (ux_evidence/'nextgen-ii-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not hardware FPS','cases':landscape_report},indent=2))
         print('PASS landscape replacement A/B/A',world,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
     page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    # NEXT GEN III: normal chase camera, unchanged world/vehicle/lighting pass count.
+    grade_report=[]
+    for world,mount,weather in (('road','sport','day'),('jungle','duck','storm'),('tibet','dragon','dawn'),('cyber','sport','night'),('desert','sport','dusk'),('alien','dragon','day')):
+        page.evaluate("""([world,mount,weather])=>{roadQA.menu();const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value=weather;document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(5);}""",[world,mount,weather])
+        label=world+'-'+mount+'-'+weather
+        frames=[]
+        for suffix,on in (('a-original',False),('b-grade',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.gradeEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'nextgen-iii-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'] and a['chunks']==b['chunks']==a2['chunks'],(a,b,a2)
+        for key in ('calls','triangles','textures'):
+            assert a[key]==b[key]==a2[key],(key,a,b,a2)
+        assert a['grade']==a2['grade'] and a['grade']['exposure']==b['grade']['exposure'],(a,b,a2)
+        assert not a['grade']['materials']['enabled'] and b['grade']['materials']['enabled'] and a['grade']['materials']['values']!=b['grade']['materials']['values'],(a,b)
+        if weather in ('storm','night'): assert a['grade']['fog']==b['grade']['fog'],(a,b)
+        assert frames[0][0]!=frames[1][0],label
+        grade_report.append({'case':label,'legacy':a,'grade':b,'restored':a2})
+        (ux_evidence/'nextgen-iii-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not hardware FPS','cases':grade_report},indent=2))
+        print('PASS nextgen grade A/B/A',label,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    for q in ('mid','low'):
+        page.evaluate("""q=>{const el=document.querySelector('#quality');el.value=q;el.dispatchEvent(new Event('change'));roadQA.step(1)}""",q)
+        assert not page.evaluate('roadQA.nextGenGradeAudit().materials.enabled')
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    print('PASS nextgen grade low/mid restoration',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):

@@ -43,7 +43,9 @@ const finishProfiles=Object.freeze({
  railFlat:{r:.78,e:1.17,m:.09,map:null,b:0}
 });
 const finishEntries=new Map(),finishTextures=new Map();
-let finishHD=false;
+let finishHD=false,finishNextGen=false;
+// Relative to the existing high-tier finish, with no new texture or shader feature.
+const nextGenFinishFactors=Object.freeze({paint:[.91,1.07],metal:[.90,1.08],ceramic:[.94,1.05],glass:[.94,1.04],cloth:[1.06,.89],feather:[1.07,.88],scale:[.94,1.04],rubber:[1.03,.90],stoneFlat:[1.06,.88],leafFlat:[1.04,.91],railFlat:[.95,1.04]});
 const clampFinish=(v,min,max)=>Math.max(min,Math.min(max,v));
 function microSurface(kind){
  if(finishTextures.has(kind))return finishTextures.get(kind);
@@ -81,6 +83,11 @@ function applyFinish(mat,entry){
   mat.clearcoat=hd?Math.max(base.clearcoat,p.coat):base.clearcoat;
   mat.clearcoatRoughness=hd?Math.max(.12,base.clearcoatRoughness*.72):base.clearcoatRoughness;
  }
+ const factors=hd&&finishNextGen?nextGenFinishFactors[entry.kind]:null;
+ if(factors&&!p.dynamic){
+  mat.roughness=clampFinish(mat.roughness*factors[0],.12,1);mat.envMapIntensity*=factors[1];
+  if(entry.kind==='paint'&&base.clearcoatRoughness!==undefined)mat.clearcoatRoughness=Math.max(.12,mat.clearcoatRoughness*.92);
+ }
  if(changed)mat.needsUpdate=true;
 }
 export function finishMaterial(mat,kind){
@@ -94,6 +101,11 @@ export function setMaterialDetail(enabled){
  enabled=!!enabled;if(enabled===finishHD)return;finishHD=enabled;
  for(const [mat,entry] of finishEntries)applyFinish(mat,entry);
 }
+export function setNextGenMaterialDetail(enabled){
+ enabled=!!enabled;if(enabled===finishNextGen)return;finishNextGen=enabled;
+ for(const [mat,entry] of finishEntries)if(nextGenFinishFactors[entry.kind])applyFinish(mat,entry);
+}
+export function nextGenMaterialAudit(){const values={};for(const [m,{kind}] of finishEntries)if(nextGenFinishFactors[kind]&&!values[kind])values[kind]=[m.roughness,m.envMapIntensity,m.clearcoatRoughness??null];return {enabled:finishHD&&finishNextGen,values};}
 export function materialFinishAudit(){
  const kinds={},maps=new Set();let activeMaps=0;
  for(const [m,{kind,p,base}] of finishEntries){kinds[kind]=(kinds[kind]||0)+1;if(m.roughnessMap&&m.roughnessMap!==base.roughnessMap){activeMaps++;maps.add(m.roughnessMap.name);}if(m.bumpMap&&m.bumpMap!==base.bumpMap&&!p.dynamic)maps.add(m.bumpMap.name);}

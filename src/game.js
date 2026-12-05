@@ -28,7 +28,7 @@ import {LAP_LENGTH,MIN_BOOST_NITRO,nitroStep,lapDistance,loopSample,lapProgress,
 import {createGroundFX,groundEffect,createContactShadow} from './groundfx.js';
 import {climateState,climatePlan,sharedClimate,advanceClimate,nextPhase,weatherBudget,particlePosition,cameraMotion,windBend ,decorativeQuality} from './climate.js';
 import {createAtmosphere,createWorldLife,createWorldWonders} from './atmosphere.js';
-import {COASTAL_LIGHT,COASTAL_SURFACE,VEHICLE_FINISH,coastalGrade,JUNGLE_LIGHT,JUNGLE_SURFACE,jungleGrade,CYBER_LIGHT,CYBER_SURFACE,cyberGrade,cinematicLightProfile,contactShadowShape,contactRoadVertex,contactShadowAllowed,cinematicFXProfile,wetFilmRoughness,cinematicJetScale} from './visual-style.js';
+import {COASTAL_LIGHT,COASTAL_SURFACE,VEHICLE_FINISH,coastalGrade,JUNGLE_LIGHT,JUNGLE_SURFACE,jungleGrade,CYBER_LIGHT,CYBER_SURFACE,cyberGrade,cinematicLightProfile,contactShadowShape,contactRoadVertex,contactShadowAllowed,cinematicFXProfile,wetFilmRoughness,cinematicJetScale,nextGenGrade} from './visual-style.js';
 import {sceneryData,roadDetailData,coastalRoadData,coastalTunnelData,sceneryThemes,jungleForestData,jungleTrackData,cyberTrackData,fineSceneryWanted,fineSceneryData} from './scenery.js';
 import {suspensionState,suspensionStep,suspensionPose} from './suspension.js';
 let raceTerrain=terrainProfile('rift');
@@ -66,7 +66,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {surfacePack,surface,costumeDetail,bikeDetail,makeEffects,createSky,dinosaurModel,finishMaterial,setMaterialDetail,materialFinishAudit} from './art.js';
+import {surfacePack,surface,costumeDetail,bikeDetail,makeEffects,createSky,dinosaurModel,finishMaterial,setMaterialDetail,materialFinishAudit,setNextGenMaterialDetail,nextGenMaterialAudit} from './art.js';
 import {makeVehicleRig,resetVehicleRig,animateVehicleRig,seatArm,vehicleRigAudit,makeCreativeMount,stepMountSpirit,mountSpiritAudit,createMountIdleRig,stepMountIdle,mountIdleAudit,makeSimpleRivalMount,stepMountStride,stepMountFlight,makeModelSculpt,collectNextGen,setNextGen,nextGenMeshAudit} from './vehicleart.js';
 import {jetPulse,mountProfiles,mountProfile,mountCategories,mountCategory,pedalPose,bananaBite,riderShowPose,recoveryApproach,recoveryGait,creativeMountMotion,mountAudioMix,mountBoostVoice,mountIdleLine,mountGreeting,mountGreetingAllowed,garageTap,mountGrip,mountCameraFrame,garageFitDistance,garagePixelRatio,rivalMountGrid,rivalMountNear,mountBalance,mountNitroStep,mountStatLine,mountCatalog,mountTierNames,mountOwned,mountUsable,mountPurchase,completeMounts,mountClaim,mountAccess,modelSculptEnabled,nextGenTier,nextGenFit} from './vehiclefx.js';
 import {branchAt as branchAtRaw,roadBounds as roadBoundsRaw,roadSurface as roadSurfaceRaw,branchChoice as branchChoiceRaw,constrainRoute as constrainRouteRaw,surfaceSpeed,branchRange as branchRangeRaw,rescueLanes as rescueLanesRaw,nextBranch as nextBranchRaw,BRANCH_HALF} from './routes.js';
@@ -248,7 +248,21 @@ function climateFrame(dt,snap=false){
 
 // Reversible lighting foundation; artistic tuning against the new material
 // evidence remains separate. No state writes into driving/AI/network systems.
+function applyNextGenGrade(v=climate.visual,override=null){
+ const level=visualBudget?.level||0;
+ if(!v){setNextGenMaterialDetail(false);return null;}
+ const base=applyRealm(),p=nextGenGrade(realm?'jungle':mode,renderSettings.q,level,v,Math.min(.009,base.fog*v.fog),override);
+ setNextGenMaterialDetail(p.enabled);
+ // Rebuild from the climate's original base every time, never compound the grade.
+ scene.fog.density=p.fog;skyTint.setHex(v.tint);
+ sun.color.setHex(base.sun).lerp(skyTint,v.mix*.35).lerp(gradeKey.setHex(p.key),p.keyMix);
+ hemi.color.copy(scene.background).lerp(gradeFill.setHex(p.fill),p.fillMix);
+ return p;
+}
+const gradeKey=new THREE.Color(),gradeFill=new THREE.Color();
+function nextGenGradeAudit(){return {fog:scene.fog.density,key:sun.color.toArray(),fill:hemi.color.toArray(),exposure:renderer.toneMappingExposure,materials:nextGenMaterialAudit()};}
 function applyPresentationLighting(v=climate.visual,override=null){
+ applyNextGenGrade(v);
  const p=cinematicLightProfile(renderSettings.q,visualBudget?.level||0,v||{},override);
  const enabled=p.enabled;
  previewHemi.intensity=enabled?1.48:1.65;
@@ -1357,6 +1371,13 @@ if(qaMode){window.roadQA={nextGenAudit,nextGenEvidence:(tier,view='normal')=>{
  const nodes=garage?previewFineParts:[playerFineMount,playerFineRider].filter(Boolean),old=nodes.map(o=>o.visible),rr=garage?previewRenderer:renderer,ss=garage?previewScene:scene;
  const cc=garage?previewCamera:camera.clone();if(!garage){const bird=['owl','eagle'].includes(player.mount.id),target=player.root.localToWorld(new THREE.Vector3(0,bird?2:1.15,0)),dir=camera.position.clone().sub(target).normalize();cc.position.copy(target).addScaledVector(dir,bird?7:4.5);cc.lookAt(target);cc.updateMatrixWorld(true);}
  try{nodes.forEach(o=>o.visible=!!enabled);rr.setRenderTarget(null);rr.render(ss,cc);const begin=performance.now();rr.render(ss,cc);const png=rr.domElement.toDataURL('image/png');return {png,readbackMs:performance.now()-begin,calls:rr.info.render.calls,triangles:rr.info.render.triangles,pixels:[rr.domElement.width,rr.domElement.height],state:[player.d,player.x,player.v,player.mount.id],detail:modelSculptAudit(garage)};}finally{nodes.forEach((o,i)=>o.visible=old[i]);}
+ },nextGenGradeAudit,gradeEvidence:(enabled)=>{
+ if(!qaStepping||!running||onlineRace||renderSettings.q!=='high'||visualBudget.level>=2)throw Error('fixed high-quality grade QA frame required');
+ try{
+  applyNextGenGrade(climate.visual,enabled);renderer.setRenderTarget(null);renderer.render(scene,camera);let png='';const times=[];
+  for(let i=0;i<2;i++){const start=performance.now();renderer.render(scene,camera);png=renderer.domElement.toDataURL('image/png');times.push(performance.now()-start);}
+  return {png,times,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,pixels:[renderer.domElement.width,renderer.domElement.height],chunks:chunks.size,state:[player.d,player.x,player.v,player.mount.id],phase:climate.phase,grade:nextGenGradeAudit()};
+ }finally{applyNextGenGrade();}
  },landscapeEvidence:(enabled)=>{
  if(!qaStepping||!running||onlineRace||renderSettings.q!=='high')throw Error('fixed high-quality landscape QA frame required');
  const rows=[...chunks.values()].map(p=>p.userData.landscapeQA).filter(x=>x?.mesh.parent);
