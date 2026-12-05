@@ -76,7 +76,9 @@ export async function createBabylonLab(referenceCanvas){
    const roadReplacement=worldEnabled?nativeWorld.update(frame):new Set();
    const eligible=frame.meshes.filter(entry=>!roadReplacement.has(entry.id)&&!(nativeActive&&entry.hero));
    const plan=planBridge(eligible,aliases,optimized,optimizationPolicy),frameMaterials=new Map();let materialWrites=0;
+   const prayerFlags={source:eligible.filter(e=>e.prayerFlag).length,individual:0,batched:0};
    for(const {entry,members} of plan.rows){
+    if(members)prayerFlags.batched+=members.filter(e=>e.prayerFlag).length;else if(entry.prayerFlag)prayerFlags.individual++;
     const key=materialKey(entry),g=geometry(entry.geometry);let m=optimized&&optimizationPolicy!=='no-cache'?frameMaterials.get(key):null;
     if(!m){m=material(entry);frameMaterials.set(key,m);materialWrites++;}
     active.add(entry.id);geos.add(entry.geometry.id);mats.add(key);triangles+=entry.geometry.triangles*(members?.length||1);
@@ -100,7 +102,7 @@ export async function createBabylonLab(referenceCanvas){
    for(const [id,g] of geometries)if(!geos.has(id)){g.dispose();geometries.delete(id);}
    for(const [id,m] of materials)if(!mats.has(id)){m.dispose(false,false);materials.delete(id);}
    cleanRoadTextures();nativeLighting.apply(frame);scene.render();
-   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled,lighting:nativeLighting.audit(),motion:nativeMotion.audit(),cameraFov:camera.fov,asphalt:{textures:asphaltTextures.size,ready:[...asphaltTextures.values()].filter(t=>t.isReady()).length,meshes:[...meshes.values()].filter(row=>row.mesh.material?.albedoTexture&&row.mesh.material.albedoTexture.name.startsWith('rf-bridge:')).length},performance:{...plan.audit,materialWrites,sourceMeshes:eligible.length,drawCalls:instrumentation.drawCallsCounter.current}};
+   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled,lighting:nativeLighting.audit(),motion:nativeMotion.audit(),cameraFov:camera.fov,asphalt:{textures:asphaltTextures.size,ready:[...asphaltTextures.values()].filter(t=>t.isReady()).length,meshes:[...meshes.values()].filter(row=>row.mesh.material?.albedoTexture&&row.mesh.material.albedoTexture.name.startsWith('rf-bridge:')).length},performance:{...plan.audit,prayerFlags,materialWrites,sourceMeshes:eligible.length,drawCalls:instrumentation.drawCallsCounter.current}};
    return {...stats};
   }
   function suspendPresentation(){

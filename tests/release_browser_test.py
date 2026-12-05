@@ -1460,6 +1460,9 @@ with sync_playwright() as p:
                 assert s['submittedTriangles']==a['stats']['submittedTriangles'] and p['sourceMeshes']==a['stats']['performance']['sourceMeshes']
                 assert s['pixels']==a['stats']['pixels'] and s['cameraFov']==a['stats']['cameraFov']
                 assert s['world']['thinInstances']==a['stats']['world']['thinInstances']
+                flags=p['prayerFlags']
+                assert flags['source']==a['stats']['performance']['prayerFlags']['source'] and flags['source']==flags['individual'] and flags['batched']==0,flags
+                if world=='tibet': assert flags['source']>0,flags
             assert b['stats']['geometries']<=a['stats']['geometries'] and b['stats']['meshes']<=a['stats']['meshes']
             assert b['stats']['performance']['materialWrites']<=a['stats']['performance']['materialWrites']
             assert b['stats']['performance']['drawCalls']<=max(a['stats']['performance']['drawCalls'],c['stats']['performance']['drawCalls'])
@@ -1479,6 +1482,7 @@ with sync_playwright() as p:
                 lab.evaluate("d=>{roadQA.scenario({d,x:0,v:30,clearTraffic:true});roadQA.step(2);if(!roadQA.babylonDraw())throw Error('perf draw failed');}",distance)
                 p=lab.evaluate('roadQA.babylonReport().stats.performance')
                 assert p['uniqueGeometries']<=p['sourceGeometries']<=p['sourceMeshes']
+                assert p['prayerFlags']['source']==p['prayerFlags']['individual'] and p['prayerFlags']['batched']==0,p['prayerFlags']
                 stream.append(p)
             lab.evaluate("roadQA.menu();roadQA.babylonDraw()")
             released=lab.evaluate('roadQA.babylonReport()')

@@ -21,7 +21,7 @@ export function captureThreeFrame(scene,camera,canvas,state,sun,hemi,hero=null,w
   let mat=materials.get(m.uuid);if(!mat){mat=materialPacket(m);materials.set(m.uuid,mat);}
   if(mat.textured)skipped.textured++;
   let heroMesh=false;if(hero)for(let n=o;n;n=n.parent)if(n===hero.root){heroMesh=true;break;}
-  const put=(id,matrix)=>meshes.push({id,geometry:g,material:mat,matrix:Array.from(matrix.elements),hero:heroMesh,ground:!!o.userData.groundStrip,roadStart:!o.isInstancedMesh&&Number.isInteger(o.userData.nativeRoadStart)?o.userData.nativeRoadStart:null});
+  const put=(id,matrix)=>meshes.push({id,geometry:g,material:mat,matrix:Array.from(matrix.elements),hero:heroMesh,ground:!!o.userData.groundStrip,prayerFlag:!!o.userData.prayerFlag,roadStart:!o.isInstancedMesh&&Number.isInteger(o.userData.nativeRoadStart)?o.userData.nativeRoadStart:null});
   if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,im);wm.multiplyMatrices(o.matrixWorld,im);put(o.uuid+':'+i,wm);skipped.instancesExpanded++;}}
   else put(o.uuid,o.matrixWorld);
  });

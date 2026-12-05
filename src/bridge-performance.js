@@ -30,7 +30,8 @@ export function createGeometryAliases(hash=fingerprint){
 }
 export function batchable(e){
  const m=e.material,a=e.matrix;
- if(e.hero||e.ground||e.roadStart!=null||!m||m.transparent||m.textured||m.wireframe||m.alphaTest>0||m.depthWrite===false||m.alpha!==1||!Array.isArray(a)||a.length!==16||!a.every(Number.isFinite))return false;
+ // Actual Tibet A/B/A proved thin instancing drops some prayer flags. Keep those meshes individually drawn; exact geometry sharing is still safe.
+ if(e.prayerFlag||e.hero||e.ground||e.roadStart!=null||!m||m.transparent||m.textured||m.wireframe||m.alphaTest>0||m.depthWrite===false||m.alpha!==1||!Array.isArray(a)||a.length!==16||!a.every(Number.isFinite))return false;
  // Only positive uniform orthogonal transforms; no shear, reflection or degenerate scale.
  if(Math.abs(a[3])+Math.abs(a[7])+Math.abs(a[11])+Math.abs(a[15]-1)>1e-8)return false;
  const x=a.slice(0,3),y=a.slice(4,7),z=a.slice(8,11),dot=(u,v)=>u.reduce((n,t,i)=>n+t*v[i],0),s=dot(x,x);
