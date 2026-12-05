@@ -2,6 +2,7 @@
 import {LAB_VERSION,frameContract} from './render-frame.js';
 import {createNativeRig} from './native-rig.js';
 import {createNativeWorld} from './native-world.js';
+import {createNativeLighting} from './native-lighting.js';
 let loading=null;
 function loadRuntime(){
  if(globalThis.BABYLON)return Promise.resolve(globalThis.BABYLON);
@@ -28,7 +29,7 @@ export async function createBabylonLab(referenceCanvas){
   const sky=new B.HemisphericLight('shared-sky',new B.Vector3(0,1,0),scene),sun=new B.DirectionalLight('shared-sun',new B.Vector3(-1,-1,-1),scene);
   const meshes=new Map(),geometries=new Map(),materials=new Map();
   let closed=false,shown=false,stats=null,nativeTier=null,nativeRig=null,worldEnabled=false;
-  const nativeWorld=createNativeWorld(B,scene);
+  const nativeWorld=createNativeWorld(B,scene),nativeLighting=createNativeLighting(B,scene,sun,sky);
   const col=a=>B.Color3.FromArray(a),vec=a=>B.Vector3.FromArray(a);
   function geometry(g){
    let out=geometries.get(g.id);if(out)return out;
@@ -38,9 +39,9 @@ export async function createBabylonLab(referenceCanvas){
    if(g.colors){vd.colors=new Float32Array(g.vertices*4);for(let i=0;i<g.vertices;i++){const j=i*g.colorSize,k=i*4;vd.colors[k]=g.colors[j];vd.colors[k+1]=g.colors[j+1];vd.colors[k+2]=g.colors[j+2];vd.colors[k+3]=g.colorSize===4?g.colors[j+3]:1;}}
    out=new B.Geometry(g.id,scene,vd,false);geometries.set(g.id,out);return out;
   }
-  function material(m){
-   let out=materials.get(m.id);if(!out){out=new B.PBRMaterial(m.id,scene);materials.set(m.id,out);}
-   out.albedoColor.copyFrom(col(m.color));out.emissiveColor.copyFrom(col(m.emissive).scale(m.emissiveIntensity));out.metallic=m.metallic;out.roughness=m.roughness;out.alpha=m.alpha;out.unlit=m.unlit;out.backFaceCulling=!m.doubleSided;return out;
+  function material(m,ground){
+   const key=m.id+(ground?':ground':'');let out=materials.get(key);if(!out){out=new B.PBRMaterial(key,scene);materials.set(key,out);}
+   out.albedoColor.copyFrom(col(m.color));out.emissiveColor.copyFrom(col(m.emissive).scale(m.emissiveIntensity));out.metallic=m.metallic;out.roughness=m.roughness;out.alpha=m.alpha;out.unlit=m.unlit;out.backFaceCulling=!ground&&!m.doubleSided;return out;
   }
   function remove(id,row){row.geometry.releaseForMesh(row.mesh,false);row.mesh.dispose(false,false);meshes.delete(id);}
   function clearNative(){nativeRig?.dispose();nativeRig=null;}
@@ -59,11 +60,11 @@ export async function createBabylonLab(referenceCanvas){
    const roadReplacement=worldEnabled?nativeWorld.update(frame):new Set();
    for(const entry of frame.meshes){
     if(roadReplacement.has(entry.id)||(nativeActive&&entry.hero))continue;
-    const g=geometry(entry.geometry),m=material(entry.material);active.add(entry.id);geos.add(entry.geometry.id);mats.add(entry.material.id);triangles+=entry.geometry.triangles;
+    const g=geometry(entry.geometry),m=material(entry.material,entry.ground);active.add(entry.id);geos.add(entry.geometry.id);mats.add(entry.material.id+(entry.ground?':ground':''));triangles+=entry.geometry.triangles;
     let row=meshes.get(entry.id);
     if(!row){const mesh=new B.Mesh(entry.id,scene);mesh.rotationQuaternion=B.Quaternion.Identity();g.applyToMesh(mesh);row={mesh,geometry:g};meshes.set(entry.id,row);}
     else if(row.geometry!==g){row.geometry.releaseForMesh(row.mesh,false);g.applyToMesh(row.mesh);row.geometry=g;}
-    const mesh=row.mesh;mesh.material=m;mesh.useVertexColors=entry.material.vertexColors&&!!entry.geometry.colors;mesh.hasVertexAlpha=false;
+    const mesh=row.mesh;mesh.material=m;mesh.overrideMaterialSideOrientation=B.Material.CounterClockWiseSideOrientation;mesh.metadata={rfHero:entry.hero,rfGround:entry.ground};mesh.useVertexColors=entry.material.vertexColors&&!!entry.geometry.colors;mesh.hasVertexAlpha=false;
     B.Matrix.FromArrayToRef(entry.matrix,0,matrix);
     // Zero-scale animated props may be invisible in Three. Preserve translation
     // and hide degenerate transforms instead of inventing a collision or pose.
@@ -73,16 +74,16 @@ export async function createBabylonLab(referenceCanvas){
    for(const [id,row] of meshes)if(!active.has(id))remove(id,row);
    for(const [id,g] of geometries)if(!geos.has(id)){g.dispose();geometries.delete(id);}
    for(const [id,m] of materials)if(!mats.has(id)){m.dispose(false,false);materials.delete(id);}
-   scene.render();
-   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled};
+   nativeLighting.apply(frame);scene.render();
+   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled,lighting:nativeLighting.audit()};
    return {...stats};
   }
   function show(on){if(closed)return;shown=!!on;canvas.style.visibility=shown?'visible':'hidden';referenceCanvas.style.visibility=shown?'hidden':'';}
-  function dispose(){if(closed)return;show(false);closed=true;clearNative();nativeWorld.clear();for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();scene.dispose();engine.dispose();canvas.remove();}
+  function dispose(){if(closed)return;show(false);closed=true;nativeLighting.dispose();clearNative();nativeWorld.clear();for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();scene.dispose();engine.dispose();canvas.remove();}
   async function preview(id,tier,angle=0,t=0){
    if(closed)throw Error('Disposed');const sample=new B.Scene(engine);sample.useRightHandedSystem=true;sample.clearColor.set(.12,.17,.24,1);let rig;
    try{const c=new B.FreeCamera('studio-camera',new B.Vector3(Math.sin(angle)*5.4,2.8,Math.cos(angle)*5.4),sample);c.setTarget(new B.Vector3(0,1.12,0));c.fov=.74;sample.activeCamera=c;const h=new B.HemisphericLight('studio-fill',new B.Vector3(0,1,0),sample);h.intensity=2;h.groundColor.set(.32,.37,.45);const k=new B.DirectionalLight('studio-key',new B.Vector3(-.5,-1,-.6),sample);k.intensity=3;const rim=new B.DirectionalLight('studio-rim',new B.Vector3(.8,-.45,.5),sample);rim.intensity=1.4;rig=createNativeRig(B,sample,id,tier);rig.pose({d:t*.92,v:8,raceSeconds:t});await sample.whenReadyAsync();const times=[];for(let i=0;i<4;i++){const start=performance.now();sample.render();const png=canvas.toDataURL('image/png');if(i)times.push(performance.now()-start);if(i===3)return {png,times,audit:rig.audit(),pixels:[canvas.width,canvas.height],activeIndices:sample.getActiveIndices()};}}finally{rig?.dispose();sample.dispose();}
   }
-  return {draw,show,dispose,canvas,setNative,setWorld,suspendWorld:()=>nativeWorld.clear(),preview,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,world:nativeWorld.audit(),webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
+  return {draw,show,dispose,canvas,setNative,setWorld,setLighting:nativeLighting.setTier,suspendWorld:()=>nativeWorld.clear(),preview,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,world:nativeWorld.audit(),lighting:nativeLighting.audit(),webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
  }catch(e){scene?.dispose();engine?.dispose();canvas.remove();throw e;}
 }

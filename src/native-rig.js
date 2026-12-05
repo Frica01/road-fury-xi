@@ -6,7 +6,7 @@ export function createNativeRig(B,scene,id,tier){
   let node;
   if(data.geometry){
    node=new B.Mesh(data.name,scene);const v=new B.VertexData();v.positions=data.geometry.positions;v.indices=data.geometry.indices;v.normals=data.geometry.normals;v.applyToMesh(node,false);
-   let m=materials.get(data.material);if(!m){const p=PALETTE[data.material];m=new B.PBRMaterial('native:'+data.material,scene);m.albedoColor=B.Color3.FromArray(p.c);m.metallic=p.metal;m.roughness=p.rough;materials.set(data.material,m);}node.material=m;
+   let m=materials.get(data.material);if(!m){const p=PALETTE[data.material];m=new B.PBRMaterial('native:'+data.material,scene);m.albedoColor=B.Color3.FromArray(p.c);m.metallic=p.metal;m.roughness=p.rough;materials.set(data.material,m);}node.material=m;node.overrideMaterialSideOrientation=B.Material.CounterClockWiseSideOrientation;node.metadata={rfHero:true};
   }else node=new B.TransformNode(data.name,scene);
   node.parent=data.parent<0?root:nodes[data.parent];node.rotationQuaternion=B.Quaternion.Identity();nodes.push(node);
  }

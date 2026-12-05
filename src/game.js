@@ -1613,7 +1613,7 @@ function closeBabylonExperiment(){const old=babylonExperiment;babylonExperiment=
 function renderBabylonExperiment(){
  const exp=babylonExperiment;if(!exp)return false;
  const state=babylonRaceState();if(!exp.contract.labRace(state)){exp.lab.suspendWorld();exp.lab.show(false);return false;}
- try{exp.lab.draw(exp.source.captureThreeFrame(scene,camera,renderer.domElement,exp.contract.raceFrame(state),sun,hemi,babylonHero()));exp.lab.show(true);return true;}
+ try{exp.lab.draw(exp.source.captureThreeFrame(scene,camera,renderer.domElement,exp.contract.raceFrame(state),sun,hemi,babylonHero(),climate.visual));exp.lab.show(true);return true;}
  catch(e){closeBabylonExperiment();const b=document.getElementById('babylonExperimentStatus');if(b)b.textContent='Babylon 实验回退：'+e.message;console.warn('Babylon experiment fallback',e);return false;}
 }
 async function openBabylonExperiment(){
@@ -1630,23 +1630,25 @@ async function babylonEvidence(){
  const exp=babylonExperiment;if(!exp||!qaStepping||!exp.contract.labRace(babylonRaceState()))throw Error('Fixed solo coastal sample required');
  const before=exp.contract.raceFrame(babylonRaceState());
  updateSky(camera,climate.visual,climate.clock);
- const packet=exp.source.captureThreeFrame(scene,camera,renderer.domElement,before,sun,hemi,babylonHero());
+ const packet=exp.source.captureThreeFrame(scene,camera,renderer.domElement,before,sun,hemi,babylonHero(),climate.visual);
  const measure=(draw,canvas)=>{let png='',times=[];for(let i=0;i<4;i++){const t=performance.now();draw();png=canvas.toDataURL('image/png');const ms=performance.now()-t;if(i)times.push(ms);}return {png,times};};
  renderer.setRenderTarget(null);const three=measure(()=>renderer.render(scene,camera),renderer.domElement);
  Object.assign(three,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:[renderer.domElement.width,renderer.domElement.height]});
  await new Promise((resolve,reject)=>{const deadline=performance.now()+30000;function ready(){if(performance.now()>deadline)return reject(Error('Babylon shaders timed out'));try{exp.lab.draw(packet);if(exp.lab.ready()&&exp.lab.report().stats?.activeIndices>0)return resolve();requestAnimationFrame(ready);}catch(e){reject(e);}}ready();});
  const babylon=measure(()=>exp.lab.draw(packet),exp.lab.canvas);Object.assign(babylon,exp.lab.report().stats);
  const sample=document.createElement('canvas');sample.width=32;sample.height=18;const ctx=sample.getContext('2d',{willReadFrequently:true});ctx.drawImage(exp.lab.canvas,0,0,32,18);const data=ctx.getImageData(0,0,32,18).data,colors=new Set();for(let i=0;i<data.length;i+=4)colors.add((data[i]>>4)*256+(data[i+1]>>4)*16+(data[i+2]>>4));babylon.colors=colors.size;
+ // Sky/road contrast samples: lower central lane versus upper sky. Excludes HUD.
+ const pixel=(x,y)=>Array.from(data.subarray((y*32+x)*4,(y*32+x)*4+3));const skyPixel=pixel(16,1);babylon.roadContrast=[12,14,17,19].map(x=>Math.hypot(...pixel(x,15).map((v,i)=>v-skyPixel[i])));
  return {state:before,after:exp.contract.raceFrame(babylonRaceState()),three,babylon,timing:'software render plus PNG readback; non-equivalent materials/effects',featureParity:false};
 }
 if(qaMode&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
- Object.assign(window.roadQA,{babylonOpen:openBabylonExperiment,babylonClose:closeBabylonExperiment,babylonEvidence,babylonState:babylonRaceState,babylonReport:()=>babylonExperiment?.lab.report()||null,babylonDraw:()=>renderBabylonExperiment(),babylonWorld:on=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setWorld(on);},babylonNative:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setNative(tier);},babylonStudio:(id,tier,angle,t)=>{if(!babylonExperiment||!qaStepping)throw Error('Fixed QA frame required');return babylonExperiment.lab.preview(id,tier,angle,t);}});
+ Object.assign(window.roadQA,{babylonOpen:openBabylonExperiment,babylonClose:closeBabylonExperiment,babylonEvidence,babylonState:babylonRaceState,babylonReport:()=>babylonExperiment?.lab.report()||null,babylonDraw:()=>renderBabylonExperiment(),babylonLight:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setLighting(tier);},babylonWorld:on=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setWorld(on);},babylonNative:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setNative(tier);},babylonStudio:(id,tier,angle,t)=>{if(!babylonExperiment||!qaStepping)throw Error('Fixed QA frame required');return babylonExperiment.lab.preview(id,tier,angle,t);}});
  addEventListener('pagehide',closeBabylonExperiment);
  if(new URLSearchParams(location.search).get('babylon')==='1'){
   const b=document.createElement('button');b.id='babylonExperimentStatus';b.type='button';
   Object.assign(b.style,{position:'absolute',top:'8px',left:'50%',transform:'translateX(-50%)',zIndex:'8',fontSize:'11px',padding:'6px',maxWidth:'60%'});
   b.textContent='BABYLON LAB · 点击启用 / 滨海 / 雨林 / 雪山自由驾驶 · 摩托或鸭子';
-  b.onclick=async()=>{if(babylonExperiment){closeBabylonExperiment();b.textContent='THREE.JS · 点击启用 Babylon';return;}b.disabled=true;try{await openBabylonExperiment();if(new URLSearchParams(location.search).get('native')==='1')babylonExperiment.lab.setNative('high');if(new URLSearchParams(location.search).get('world')==='1')babylonExperiment.lab.setWorld(true);b.textContent='BABYLON LAB · 滨海 / 雨林 / 雪山自由驾驶 / 点击回退';}catch(e){b.textContent='实验未启动：'+e.message;}finally{b.disabled=false;}};
+  b.onclick=async()=>{if(babylonExperiment){closeBabylonExperiment();b.textContent='THREE.JS · 点击启用 Babylon';return;}b.disabled=true;try{await openBabylonExperiment();if(new URLSearchParams(location.search).get('native')==='1')babylonExperiment.lab.setNative('high');if(new URLSearchParams(location.search).get('world')==='1')babylonExperiment.lab.setWorld(true);if(new URLSearchParams(location.search).get('light')==='1')babylonExperiment.lab.setLighting(renderSettings.q==='high'?'high':renderSettings.q==='low'?'low':'mid');b.textContent='BABYLON LAB · 滨海 / 雨林 / 雪山自由驾驶 / 点击回退';}catch(e){b.textContent='实验未启动：'+e.message;}finally{b.disabled=false;}};
   document.body.append(b);
  }
 }
