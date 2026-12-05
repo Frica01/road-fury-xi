@@ -1,8 +1,12 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON REBIRTH VI · 万物有灵（累计候选待验；旧冻结保持）
+> 当前权威任务：BABYLON REBIRTH VII · 极致轻盈（累计候选待验；旧冻结保持）
 
 提交前追加真实V8轮胎外法线检查：旧tread索引方向导致环面所有法线向内（high max<0），确认失败后仅反转环面索引；复测high min dot 0.999880，重导出sport GLB，新增三档外法线门禁，三角数与字节数不变。
+
+## BABYLON REBIRTH VII · 极致轻盈（2026-12-05，独立累计候选待验）
+父PR92 e655268a745a7a609c405d89764c5a1f4742ecdd/tree dd2da95d2dbae7400446a0787b92642367c601fd。实际安装Game Dev Studio V5.0.1，遵循V5合同；读取engine-other、craft-performance、权限预检和CI决定。初查IV47515595271 8/9、V47516339488 8/9均仅Container未结束；VI47516980846 6/9，Regression/Container/emulator运行，无新确认失败。IV在本轮依赖核查已上传实际UI15930889753、性能15930909377，复算SHA256与GitHub相符（详见docs/babylon-performance.md），逐张目视IV 15图，滨海/雨林/雪山真实道路地表恢复，中高阴影可见、天气分级改变，3组关闭恢复解码像素完全一致。原地面缺失专项在这三样板闭合，整体仍简洁低模，不能宣称高精度整体美术验收。V/VI动作与20座驾新截图初查无产物，保留待验。前序精确HEAD不改。
+基于III真实road 348 mesh/348 geometry/30材质及IV road 232/232/17，优化共享桥接精确几何复用、一次/帧材质写入、同几何/材质3+保守thin instance、矩阵复用及离开实验完整资源回收。哈希只索引，完整typed bytes相等；仅正交正等比不透明非地表/hero/贴图/特殊材质可合批，不删对象/降画质/降LOD/改变物理。显式loopback perf=1，默认关闭；实际draw count及分段计时，V8强制碰撞8源2唯一6别名、3实例1批、第二帧0哈希0比较，2006步12源3唯一与9 owner节省仅合成样本；实际收益待真实A/B/A。新增3图固定mid/native world、9张对照、每阶段8个实测样本、像素/三角数/画质/状态/实际draw count严格门禁，4次teleport、菜单/关闭回收，非硬件GPU。自动LOD暂不接入：无真机预算与图像等价证据，保留低中高及所有画质，不强降。IV实际mid软件render+PNG readback 240.9–336.8ms，非硬件FPS；现有旧引擎18组冒烟独立。资源键p120四入口一致；因共享render及累计未闭合按原FULL fallback，未降低门禁。下一步累计验收并修已确认失败，冻结新增功能，保留原13.6-RC1/协议6/Three0.160.1、旧引擎回退、独立分支，不使用Codex、不合并main、不升级、不重打正式APK、不部署。
 
 ## BABYLON REBIRTH VI · 万物有灵（2026-12-05，独立累计候选待验）
 父PR91 84c48b3c4d1eb173a4253a0b90388c0a83cc7f64/tree911a8ba0d05112d7c9f5bf377141e873bf571ccf。IV CI47515595271仍8/9，Container145660463696实际WebGL中；V CI47516339488接入前复查FAST/PWA/APK/HTTPS/Balance/Android debug+emulator 7项成功，Regression145662720351、Container145662720369运行。无确认新失败，IV/V真实UI/性能产物未出现；I/II/III地表不可见风险未闭合，不能声称修复、光影或动作视觉通过。保持旧精确HEAD，独立资产/车库不等。

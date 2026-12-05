@@ -93,6 +93,7 @@ export async function createBabylonLab(referenceCanvas){
    return {...stats};
   }
   function suspendPresentation(){
+   if(!stats&&!meshes.size&&!nativeRig&&!nativeWorld.audit().ownedMeshes&&!nativeLighting.audit().grade&&!nativeMotion.audit().ownedMeshes)return;
    nativeMotion.suspend();nativeWorld.clear();nativeLighting.suspend();clearNative();
    for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();aliases.clear();stats=null;
   }

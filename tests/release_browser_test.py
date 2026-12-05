@@ -1395,6 +1395,49 @@ with sync_playwright() as p:
         assert lab.evaluate("JSON.stringify({...localStorage})")==stored
         print('PASS Babylon native worlds, exact road strip ownership, thin instances, teleport cleanup and fallback',flush=True)
 
+
+        # VII: independent bridge optimization at fixed LOD/light; no reduced visual budget.
+        # Actual draw calls + wall time breakdown. Eight measured draws per A/B/A pass.
+        perf_report=[]
+        for world,mount in (('road','sport'),('jungle','duck'),('tibet','sport')):
+            lab.evaluate("""([world,mount])=>{roadQA.menu();document.querySelector('#raceType').value='free';document.querySelector('#climateMode').value='day';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",[world,mount])
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('mid');roadQA.babylonWorld(true);roadQA.babylonLight(null);roadQA.babylonMotion(null)")
+            out=lab.evaluate('roadQA.babylonPerfEvidence()')
+            assert out['state']==out['after'] and len(out['runs'])==3
+            a,b,c=out['runs']
+            assert [x['enabled'] for x in out['runs']]==[False,True,False]
+            for row in out['runs']:
+                s=row['stats'];p=s['performance']
+                assert s['native']['tier']=='mid' and s['native']['id']==mount and s['world']['roadMeshes']>0 and s['world']['chunks']==9
+                assert p['drawCalls']>0 and row['total']['samples']==8
+                assert s['submittedTriangles']==a['stats']['submittedTriangles'] and p['sourceMeshes']==a['stats']['performance']['sourceMeshes']
+                assert s['pixels']==a['stats']['pixels'] and s['cameraFov']==a['stats']['cameraFov']
+                assert s['world']['thinInstances']==a['stats']['world']['thinInstances']
+            assert b['stats']['geometries']<=a['stats']['geometries'] and b['stats']['meshes']<=a['stats']['meshes']
+            assert b['stats']['performance']['materialWrites']<=a['stats']['performance']['materialWrites']
+            assert b['stats']['performance']['drawCalls']<=max(a['stats']['performance']['drawCalls'],c['stats']['performance']['drawCalls'])
+            assert c['delta']['max']==0,c['delta']
+            assert b['delta']['fractionOver3']<=.002 and b['delta']['meanAbs']<=.15,b['delta']
+            for label,row in zip(('before','optimized','restore'),out['runs']):
+                (ux_evidence/f'babylon-vii-{world}-{label}.png').write_bytes(base64.b64decode(row.pop('png').split(',',1)[1]))
+            lab.evaluate('roadQA.babylonOptimize(true)')
+            stream=[]
+            for distance in (650,2100,4200,300):
+                lab.evaluate("d=>{roadQA.scenario({d,x:0,v:30,clearTraffic:true});roadQA.step(2);if(!roadQA.babylonDraw())throw Error('perf draw failed');}",distance)
+                p=lab.evaluate('roadQA.babylonReport().stats.performance')
+                assert p['uniqueGeometries']<=p['sourceGeometries']<=p['sourceMeshes']
+                stream.append(p)
+            lab.evaluate("roadQA.menu();roadQA.babylonDraw()")
+            released=lab.evaluate('roadQA.babylonReport()')
+            assert released['meshes']==released['geometries']==released['materials']==released['aliases']['sourceGeometries']==released['world']['ownedMeshes']==released['motion']['ownedMeshes']==0,released
+            close=lab.evaluate('roadQA.babylonClose()')
+            assert close['closed'] and close['aliases']['sourceGeometries']==0
+            perf_report.append({'world':world,'mount':mount,'comparison':out,'stream':stream,'release':released})
+        (ux_evidence/'babylon-vii-bridge-report.json').write_text(json.dumps({'schema':1,'backend':'SwiftShader WebGL2, fixed LOD and state, capture/submit/readback wall time, not hardware FPS','cases':perf_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS exact bridge geometry/instance A/B/A, pixel fidelity, draw calls, bounded streaming and menu cleanup',flush=True)
+
         # IV: explicitly test visible road (prior images showed sky through the deck),
         # native rig + world, same state, phase, tiers, budget and restore.
         light_report=[]
