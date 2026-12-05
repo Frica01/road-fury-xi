@@ -444,7 +444,7 @@ with sync_playwright() as p:
         page.emulate_media(reduced_motion='no-preference')
         if mount in ('cloud','shuttle','duck','dragon','chair','owl','horse','broom','toilet','banana','eagle','cart','bath'):
             assert all(g is not None and g<.001 for g in audit['grips']),audit
-        if mount in ('owl','duck','dragon','eagle'):
+        if mount in ('owl','duck','dragon','eagle','fish'):
             assert len(audit['wings'])==2 and abs(sum(audit['wings']))<1e-6,audit
         if mount in ('dragon','fish'):
             assert len(audit['tails'])==1 and abs(audit['tails'][0])<=.341,audit
@@ -513,14 +513,20 @@ with sync_playwright() as p:
         page.evaluate('roadQA.menu()')
         if mount in ('duck','banana','horse','dragon'):
             page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            if page.viewport_size=={'width':640,'height':360}:
+                assert page.locator('#skinPreview').bounding_box()['height']>=60, page.locator('#skinPreview').bounding_box()
             page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-garage.png'),timeout=90000)
             page.locator('#wardrobeClose').click()
         if mount in ('cloud','sword','owl','eagle','broom','carpet'):
             page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            if page.viewport_size=={'width':640,'height':360}:
+                assert page.locator('#skinPreview').bounding_box()['height']>=60, page.locator('#skinPreview').bounding_box()
             page.screenshot(path=str(ux_evidence/f'mount-revolution-ii-{mount}-garage.png'),timeout=90000)
             page.locator('#wardrobeClose').click()
         if mount in comedy:
             page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            if page.viewport_size=={'width':640,'height':360}:
+                assert page.locator('#skinPreview').bounding_box()['height']>=60, page.locator('#skinPreview').bounding_box()
             page.screenshot(path=str(ux_evidence/f'mount-revolution-iii-{mount}-garage.png'),timeout=90000)
             page.locator('#wardrobeClose').click()
         print(f'PASS independent mount, movement, crash and return: {mount}',flush=True)
@@ -662,6 +668,8 @@ with sync_playwright() as p:
         assert after['id']==mount and after['finite'] and after['nodes']>=2 and after['time']>before['time'] and after['pixelRatio']<=1,after
         assert before['liveHead']==after['liveHead'] and before['liveTail']==after['liveTail'],(before,after)
         assert after['pose']!=before['pose'],(before,after)
+        if mount in ('fish','toilet','bath'):
+            assert after['nodePose']!=before['nodePose'],(before,after)
         page.emulate_media(reduced_motion='reduce')
         page.evaluate('roadQA.garageTick(2)')
         quiet=page.evaluate('roadQA.garageAudit()')

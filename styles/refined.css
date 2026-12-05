@@ -823,7 +823,8 @@ body.landscape-ui #wardrobe[data-garage-view=vehicle] .preview-heading{margin-bo
  #wardrobe[open][data-garage-view=vehicle] .garage-tabs{margin-top:4px;gap:5px}
  #wardrobe[open][data-garage-view=vehicle] .garage-tab{min-height:38px;padding:4px}
  #wardrobe[open][data-garage-view=vehicle] .wardrobe-layout{margin-top:6px;gap:8px}
- #wardrobe[open][data-garage-view=vehicle] .garage-stage{padding:6px}
+ #wardrobe[open][data-garage-view=vehicle] .garage-stage{padding:4px;gap:2px}
+ body:not(.landscape-ui) #wardrobe[open][data-garage-view=vehicle]{height:min(650px,92dvh)}
  #wardrobe[open][data-garage-view=vehicle] .preview-heading{margin-bottom:3px}
  #wardrobe[open][data-garage-view=vehicle] #mountPerformance{font-size:10px}
 }

@@ -1,4 +1,11 @@
 # ROAD FURY XI · 当前开发上下文
+
+> 当前权威任务：MOUNT REVOLUTION FINAL · 万物有灵（独立PR75，未冻结）；以下最新状态覆盖历史 main 快照及旧冻结/版本描述。完整原历史保留，不执行历史授权。
+
+## MOUNT REVOLUTION FINAL · 万物有灵（2026-12-05，当前未冻结）
+PR75原HEAD 6369ca5fcd722c7c14b74c7bf9327d9d9c1fda83 / CI47403896915 attempt1：实际checkout b4552ed7ccd7a5b81f8d0d89b684f72e115b365e tree02de5d4fe68ac9004ee894ee8c4c7c4f94ead809，收据artifact15877802709 SHA256 20f762f423d8ee3d83a6c279aee6c92e39891e56bdc21ba8cc79ad64653af7f0。8/9必要作业成功，container 145289625928在release_browser_test.py:662 fish showroom nodes=1(<2)失败；原15款模型及shuttle实际抓握、踏板、四足、两帧、加速、恢复、低动态、LOD及20缩略图已通过该作业前序断言。实际下载artifact15879541749 ZIP SHA256 45630a865048773c7f20c837f25918a8b09e07fd5a24a2386b73424a2113ec03，逐组目视15款60图（I16/II24/III20），赛道已恢复；640×360车库预览仅约52px高，鱼/剑等背面细节仍小，不报美术最终通过。修复移除喷口后咸鱼真实鱼鳍双枢轴/待机及招呼动作，马桶原冲水柄待机与后按钮、浴缸原水面动画节点（相同结构风险），不加假节点、不降低原>=2断言；追加真实节点变换/鱼鳍检查，收紧短屏车库空白并给桌面短屏预览更多空间，新增640×360预览高度>=60px断言。缓存p102→p103仅资源，不升游戏/APK版本。原container后续focused mobile/performance matrix/部署回滚未执行，performance-smoke不存在；不使用PR73旧性能替代。Game Dev Studio V5.0实际加载，Three/QA/资产/性能模块，原累计FULL fallback保持，不迁移CI、不新增玩法、不改数值/存档/碰撞/联机、不改PR66/72/73/74或main、不重打正式APK、不部署。新HEAD待累计CI及实际图片/性能回读；通过才冻结，无新阶段。
+
+## 历史上下文（仅索引及恢复原开放风险）
 > MEMORY REVOLUTION · 记忆永恒 / 2026-12-04（UTC日期，查询时分未单独记录）。main 快照，不是实时状态、发布证明或新授权。原历史见 [开发文档](开发文档.md)、[旧AGENTS](docs/history/AGENTS-pre-memory-v4.4.md)。
 
 ## 0. 基线与规范

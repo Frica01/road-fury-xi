@@ -254,7 +254,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   ell(root,porcelain,0,.92,.04,.53,.37,.69);ell(root,dark,0,1.17,-.04,.40,.10,.46);
   const seat=put(root,new T.TorusGeometry(.43,.073,8,24),aqua,0,1.18,-.04);seat.rotation.x=Math.PI/2;seat.scale.set(1,1.23,.65);
   box(root,porcelain,0,1.17,.78,.80,.65,.35);ell(root,porcelain,0,1.52,.78,.46,.10,.25);
-  box(root,aqua,0,1.23,.975,.63,.27,.035);ell(root,ruby,0,1.23,1.005,.13,.10,.035);const flush=new T.Group();flush.position.set(.36,1.38,.76);root.add(flush);tails.push(flush);rod(flush,gold,[0,0,0],[.13,.04,-.03],.035);ell(flush,gold,.13,.04,-.03,.06,.05,.05);
+  box(root,aqua,0,1.23,.975,.63,.27,.035);ell(root,ruby,0,1.23,1.005,.13,.10,.035).name='mountIdleGlow';const flush=new T.Group();flush.position.set(.36,1.38,.76);root.add(flush);tails.push(flush);rod(flush,gold,[0,0,0],[.13,.04,-.03],.035);ell(flush,gold,.13,.04,-.03,.06,.05,.05);
   rod(root,gold,[-.35,1.37,-.32],[-.35,1.2,-.04],.035);
  }else if(id==='banana'){
   const yellow=mat(0xffcc29,.08,0,.37),green=mat(0x1fcba6,.12,0,.38),pink=mat(0xff588b,0,0,.42);
@@ -296,7 +296,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   for(const y of [.62,.90,1.17])rod(root,y===1.17?red:metal,[-.55,y,.91],[.55,y,.91],.027);for(const x of [-.43,.43])rod(root,metal,[x,.52,.91],[x,1.17,.91],.024);const groceries=new T.Group();groceries.position.set(0,.52,.75);root.add(groceries);tails.push(groceries);box(groceries,yellow,-.27,.20,0,.25,.38,.24);box(groceries,violet,.27,.21,.01,.26,.40,.24);box(groceries,cream,-.27,.22,.13,.20,.12,.025);box(groceries,cream,.27,.24,.14,.20,.14,.025);ell(groceries,red,0,.16,.03,.14,.14,.14);ell(groceries,aqua,0,.30,.02,.045,.07,.045);box(root,aqua,0,.79,.94,.34,.16,.035);
  }else if(id==='bath'){
   const ceramic=mat(0xfff3f5,0,0,.32),pink=mat(0xff82bd,0,0,.44),foam=mat(0xffffff,0,0,.68),yellow=mat(0xffd631,0,0,.38);
-  ell(root,ceramic,0,.64,.16,.64,.36,.94);const rim=put(root,new T.TorusGeometry(.56,.092,8,24),pink,0,1.00,.16);rim.rotation.x=Math.PI/2;rim.scale.set(1,1.50,.75);ell(root,mat(0x60d8de,.05,0,.30),0,.96,.16,.52,.075,.81);
+  ell(root,ceramic,0,.64,.16,.64,.36,.94);const rim=put(root,new T.TorusGeometry(.56,.092,8,24),pink,0,1.00,.16);rim.rotation.x=Math.PI/2;rim.scale.set(1,1.50,.75);ell(root,mat(0x60d8de,.05,0,.30),0,.96,.16,.52,.075,.81).name='mountIdleGlow';
   for(const s of [-1,1]){
    for(const z of [-.55,.76]){ell(root,gold,s*.46,.28,z,.12,.16,.12);ell(root,gold,s*.47,.15,z,.17,.075,.15);}
    rod(root,gold,[s*.44,1.08,-.38],[s*.44,1.36,-.48],.034);
@@ -316,7 +316,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
    ell(root,white,s*.29,.44,-1.06,.115,.13,.13);
    ell(root,black,s*.35,.44,-1.09,.057,.071,.075);
    rod(root,dark,[s*.17,.27,-1.23],[s*.05,.25,-1.29],.018);
-   ell(root,fin,s*.39,.30,-.12,.28,.065,.34).rotation.y=-s*.38;
+   const sideFin=new T.Group();sideFin.position.set(s*.35,.30,-.12);root.add(sideFin);wings.push(sideFin);ell(sideFin,fin,s*.11,0,0,.34,.065,.34).rotation.y=-s*.38;
    for(let j=0;j<4;j++)ell(root,scale,s*(.40-.012*j),.39+(j%2)*.06,-.43+j*.23,.026,.10,.09);
   }
   const tail=new T.Group();tail.position.set(0,.34,.72);root.add(tail);tails.push(tail);
@@ -391,7 +391,7 @@ export function stepMountIdle(rig,time,reduced=false,dragging=false,reactionAge=
 }
 export function mountIdleAudit(rig){
  if(!rig)return {id:null,nodes:0,pose:null,finite:true};
- return {id:rig.id,nodes:rig.nodes.length,pose:{...rig.pose},finite:rig.nodes.every(({o})=>[...o.position.toArray(),...o.scale.toArray(),o.rotation.x,o.rotation.y,o.rotation.z].every(Number.isFinite))};
+ return {id:rig.id,nodes:rig.nodes.length,pose:{...rig.pose},nodePose:rig.nodes.map(({o})=>[o.name,o.rotation.x,o.rotation.y,o.rotation.z,...o.scale.toArray()]),finite:rig.nodes.every(({o})=>[...o.position.toArray(),...o.scale.toArray(),o.rotation.x,o.rotation.y,o.rotation.z].every(Number.isFinite))};
 }
 
 // Five bounded, low-poly silhouettes. Local geometry/materials are reused for the

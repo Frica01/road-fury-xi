@@ -157,7 +157,7 @@ export function creativeMountMotion(id,t,speed,boost=false,down=false,reduced=fa
  const time=Number.isFinite(t)?t:0,v=Number.isFinite(speed)?clamp(Math.abs(speed)/90,0,1):0;
  if(down||reduced)return {bob:0,wing:.10,engine:1,bank:0,tail:0};
  const bird=id==='owl'||id==='eagle',duck=id==='duck',dragon=id==='dragon',fish=id==='fish',horse=id==='horse',magic=id==='broom'||id==='carpet'||id==='cloud'||id==='sword';
- const flutter=duck?.24:dragon?.48:bird&&!boost&&v>.65?(id==='eagle'?.09:.14):bird&&id==='eagle'?.47:boost?.36:.59;
+ const flutter=fish?.13:duck?.24:dragon?.48:bird&&!boost&&v>.65?(id==='eagle'?.09:.14):bird&&id==='eagle'?.47:boost?.36:.59;
  return {bob:Math.sin(time*(horse?10:magic?3:bird?6:duck?5:fish?4.4:3.4))*(horse?.052:magic?.045:bird?.055:duck?.045:.035),
   wing:.12+Math.sin(time*(id==='eagle'?(boost?8:5.4):boost?12:8))*flutter,engine:1+(boost?.30:.08)*(.5+.5*Math.sin(time*24)),bank:v*.08,
   tail:dragon||fish||horse||magic||id==='bath'||id==='banana'||id==='eagle'?Math.sin(time*(boost?11:6))*(.12+.22*v):id==='toilet'?Math.sin(time*(boost?9:2.4))*(boost?.30:.045):id==='cart'?Math.sin(time*(boost?8:4))*(boost?.12:.055):0};
@@ -227,10 +227,10 @@ export function mountIdlePose(id,time=0,reduced=false,dragging=false){
  else if(id==='dragon'){const nap=pulse(9,3,3.8);p.bob=.035*Math.sin(t*1.8);p.headX=.24*nap+.045*Math.sin(t*2);p.headY=.09*Math.sin(t*1.4);p.blink=1-.94*Math.max(nap,blink);p.wing=.075*Math.sin(t*2);p.tail=.16*Math.sin(t*2.2);}
  else if(id==='owl'){const curious=pulse(6,1.2,3);p.bob=.045*Math.sin(t*2.2);p.headZ=.24*curious*Math.sin(t*1.6);p.headY=.30*curious;p.blink=1-.94*blink;p.wing=.08*Math.sin(t*2.4);}
  else if(id==='chair'){p.yaw=dragging?0:.58*Math.sin(t*.75);p.bob=.012*Math.sin(t*2);p.glow=1+.17*Math.sin(t*2.6);}
- else if(id==='fish'){const flop=pulse(6,1.6,1.7);p.bob=.035*flop;p.roll=.11*flop*Math.sin(t*14);p.tail=.31*flop*Math.sin(t*13);}
+ else if(id==='fish'){const flop=pulse(6,1.6,1.7);p.bob=.035*flop;p.roll=.11*flop*Math.sin(t*14);p.tail=.31*flop*Math.sin(t*13);p.wing=.16*flop*Math.sin(t*10);}
  else if(id==='sword'){p.bob=.085+.065*Math.sin(t*1.8);p.roll=.035*Math.sin(t*1.4);p.glow=1+.25*Math.sin(t*2);}
  else if(id==='eagle'){p.bob=.045*Math.sin(t*2.4);p.wing=.18*Math.sin(t*3);p.headY=.20*Math.sin(t*1.8);p.blink=1-.93*blink;}
- else if(id==='toilet'){p.bob=.055*Math.sin(t*2);p.roll=.04*Math.sin(t*2);p.glow=1+.20*Math.sin(t*3);}
+ else if(id==='toilet'){p.bob=.055*Math.sin(t*2);p.roll=.04*Math.sin(t*2);p.glow=1+.20*Math.sin(t*3);p.tail=.045*Math.sin(t*3);}
  else if(id==='banana'){p.bob=.022*Math.sin(t*4);p.tail=.18*Math.sin(t*3);p.glow=1+.15*Math.sin(t*4);}
  else if(id==='cart'){p.bob=.035*Math.sin(t*3);p.roll=.06*Math.sin(t*3);p.glow=1+.20*Math.sin(t*4);}
  else if(id==='bath'){p.bob=.045*Math.sin(t*2.4);p.tail=.20*Math.sin(t*3);p.glow=1+.19*Math.sin(t*2);}
@@ -268,10 +268,10 @@ export function mountGreetingPose(id,idle,elapsed,reduced=false,dragging=false){
  else if(id==='dragon'){mix('headX',-.26);mix('blink',1);mix('bob',.16);mix('wing',.32*beat);mix('tail',.25*beat);}
  else if(id==='owl'){mix('headY',-.48);mix('headZ',.24*Math.sin(u*Math.PI*2));mix('blink',1);mix('wing',.24*beat);}
  else if(id==='chair'){mix('yaw',.92*Math.sin(u*Math.PI*2));mix('glow',1.55);mix('bob',.045);}
- else if(id==='fish'){mix('tail',.62*Math.sin(u*Math.PI*10));mix('roll',.19*Math.sin(u*Math.PI*8));mix('bob',.10);}
+ else if(id==='fish'){mix('tail',.62*Math.sin(u*Math.PI*10));mix('wing',.25*beat);mix('roll',.19*Math.sin(u*Math.PI*8));mix('bob',.10);}
  else if(id==='sword'){mix('glow',1.85);mix('bob',.20);mix('roll',.09*beat);}
  else if(id==='eagle'){mix('wing',.38*beat);mix('headY',.25);mix('bob',.16);}
- else if(id==='toilet'){mix('glow',1.7);mix('bob',.15);mix('roll',.09*beat);}
+ else if(id==='toilet'){mix('glow',1.7);mix('tail',.25*beat);mix('bob',.15);mix('roll',.09*beat);}
  else if(id==='banana'){mix('tail',.38*beat);mix('bob',.10);mix('glow',1.45);}
  else if(id==='cart'){mix('glow',1.75);mix('bob',.15);mix('roll',.10*beat);}
  else if(id==='bath'){mix('tail',.36*beat);mix('bob',.13);mix('glow',1.65);}
