@@ -1596,7 +1596,8 @@ with sync_playwright() as p:
         for mount in ('sport','duck','horse','dragon'):
             lab.evaluate("""mount=>{roadQA.menu();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",mount)
             assert lab.evaluate('roadQA.babylonState().mount')==mount
-            lab.evaluate("roadQA.babylonOpen();roadQA.babylonNative('high');roadQA.babylonWorld(true);roadQA.babylonLight('high');roadQA.babylonMotion('high')")
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('high');roadQA.babylonWorld(true);roadQA.babylonLight('high');roadQA.babylonMotion('high')")
             runs=[]
             for label,evolved in (('a-original',False),('b-evolved',True),('a-restored',False)):
                 lab.evaluate('on=>roadQA.babylonEvolution(on)',evolved)
@@ -1626,7 +1627,8 @@ with sync_playwright() as p:
         for mount in ('cloud','sword','broom','carpet','owl','eagle'):
             lab.evaluate("""mount=>{roadQA.menu();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true,shield:0});roadQA.step(4);roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12);}""",mount)
             assert lab.evaluate('roadQA.babylonState().mount')==mount and lab.evaluate('roadQA.babylonState().boost')
-            lab.evaluate("roadQA.babylonOpen();roadQA.babylonNative('high');roadQA.babylonWorld(true);roadQA.babylonLight('high');roadQA.babylonMotion('high')")
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('high');roadQA.babylonWorld(true);roadQA.babylonLight('high');roadQA.babylonMotion('high')")
             runs=[]
             for label,evolved in (('a-original',False),('b-evolved',True),('a-restored',False)):
                 lab.evaluate('on=>roadQA.babylonEvolution(on)',evolved)

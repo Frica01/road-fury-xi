@@ -8,10 +8,11 @@ export function motionProfile(state,tier,weather={}){
  const active=!!state.active&&!state.down&&!state.online&&!state.reduced;
  const speed=clamp(Math.abs(state.v)/85),air=state.jumpY>.15,boost=active&&!!state.boost&&state.v>0;
  // Read the original lateral curve slip (m/s); steering only shapes the cue.
- const flying=FLIGHT_EVOLUTION_MOUNTS.includes(state.mount);
+ const flying=FLIGHT_EVOLUTION_MOUNTS.includes(state.mount)||['hover','shuttle','fish'].includes(state.mount);
+ const noExhaust=flying||['chair','toilet','banana','cart','bath'].includes(state.mount);
  const drift=active&&!air&&!flying&&state.v>12?clamp(Math.abs(state.slip)/1.25):0;
  const wet=clamp(weather.wet),smoke=drift*(.35+.65*speed);
- return {tier,active,air,boost,drift,speed,wet,smokeCount:Math.min(budget.smoke,Math.ceil(smoke*budget.smoke)),flameCount:boost&&!flying?budget.flame:0,fovDelta:boost?budget.fov*speed:0,
+ return {tier,active,air,boost,drift,speed,wet,smokeCount:Math.min(budget.smoke,Math.ceil(smoke*budget.smoke)),flameCount:boost&&!noExhaust?budget.flame:0,fovDelta:boost?budget.fov*speed:0,
   pitch:active&&air?clamp(state.jumpV/35,-1,1):0,steer:active?clamp(state.steer,-1,1):0};
 }
 const lerp=(a,b,t)=>a+(b-a)*t;

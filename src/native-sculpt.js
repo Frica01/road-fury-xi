@@ -64,13 +64,14 @@ export function sculpt(id,tier='high',evolution=false){
    const elbow=joint('elbow-'+k,shoulder,upper);
    limb('forearm-'+k,elbow,[0,0,0],lower,.086,.086,'carbon');
    ball('glove-'+k,elbow,posture?lower:[side*.055,-.09,-.26],[.095,.08,.11],'ink');
-   const hip=joint('hip-'+k,rider,[side*.20,.02,.15]);
-   const kneeAt=[side*.16,-(standalone?.47:animal?.32:.36),standalone?0:-.27];
+   const hip=joint('hip-'+k,rider,[side*(posture==='pedal'?.24:.20),.02,.15]);
+   const kneeAt=posture==='pedal'?[0,-.40,0]:[side*.16,-(standalone?.47:animal?.32:.36),standalone?0:-.27];
    limb('trouser-'+k,hip,[0,0,0],kneeAt,.125,.13,'ink');
    const knee=joint('knee-'+k,hip,kneeAt);
-   const ankle=[0,-(standalone?.43:animal?.24:.24),standalone?0:.30];
+   const ankle=posture==='pedal'?[0,-.40,0]:[0,-(standalone?.43:animal?.24:.24),standalone?0:.30];
    limb('shin-'+k,knee,[0,0,0],ankle,.095,.10,'carbon');
-   ball('boot-'+k,knee,[ankle[0],ankle[1]-.015,ankle[2]-.065],[.105,.095,.19],'ink');
+   const boot=ball('boot-'+k,knee,[ankle[0],ankle[1]-.015,ankle[2]-.065],[.105,.095,.19],'ink');
+   if(evolved&&posture==='pedal'){nodes[hip].pedalLeg={side,seat,part:'hip'};nodes[knee].pedalLeg={side,seat,part:'knee'};nodes[boot].pedalLeg={side,seat,part:'boot'};}
   }
  }
  if(id==='rider'){rider(root,1.01,false,true);}
@@ -121,7 +122,12 @@ export function sculptPose(node,state){const d=state.d||0,t=state.raceSeconds||0
  case 'footL':case 'footR':rotation=qaxis([1,0,0],-.24*Math.sin(stride+phase)*walk);break;
  case 'wingL':case 'wingR':{const f=node.evolutionWing;rotation=qaxis([0,0,1],(node.motion==='wingL'?-1:1)*((f?.rest??.12)+(f?.amplitude??.22)*Math.sin(t*(f?.frequency??6))));break;}
  case 'flight-tassel':rotation=qaxis([1,0,0],.18*Math.sin(t*4.4+(node.evolutionPhase??0))*walk);break;
+ case 'comic-flush':rotation=qaxis([0,0,1],.12*Math.sin(t*4)*walk);break;case 'comic-cargo':rotation=qaxis([1,0,0],.09*Math.sin(d*1.8)*walk);break;
  case 'tail':rotation=qaxis([0,1,0],.15*Math.sin(t*5));break;
  case 'swivel':rotation=qaxis([0,1,0],.07*Math.sin(d*.9)*walk);break;case 'pedal':rotation=qaxis([1,0,0],-d/.27);break;}
+ if(node.pedalLeg){const {side,seat,part}=node.pedalLeg,angle=-d/.27,py=.48+side*.15*Math.cos(angle)+.095,pz=.02+side*.15*Math.sin(angle),dy=py-(seat+.02),dz=pz-.15;
+  const distance=Math.min(.79999,Math.max(.00001,Math.hypot(dy,dz))),base=Math.atan2(-dz,-dy),bend=Math.acos(distance/.80),hip=base+bend,knee=-2*bend;
+  if(part==='hip')rotation=qaxis([1,0,0],hip);if(part==='knee')rotation=qaxis([1,0,0],knee);if(part==='boot'){at=[0,-.40,0];rotation=qaxis([1,0,0],-hip-knee);}
+ }
  return {at,rotation};
 }
