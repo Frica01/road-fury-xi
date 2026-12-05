@@ -1653,6 +1653,7 @@ with sync_playwright() as p:
         access.locator('#raceConfirmAccept').tap()
         assert access.locator('#babylonLabCanvas').count()==0
         assert not access.locator('#racePause').evaluate('e=>e.open')
+        access.wait_for_function("getComputedStyle(document.querySelector('#overlay')).display!=='none' && !document.body.classList.contains('playing')")
         access_snapshot('menu-release')
         access.locator('#start').click()
         access.wait_for_function(ready,timeout=120000)
@@ -1669,13 +1670,19 @@ with sync_playwright() as p:
         access.locator('#raceConfirmAccept').tap()
         assert access.locator('#babylonLabCanvas').count()==0
         assert not access.locator('#racePause').evaluate('e=>e.open')
+        access.wait_for_function("getComputedStyle(document.querySelector('#overlay')).display!=='none' && !document.body.classList.contains('playing')")
         access_snapshot('fallback-menu-release')
         access.reload(wait_until='domcontentloaded',timeout=120000)
         access.wait_for_function('window.roadEngineReady===true',timeout=120000)
-        access.locator('.rc2-choice button[data-value="classic"]').click()
+        # The compact home hides legacy mode chips. Use the actual landscape picker.
+        access.locator('button.landscape-choice-trigger[data-select-id="raceType"]').tap()
+        access.locator('#landscapeChoiceOptions button[data-value="classic"]').tap()
+        assert access.locator('#raceType').input_value()=='classic'
+        assert access.locator('#renderEngine').input_value()=='babylon'
         access.locator('#start').click()
-        access.wait_for_function("document.querySelector('#renderEngineHUD').dataset.state==='standby'")
+        access.wait_for_function("document.body.classList.contains('playing') && getComputedStyle(document.querySelector('#overlay')).display==='none' && document.querySelector('#renderEngineHUD').dataset.state==='standby'")
         assert access.locator('#babylonLabCanvas').count()==0
+        access_snapshot('unsupported')
         access.screenshot(path=str(ux_evidence/'engine-access-unsupported-mobile.png'),timeout=90000)
         public=browser.new_page(viewport={'width':844,'height':390},service_workers='block')
         try:
@@ -1685,6 +1692,9 @@ with sync_playwright() as p:
             assert public.evaluate('typeof window.roadQA')=='undefined'
             assert public.locator('#babylonExperimentStatus,#babylonGarageOpen,#babylonLabCanvas').count()==0
             assert public.locator('#renderEngine').input_value()=='three'
+            public_report=public.evaluate("""()=>({hostname:location.hostname,url:location.href,qa:typeof window.roadQA,engine:document.querySelector('#renderEngine').value,experiment:!!document.querySelector('#babylonExperimentStatus'),garage:!!document.querySelector('#babylonGarageOpen'),canvas:!!document.querySelector('#babylonLabCanvas')})""")
+            assert public_report['hostname']=='road-fury-public.test',public_report
+            (ux_evidence/'engine-access-public-isolation.json').write_text(json.dumps(public_report,ensure_ascii=False,indent=2))
         finally:
             public.close()
         print('PASS production engine access, retained choice, actual mobile Babylon draw, menu disposal, context-loss fallback, unsupported mode and public QA isolation',flush=True)
