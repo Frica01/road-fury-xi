@@ -1597,12 +1597,24 @@ with sync_playwright() as p:
         lab.close()
     # Public opt-in: actual settings, no QA query or QA state mutations.
     access=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 RoadFuryXIAndroid/4')
+    access_errors=[]
+    access.on('pageerror',lambda e:access_errors.append(str(e)))
+    access.on('console',lambda m:access_errors.append(m.text) if m.type in ('warning','error') else None)
+    def access_snapshot(label):
+        record=access.evaluate("""()=>({url:location.href,settings:JSON.parse(localStorage.getItem('rf11settings')||'{}'),map:document.querySelector('[data-scene][aria-pressed=true]')?.dataset.scene,mode:document.querySelector('#raceType')?.value,quality:document.querySelector('#quality')?.value,camera:document.querySelector('#cameraMode')?.value,mount:document.querySelector('#vehicleChoice')?.value,engine:document.querySelector('#renderEngine')?.value,state:document.querySelector('#renderEngineHUD')?.dataset.state,info:document.querySelector('#renderEngineInfo')?.textContent,canvas:document.querySelector('#babylonLabCanvas')?.style.visibility??null,playing:document.body.classList.contains('playing'),hidden:document.hidden,qa:typeof window.roadQA})""")
+        record['errors']=access_errors[-30:]
+        (ux_evidence/f'engine-access-{label}.json').write_text(json.dumps(record,ensure_ascii=False,indent=2))
+        return record
+    def access_fixture(label):
+        record=access_snapshot(label)
+        assert (record['map'],record['mode'],record['quality'],record['camera'])==('road','free','low','chase'),record
     try:
-        access.add_init_script("""()=>{if(!localStorage.getItem('rf11settings'))localStorage.setItem('rf11settings',JSON.stringify({scene:'road',raceType:'free',quality:'low',musicVolume:0,engineVolume:0,effectsVolume:0,autoGas:false}));}""")
+        access.add_init_script("""(()=>{if(!localStorage.getItem('rf11settings'))localStorage.setItem('rf11settings',JSON.stringify({scene:'road',raceType:'free',quality:'low',cameraMode:'chase',musicVolume:0,engineVolume:0,effectsVolume:0,autoGas:false}));})()""")
         access.goto(base+'/',wait_until='domcontentloaded',timeout=120000)
         access.wait_for_function('window.roadEngineReady===true',timeout=120000)
         assert access.evaluate('typeof window.roadQA')=='undefined'
         assert access.locator('#renderEngine').input_value()=='three' and access.locator('#babylonLabCanvas').count()==0
+        access_fixture('fixture-initial')
         access.locator('#homeMoreOpen').click()
         access.locator('#advancedOpen').click()
         access.locator('button.landscape-choice-trigger[data-select-id="renderEngine"]').click()
@@ -1613,9 +1625,11 @@ with sync_playwright() as p:
         access.reload(wait_until='domcontentloaded',timeout=120000)
         access.wait_for_function('window.roadEngineReady===true',timeout=120000)
         assert access.locator('#renderEngine').input_value()=='babylon' and access.locator('#babylonLabCanvas').count()==0
+        access_fixture('fixture-reload')
         access.locator('#start').click()
         ready="document.querySelector('#renderEngineHUD').dataset.state==='babylon' && getComputedStyle(document.querySelector('#babylonLabCanvas')).visibility==='visible'"
         access.wait_for_function(ready,timeout=120000)
+        access_snapshot('babylon')
         access.screenshot(path=str(ux_evidence/'engine-access-babylon-mobile.png'),timeout=90000)
         assert access.locator('#babylonLabCanvas').count()==1
         access.keyboard.press('Escape')
@@ -1627,6 +1641,7 @@ with sync_playwright() as p:
         # Inject only a context-loss notification, not a game/QA state change.
         access.locator('#babylonLabCanvas').evaluate("e=>e.dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
         access.wait_for_function("document.querySelector('#renderEngineHUD').dataset.state==='fallback' && !document.querySelector('#babylonLabCanvas')")
+        access_snapshot('fallback')
         access.screenshot(path=str(ux_evidence/'engine-access-fallback-mobile.png'),timeout=90000)
         access.keyboard.press('Escape')
         access.locator('#raceExit').click()
@@ -1650,6 +1665,13 @@ with sync_playwright() as p:
         finally:
             public.close()
         print('PASS production engine access, retained choice, actual mobile Babylon draw, menu disposal, context-loss fallback, unsupported mode and public QA isolation',flush=True)
+    except Exception:
+        try:
+            access_snapshot('failure')
+            access.screenshot(path=str(ux_evidence/'engine-access-failure.png'),timeout=15000)
+        except Exception as diagnostic_error:
+            print('Engine access diagnostic capture failed:',diagnostic_error,flush=True)
+        raise
     finally:
         access.close()
     browser.close()
