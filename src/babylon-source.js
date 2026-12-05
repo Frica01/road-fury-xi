@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {bufferDescriptor,frameContract} from './render-frame.js';
 const rgb=c=>c?.isColor?[c.r,c.g,c.b]:[.65,.65,.65];
 const materialPacket=m=>({id:m.uuid,color:rgb(m.color),emissive:m.emissive?rgb(m.emissive):[0,0,0],emissiveIntensity:m.emissiveIntensity??0,metallic:m.metalness??0,roughness:m.roughness??.85,alpha:m.transparent?m.opacity:1,unlit:!!m.isMeshBasicMaterial,doubleSided:m.side===THREE.DoubleSide,vertexColors:!!m.vertexColors,textured:!!(m.map||m.normalMap||m.bumpMap||m.envMap)});
-export function captureThreeFrame(scene,camera,canvas,state,sun,hemi){
+export function captureThreeFrame(scene,camera,canvas,state,sun,hemi,hero=null){
  scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
  const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  const wm=new THREE.Matrix4(),im=new THREE.Matrix4(),meshes=[],geometries=new Map(),materials=new Map();
@@ -18,11 +18,12 @@ export function captureThreeFrame(scene,camera,canvas,state,sun,hemi){
   if(!g){skipped.geometry++;return;}
   let mat=materials.get(m.uuid);if(!mat){mat=materialPacket(m);materials.set(m.uuid,mat);}
   if(mat.textured)skipped.textured++;
-  const put=(id,matrix)=>meshes.push({id,geometry:g,material:mat,matrix:Array.from(matrix.elements)});
+  let heroMesh=false;if(hero)for(let n=o;n;n=n.parent)if(n===hero.root){heroMesh=true;break;}
+  const put=(id,matrix)=>meshes.push({id,geometry:g,material:mat,matrix:Array.from(matrix.elements),hero:heroMesh});
   if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,im);wm.multiplyMatrices(o.matrixWorld,im);put(o.uuid+':'+i,wm);skipped.instancesExpanded++;}}
   else put(o.uuid,o.matrixWorld);
  });
  const direction=camera.getWorldDirection(new THREE.Vector3()),up=new THREE.Vector3(0,1,0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
  const lightDir=sun.target.getWorldPosition(new THREE.Vector3()).sub(sun.getWorldPosition(new THREE.Vector3())).normalize();
- return frameContract({state,pixels:[canvas.width,canvas.height],camera:{position:camera.getWorldPosition(new THREE.Vector3()).toArray(),direction:direction.toArray(),up:up.toArray(),fov:camera.fov*Math.PI/180,near:camera.near,far:camera.far},background:rgb(scene.background),fog:{color:rgb(scene.fog?.color),density:scene.fog?.density||0},light:{direction:lightDir.toArray(),sun:rgb(sun.color),sunIntensity:sun.intensity,sky:rgb(hemi.color),ground:rgb(hemi.groundColor),skyIntensity:hemi.intensity},meshes,skipped});
+ return frameContract({state,pixels:[canvas.width,canvas.height],camera:{position:camera.getWorldPosition(new THREE.Vector3()).toArray(),direction:direction.toArray(),up:up.toArray(),fov:camera.fov*Math.PI/180,near:camera.near,far:camera.far},background:rgb(scene.background),fog:{color:rgb(scene.fog?.color),density:scene.fog?.density||0},light:{direction:lightDir.toArray(),sun:rgb(sun.color),sunIntensity:sun.intensity,sky:rgb(hemi.color),ground:rgb(hemi.groundColor),skyIntensity:hemi.intensity},meshes,skipped,hero:hero?{matrix:hero.body.matrixWorld.toArray(),eligible:hero.eligible&&hero.root.visible}:null});
 }

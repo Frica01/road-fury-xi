@@ -1247,6 +1247,27 @@ with sync_playwright() as p:
         lab.wait_for_function('window.roadEngineReady===true && !!roadQA.babylonOpen',timeout=120000)
         stored=lab.evaluate("JSON.stringify({...localStorage})")
         lab.evaluate("""()=>{for(const [id,value] of Object.entries({quality:'low',raceType:'free',climateMode:'day'})){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'));}document.querySelector('#autoGas').checked=false;}""")
+
+        # II: actual native studio draws independent of the original scene conversion.
+        lab.evaluate("roadQA.start('road');roadQA.step(2)")
+        lab.evaluate('roadQA.babylonOpen()')
+        native_report=[]
+        for asset in ('rider','sport','duck','dragon'):
+            tiers=[]
+            for tier in ('low','mid','high'):
+                out=lab.evaluate("args=>roadQA.babylonStudio(...args)",[asset,tier,0,0])
+                assert out['activeIndices']>0 and out['audit']['triangles']>0,(asset,tier,out['audit'])
+                png=base64.b64decode(out.pop('png').split(',',1)[1])
+                assert png[:8]==b'\x89PNG\r\n\x1a\n'
+                (ux_evidence/f'babylon-ii-{asset}-{tier}-rear.png').write_bytes(png)
+                tiers.append(out)
+            assert tiers[0]['audit']['triangles']<tiers[1]['audit']['triangles']<tiers[2]['audit']['triangles']
+            front=lab.evaluate("args=>roadQA.babylonStudio(...args)",[asset,'high',2.45,.35])
+            (ux_evidence/f'babylon-ii-{asset}-high-front.png').write_bytes(base64.b64decode(front.pop('png').split(',',1)[1]))
+            native_report.append({'id':asset,'tiers':tiers,'front':front})
+        lab.evaluate('roadQA.babylonClose()')
+        (ux_evidence/'babylon-ii-native-studio.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2, native rigid rig; not hardware FPS','cases':native_report},indent=2))
+        print('PASS Babylon native sculpt actual studio draws, four models, three LODs',flush=True)
         results=[]
         for mount in ('sport','duck'):
             lab.evaluate("""mount=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=mount;el.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true,shield:0});roadQA.step(4);}""",mount)
@@ -1259,6 +1280,19 @@ with sync_playwright() as p:
                 png=base64.b64decode(pair[name].pop('png').split(',',1)[1])
                 assert png[:8]==b'\x89PNG\r\n\x1a\n'
                 (ux_evidence/f'babylon-i-{mount}-{name}.png').write_bytes(png)
+
+            # Native replacement uses the identical original game state and chase camera.
+            lab.evaluate("roadQA.babylonNative('high')")
+            native=lab.evaluate('roadQA.babylonEvidence()')
+            assert native['state']==native['after']==pair['state'] and native['babylon']['native']['id']==mount,native['babylon']
+            (ux_evidence/f'babylon-ii-{mount}-native-race.png').write_bytes(base64.b64decode(native['babylon'].pop('png').split(',',1)[1]))
+            native['three'].pop('png')
+            lab.evaluate("roadQA.babylonNative(null)")
+            restore=lab.evaluate('roadQA.babylonEvidence()')
+            assert restore['state']==pair['state'] and restore['babylon']['native'] is None
+            (ux_evidence/f'babylon-ii-{mount}-restored-race.png').write_bytes(base64.b64decode(restore['babylon'].pop('png').split(',',1)[1]))
+            restore['three'].pop('png')
+            (ux_evidence/f'babylon-ii-{mount}-race.json').write_text(json.dumps({'original':pair,'native':native,'restored':restore},indent=2))
             before=lab.evaluate('roadQA.babylonState()')
             lab.evaluate("roadQA.keys('w',true);roadQA.keys('d',true);roadQA.step(18);roadQA.keys('d',false);roadQA.step(18);roadQA.keys('w',false)")
             driven=lab.evaluate('roadQA.babylonState()')

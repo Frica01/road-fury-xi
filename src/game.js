@@ -1608,11 +1608,12 @@ labRun.onclick=async()=>{if(!labDialog.open||gpuLabController||running||onlineRa
 $('gpuLabExport').onclick=()=>{if(!gpuLabReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(gpuLabReport,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='road-fury-gpu-lab.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 // Explicit local-only render lab. No simulation branch or persistence path.
 function babylonRaceState(){return {d:player.d,x:player.x,v:player.v,jumpY,down:player.down||0,contacts:player.contacts||0,mount:player.mount.id,map:mode,raceType,running,online:!!onlineRace,nitro,steer:steerResponse,raceSeconds};}
+function babylonHero(){return {root:player.root,body:player.body,eligible:!player.down&&!player.crash&&cameraMode!=='rider'&&player.rider.visible&&player.rider.parent===player.body&&save.outfit==='classic'};}
 function closeBabylonExperiment(){const old=babylonExperiment;babylonExperiment=null;old?.lab.dispose();return old?.lab.report()||null;}
 function renderBabylonExperiment(){
  const exp=babylonExperiment;if(!exp)return false;
  const state=babylonRaceState();if(!exp.contract.labRace(state)){exp.lab.show(false);return false;}
- try{exp.lab.draw(exp.source.captureThreeFrame(scene,camera,renderer.domElement,exp.contract.raceFrame(state),sun,hemi));exp.lab.show(true);return true;}
+ try{exp.lab.draw(exp.source.captureThreeFrame(scene,camera,renderer.domElement,exp.contract.raceFrame(state),sun,hemi,babylonHero()));exp.lab.show(true);return true;}
  catch(e){closeBabylonExperiment();const b=document.getElementById('babylonExperimentStatus');if(b)b.textContent='Babylon 实验回退：'+e.message;console.warn('Babylon experiment fallback',e);return false;}
 }
 async function openBabylonExperiment(){
@@ -1629,7 +1630,7 @@ async function babylonEvidence(){
  const exp=babylonExperiment;if(!exp||!qaStepping||!exp.contract.labRace(babylonRaceState()))throw Error('Fixed solo coastal sample required');
  const before=exp.contract.raceFrame(babylonRaceState());
  updateSky(camera,climate.visual,climate.clock);
- const packet=exp.source.captureThreeFrame(scene,camera,renderer.domElement,before,sun,hemi);
+ const packet=exp.source.captureThreeFrame(scene,camera,renderer.domElement,before,sun,hemi,babylonHero());
  const measure=(draw,canvas)=>{let png='',times=[];for(let i=0;i<4;i++){const t=performance.now();draw();png=canvas.toDataURL('image/png');const ms=performance.now()-t;if(i)times.push(ms);}return {png,times};};
  renderer.setRenderTarget(null);const three=measure(()=>renderer.render(scene,camera),renderer.domElement);
  Object.assign(three,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixels:[renderer.domElement.width,renderer.domElement.height]});
@@ -1639,13 +1640,13 @@ async function babylonEvidence(){
  return {state:before,after:exp.contract.raceFrame(babylonRaceState()),three,babylon,timing:'software render plus PNG readback; non-equivalent materials/effects',featureParity:false};
 }
 if(qaMode&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
- Object.assign(window.roadQA,{babylonOpen:openBabylonExperiment,babylonClose:closeBabylonExperiment,babylonEvidence,babylonState:babylonRaceState,babylonReport:()=>babylonExperiment?.lab.report()||null,babylonDraw:()=>renderBabylonExperiment()});
+ Object.assign(window.roadQA,{babylonOpen:openBabylonExperiment,babylonClose:closeBabylonExperiment,babylonEvidence,babylonState:babylonRaceState,babylonReport:()=>babylonExperiment?.lab.report()||null,babylonDraw:()=>renderBabylonExperiment(),babylonNative:tier=>{if(!babylonExperiment)throw Error('Open lab first');return babylonExperiment.lab.setNative(tier);},babylonStudio:(id,tier,angle,t)=>{if(!babylonExperiment||!qaStepping)throw Error('Fixed QA frame required');return babylonExperiment.lab.preview(id,tier,angle,t);}});
  addEventListener('pagehide',closeBabylonExperiment);
  if(new URLSearchParams(location.search).get('babylon')==='1'){
   const b=document.createElement('button');b.id='babylonExperimentStatus';b.type='button';
   Object.assign(b.style,{position:'absolute',top:'8px',left:'50%',transform:'translateX(-50%)',zIndex:'8',fontSize:'11px',padding:'6px',maxWidth:'60%'});
   b.textContent='BABYLON LAB · 点击启用 / 滨海自由驾驶 · 摩托或鸭子';
-  b.onclick=async()=>{if(babylonExperiment){closeBabylonExperiment();b.textContent='THREE.JS · 点击启用 Babylon';return;}b.disabled=true;try{await openBabylonExperiment();b.textContent='BABYLON LAB · 滨海自由驾驶 / 点击回退';}catch(e){b.textContent='实验未启动：'+e.message;}finally{b.disabled=false;}};
+  b.onclick=async()=>{if(babylonExperiment){closeBabylonExperiment();b.textContent='THREE.JS · 点击启用 Babylon';return;}b.disabled=true;try{await openBabylonExperiment();if(new URLSearchParams(location.search).get('native')==='1')babylonExperiment.lab.setNative('high');b.textContent='BABYLON LAB · 滨海自由驾驶 / 点击回退';}catch(e){b.textContent='实验未启动：'+e.message;}finally{b.disabled=false;}};
   document.body.append(b);
  }
 }
