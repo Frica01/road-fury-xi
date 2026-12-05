@@ -13,3 +13,5 @@ for(const id of SCULPT_IDS){
   console.log('PASS native sculpt '+id+'/'+tier+' triangles='+a.triangles+' GLB bytes='+bytes.length);
  }
 }
+
+for(const tier of ['low','mid','high'])for(const n of sculpt('sport',tier).nodes.filter(x=>x.name.endsWith('-tread'))){const {positions:p,normals:v}=n.geometry;for(let i=0;i<p.length;i+=3){const radial=Math.hypot(p[i+1],p[i+2]),w=[p[i],p[i+1]*(radial-.32)/radial,p[i+2]*(radial-.32)/radial];assert((w[0]*v[i]+w[1]*v[i+1]+w[2]*v[i+2])/Math.hypot(...w)>.9,'outward tire normals');}}

@@ -34,7 +34,7 @@ export function loft(stations,tier){
 }
 function oval(rx,ry,rz,tier){const s=[];for(let k=0;k<=12;k++){const a=Math.PI*k/12;s.push([-Math.cos(a)*rz,0,0,rx*Math.sin(a),ry*Math.sin(a)]);}return loft(s,tier);}
 function tire(R,r,tier){const [n,m0]=SCULPT_LOD[tier],m=Math.max(8,Math.floor(m0*.6)),p=[],i=[];for(let j=0;j<n;j++)for(let k=0;k<m;k++){const a=TAU*j/n,b=TAU*k/m;p.push(r*Math.sin(b),(R+r*Math.cos(b))*Math.cos(a),(R+r*Math.cos(b))*Math.sin(a));}
- for(let j=0;j<n;j++)for(let k=0;k<m;k++){const a=j*m+k,b=((j+1)%n)*m+k,c=j*m+(k+1)%m,d=((j+1)%n)*m+(k+1)%m;i.push(a,c,b,b,c,d);}return result(p,i);}
+ for(let j=0;j<n;j++)for(let k=0;k<m;k++){const a=j*m+k,b=((j+1)%n)*m+k,c=j*m+(k+1)%m,d=((j+1)%n)*m+(k+1)%m;i.push(a,b,c,b,d,c);}return result(p,i);}
 export function sculpt(id,tier='high'){
  if(!SCULPT_IDS.includes(id)||!SCULPT_LOD[tier])throw Error('Unknown sculpt/LOD');
  const nodes=[];

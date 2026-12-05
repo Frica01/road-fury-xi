@@ -2,6 +2,8 @@
 
 > 当前权威任务：BABYLON REBIRTH II · 巧夺天工（独立累计实验待验；PR86冻结保持）
 
+提交前追加真实V8轮胎外法线检查：旧tread索引方向导致环面所有法线向内（high max<0），确认失败后仅反转环面索引；复测high min dot 0.999880，重导出sport GLB，新增三档外法线门禁，三角数与字节数不变。
+
 ## BABYLON REBIRTH II · 巧夺天工（2026-12-05，独立累计实验，待验）
 父PR87 HEAD 2e630592917b407937049b0a235293e7eb84e7ca，CI47511439723初查FAST/PWA/APK/balance/Android debug 5项成功；regression/container/HTTPS/emulator 4项运行，无确认失败；真实I截图、启动及性能尚未产出，保持PR87精确HEAD，不等待独立资产任务。新增原创四套native-sculpt连续站位闭合曲面、统一PBR色板、三档同源LOD、刚性节点关节与基于原里程/时钟的视觉动作，native-glb确定性导出、native-rig原生Babylon Mesh/TransformNode，4份high GLB实际提交。规范见docs/babylon-native-art.md。GLB为刚性TRS动画节点，不是加权蒙皮；当前运行时用同源原始顶点数据，不宣称已实际导入GLB。沿用Three底层权威模拟、原物理/碰撞/存档/协议，实验显式native=1，仅健康经典骑手sport/duck滨海free替换主角，摔车/第一人称/其他装扮或模式保持桥接，幼龙及独立骑手只studio，非玩法扩展。QA新增4资产各3档背面+高档正侧实际WebGL证据及两组真实比赛同帧替换/恢复，报告待CI；保留I原门禁。资源token p115，原13.6-RC1/协议6、APK不变。下一轮优先核验I/II真实结果，只修确认失败项；原生世界资产可独立推进。不使用Codex、不合并main、不升级、不重打正式APK、不部署。
 
