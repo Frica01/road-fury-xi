@@ -37,7 +37,7 @@ export function loft(stations,tier){
 function oval(rx,ry,rz,tier){const s=[];for(let k=0;k<=12;k++){const a=Math.PI*k/12;s.push([-Math.cos(a)*rz,0,0,rx*Math.sin(a),ry*Math.sin(a)]);}return loft(s,tier);}
 function tire(R,r,tier){const [n,m0]=SCULPT_LOD[tier],m=Math.max(8,Math.floor(m0*.6)),p=[],i=[];for(let j=0;j<n;j++)for(let k=0;k<m;k++){const a=TAU*j/n,b=TAU*k/m;p.push(r*Math.sin(b),(R+r*Math.cos(b))*Math.cos(a),(R+r*Math.cos(b))*Math.sin(a));}
  for(let j=0;j<n;j++)for(let k=0;k<m;k++){const a=j*m+k,b=((j+1)%n)*m+k,c=j*m+(k+1)%m,d=((j+1)%n)*m+(k+1)%m;i.push(a,b,c,b,d,c);}return result(p,i);}
-export function sculpt(id,tier='high'){
+export function sculpt(id,tier='high',evolution=false){
  if(!NATIVE_ASSET_IDS.includes(id)||!SCULPT_LOD[tier])throw Error('Unknown sculpt/LOD');
  const nodes=[];
  const add=(name,parent,at=[0,0,0],geometry=null,material=null,rotation=[0,0,0,1],motion=null)=>{if(nodes.some(n=>n.name===name))throw Error('Duplicate joint');const index=nodes.length;nodes.push({name,parent,at,geometry,material,rotation,motion});return index;};
@@ -46,11 +46,12 @@ export function sculpt(id,tier='high'){
  const shell=(name,parent,at,stations,mat,rot=[0,0,0,1])=>add(name,parent,at,loft(stations,tier),mat,rot);
  const limb=(name,parent,a,b,r1,r2,mat)=>{const center=a.map((v,i)=>(v+b[i])/2),len=Math.hypot(...a.map((v,i)=>v-b[i]));return ball(name,parent,center,[r1,r2,len/2+Math.min(r1,r2)*.5],mat,alignZ(a,b));};
  const root=joint(id,-1,[0,0,0]);
+ const evolved=!!evolution&&['sport','duck','horse','dragon'].includes(id);
  function rider(parent,seat,animal=false,standalone=false,posture=null){
   const rider=joint('rider-root',parent,[0,seat,0]),head=joint('helmet-joint',rider,[0,.81,-.12],'head');
-  shell('tailored-jacket',rider,[0,.36,.05],[[-.33,0,.06,0,0],[-.21,0,.09,.23,.28],[.02,0,.02,.34,.42],[.25,0,-.035,.29,.34],[.36,0,-.09,0,0]],'ink',qaxis([1,0,0],-.32));
-  ball('back-protector',rider,[0,.40,.29],[.24,.26,.07],'scarlet');
-  shell('helmet',head,[0,0,0],[[-.29,0,-.015,0,0],[-.21,0,-.01,.23,.17],[0,0,.025,.285,.285],[.22,0,.015,.23,.25],[.32,0,0,0,0]],'ivory');
+  shell('tailored-jacket',rider,[0,.36,.05],evolved?[[-.36,0,.04,0,0],[-.25,0,.10,.21,.27],[-.12,0,.04,.31,.39],[.05,0,.015,.34,.41],[.19,0,-.015,.31,.35],[.29,0,-.055,.23,.26],[.37,0,-.09,0,0]]:[[-.33,0,.06,0,0],[-.21,0,.09,.23,.28],[.02,0,.02,.34,.42],[.25,0,-.035,.29,.34],[.36,0,-.09,0,0]],'ink',qaxis([1,0,0],-.32));
+  if(evolved)shell('back-protector',rider,[0,.40,.25],[[0,0,0,0,0],[.035,0,.01,.21,.27],[.075,0,.02,.23,.29],[.12,0,0,.17,.21],[.15,0,0,0,0]],'scarlet');else ball('back-protector',rider,[0,.40,.29],[.24,.26,.07],'scarlet');
+  shell('helmet',head,[0,0,0],evolved?[[-.32,0,-.045,0,0],[-.25,0,-.035,.20,.18],[-.12,0,.005,.277,.26],[.05,0,.025,.29,.29],[.20,0,.02,.255,.265],[.28,0,.005,.16,.18],[.34,0,0,0,0]]:[[-.29,0,-.015,0,0],[-.21,0,-.01,.23,.17],[0,0,.025,.285,.285],[.22,0,.015,.23,.25],[.32,0,0,0,0]],'ivory');
   ball('dark-visor',head,[0,-.025,-.23],[.255,.135,.09],'visor');
   ball('helmet-rear-stripe',head,[0,.07,.27],[.075,.21,.045],'scarlet');
   for(const side of [-1,1]){const k=side<0?'L':'R',x=side*.25;
@@ -73,8 +74,8 @@ export function sculpt(id,tier='high'){
  }
  if(id==='rider'){rider(root,1.01,false,true);}
  if(id==='sport'){
-  shell('continuous-aero-fairing',root,[0,0,0],[[-1.22,0,.91,0,0],[-1.03,0,.95,.32,.23],[-.72,0,.91,.39,.32],[-.32,0,.88,.34,.40],[.05,0,.80,.29,.31],[.45,0,.78,.25,.25],[.99,0,.88,0,0]],'scarlet');
-  shell('sculpted-fuel-tank',root,[0,0,0],[[-.72,0,1.04,0,0],[-.49,0,1.10,.31,.26],[-.09,0,1.14,.35,.25],[.36,0,1.07,.25,.18],[.56,0,1.02,0,0]],'scarlet');
+  shell('continuous-aero-fairing',root,[0,0,0],evolved?[[-1.26,0,.94,0,0],[-1.12,0,.98,.21,.15],[-.91,0,.95,.36,.25],[-.68,0,.88,.40,.32],[-.42,0,.79,.36,.34],[-.10,0,.73,.29,.28],[.26,0,.73,.23,.21],[.60,0,.81,.18,.15],[1.02,0,.88,0,0]]:[[-1.22,0,.91,0,0],[-1.03,0,.95,.32,.23],[-.72,0,.91,.39,.32],[-.32,0,.88,.34,.40],[.05,0,.80,.29,.31],[.45,0,.78,.25,.25],[.99,0,.88,0,0]],'scarlet');
+  shell('sculpted-fuel-tank',root,[0,0,0],evolved?[[-.75,0,1.07,0,0],[-.58,0,1.12,.24,.19],[-.36,0,1.16,.34,.23],[-.10,0,1.15,.35,.23],[.15,0,1.11,.29,.19],[.36,0,1.05,.19,.12],[.55,0,1.01,0,0]]:[[-.72,0,1.04,0,0],[-.49,0,1.10,.31,.26],[-.09,0,1.14,.35,.25],[.36,0,1.07,.25,.18],[.56,0,1.02,0,0]],'scarlet');
   shell('swept-tail',root,[0,0,0],[[.13,0,1.01,0,0],[.40,0,1.08,.26,.17],[.82,0,1.04,.30,.15],[1.17,0,1.08,0,0]],'scarlet');
   ball('seat',root,[0,1.13,.48],[.26,.078,.38],'ink');ball('windscreen',root,[0,1.22,-.87],[.25,.19,.15],'visor',qaxis([1,0,0],-.55));
   ball('tail-light',root,[0,1.07,1.03],[.21,.055,.09],'ivory');
@@ -82,17 +83,17 @@ export function sculpt(id,tier='high'){
    add(k+'-tread',w,[0,0,0],tire(.32,.105,tier),'tire');ball(k+'-hub',w,[0,0,0],[.105,.27,.27],'alloy');
    for(let j=0;j<5;j++){const a=j*TAU/5;ball(k+'-spoke-'+j,w,[.11,.15*Math.cos(a),.15*Math.sin(a)],[.025,.135,.028],'carbon',qaxis([1,0,0],a));}
   }
-  for(const side of [-1,1]){const k=side<0?'L':'R';limb('fork-'+k,root,[side*.21,.43,-.91],[side*.25,1.17,-.55],.047,.047,'alloy');limb('swingarm-'+k,root,[side*.18,.61,.18],[side*.22,.43,.91],.064,.05,'carbon');limb('exhaust-'+k,root,[side*.29,.60,.28],[side*.30,.67,1.02],.073,.07,'alloy');limb('handle-'+k,root,[0,1.24,-.47],[side*.43,1.26,-.54],.036,.036,'carbon');}
+  for(const side of [-1,1]){const k=side<0?'L':'R';limb('fork-'+k,root,[side*.21,.43,-.91],[side*.25,1.17,-.55],.047,.047,'alloy');limb('swingarm-'+k,root,[side*.18,.61,.18],[side*.22,.43,.91],.064,.05,'carbon');limb('exhaust-'+k,root,[side*.29,.60,.28],[side*.30,.67,1.02],.073,.07,'alloy');limb('handle-'+k,root,[0,1.24,-.47],evolved?[side*.405,1.41,-.54]:[side*.43,1.26,-.54],.036,.036,'carbon');if(evolved)ball('contact-grip-'+k,root,[side*.405,1.41,-.54],[.085,.045,.045],'ink');}
   rider(root,1.16);
  }
  if(id==='duck'||id==='dragon'){
   const duck=id==='duck',main=duck?'amber':'jade',accent=duck?'gold':'mint';
   const body=joint('creature-body',root,[0,0,0],duck?'bob':'float');
-  shell('single-sculpt-body',body,[0,0,0],[[-.98,0,.78,0,0],[-.68,0,.77,.39,.36],[-.25,0,.80,.57,.49],[.24,0,.80,.62,.46],[.75,0,.80,.39,.30],[1.15,0,.91,0,0]],main);
+  shell('single-sculpt-body',body,[0,0,0],evolved?(duck?[[-1.02,0,.81,0,0],[-.80,0,.80,.33,.29],[-.48,0,.82,.49,.40],[-.10,0,.83,.58,.48],[.28,0,.81,.64,.45],[.68,0,.83,.46,.32],[.96,0,.88,.25,.19],[1.17,0,.93,0,0]]:[[-1.04,0,.85,0,0],[-.76,0,.83,.33,.29],[-.48,0,.80,.48,.38],[-.12,0,.78,.55,.43],[.25,0,.78,.56,.40],[.70,0,.79,.35,.26],[1.12,0,.86,0,0]]):[[-.98,0,.78,0,0],[-.68,0,.77,.39,.36],[-.25,0,.80,.57,.49],[.24,0,.80,.62,.46],[.75,0,.80,.39,.30],[1.15,0,.91,0,0]],main);
   const head=joint('creature-neck',body,[0,1.13,-.56],'look');
   shell('expressive-head',head,[0,0,0],[[-.58,0,.05,0,0],[-.38,0,.06,.28,.28],[-.05,0,.13,.45,.39],[.30,0,.10,.39,.34],[.52,0,.03,0,0]],main);
-  if(duck){shell('broad-beak',head,[0,-.025,-.29],[[-.43,0,0,0,0],[-.32,0,0,.30,.10],[-.08,0,.005,.31,.13],[.13,0,.025,0,0]],accent);}
-  else{ball('muzzle',head,[0,-.015,-.43],[.31,.22,.32],accent);}
+  if(duck){shell('broad-beak',head,[0,-.025,-.29],evolved?[[-.49,0,-.01,0,0],[-.39,0,-.005,.20,.065],[-.26,0,0,.32,.105],[-.07,0,.015,.34,.125],[.10,0,.025,.19,.09],[.17,0,.035,0,0]]:[[-.43,0,0,0,0],[-.32,0,0,.30,.10],[-.08,0,.005,.31,.13],[.13,0,.025,0,0]],accent);}
+  else{if(evolved)shell('muzzle',head,[0,-.015,-.43],[[-.35,0,-.01,0,0],[-.23,0,.015,.25,.15],[-.06,0,.02,.33,.22],[.17,0,.045,.31,.20],[.31,0,.07,0,0]],accent);else ball('muzzle',head,[0,-.015,-.43],[.31,.22,.32],accent);}
   for(const side of [-1,1]){const k=side<0?'L':'R';
    ball('eye-'+k,head,[side*.32,.22,-.28],[.105,.12,.073],'ivory');ball('pupil-'+k,head,[side*.34,.22,-.33],[.06,.073,.035],'ink');
    if(!duck)limb('horn-'+k,head,[side*.27,.34,.05],[side*.34,.58,.20],.085,.075,'ivory');
@@ -100,22 +101,23 @@ export function sculpt(id,tier='high'){
    shell('wing-surface-'+k,wing,[side*(duck?.16:.30),0,.07],[[-.46,0,0,0,0],[-.24,0,.04,duck?.21:.40,.13],[.12,side*.08,.01,duck?.19:.39,.13],[.55,side*.13,.06,0,0]],duck?'amber':'violet',qaxis([0,0,1],side*(duck?.22:.15)));
    const leg=joint('leg-'+k,body,[side*.30,.48,.10],side<0?'legL':'legR');
    limb('thigh-'+k,leg,[0,0,0],[0,-.22,.06],.105,.10,main);const foot=joint('ankle-'+k,leg,[0,-.21,.06],side<0?'footL':'footR');
-   ball('foot-'+k,foot,[0,-.16,-.08],[.16,.085,.26],accent);
+   if(evolved)shell('foot-'+k,foot,[0,-.16,-.08],[[-.29,0,0,0,0],[-.19,0,-.005,duck?.185:.145,.075],[0,0,.015,.16,.085],[.17,0,.015,.12,.065],[.25,0,.02,0,0]],accent);else ball('foot-'+k,foot,[0,-.16,-.08],[.16,.085,.26],accent);
   }
   const tail=joint('tail-pivot',body,[0,.88,.70],'tail');
   shell('tail-sculpt',tail,[0,0,0],[[-.08,0,0,0,0],[.16,0,.015,.30,.22],[duck?.41:.65,0,.10,.19,.12],[duck?.60:1.02,0,.25,0,0]],main);
-  ball('rider-saddle',body,[0,1.15,.25],[.34,.10,.35],'carbon');rider(body,1.22,true);
+  if(evolved){shell('rider-saddle',body,[0,1.13,.17],[[-.47,0,0,0,0],[-.30,0,.035,.26,.10],[.05,0,.025,.34,.11],[.28,0,.04,.30,.10],[.44,0,.05,0,0]],'carbon');for(const side of [-1,1]){const k=side<0?'L':'R';limb('saddle-rein-'+k,body,[side*.26,1.19,-.18],[side*.405,1.47,-.54],.034,.034,'carbon');ball('contact-grip-'+k,body,[side*.405,1.47,-.54],[.082,.045,.045],'ink');}}else ball('rider-saddle',body,[0,1.15,.25],[.34,.10,.35],'carbon');rider(body,1.22,true);
  }
- if(EXTRA_ART_IDS.includes(id))appendGarageArt(id,{root,joint,ball,shell,limb,add,tire,tier,qaxis,rider,nodes});
- return {id,tier,nodes,triangles:nodes.reduce((n,x)=>n+(x.geometry?.indices.length||0)/3,0),joints:nodes.filter(x=>!x.geometry).length};
+ if(EXTRA_ART_IDS.includes(id))appendGarageArt(id,{root,joint,ball,shell,limb,add,tire,tier,qaxis,rider,nodes,evolved});
+ return {id,tier,evolution:evolved,nodes,triangles:nodes.reduce((n,x)=>n+(x.geometry?.indices.length||0)/3,0),joints:nodes.filter(x=>!x.geometry).length};
 }
 // Rigid joint motion. Source distance/time controls visuals only; no root motion.
 export function sculptPose(node,state){const d=state.d||0,t=state.raceSeconds||0,v=Math.abs(state.v||0),stride=d*TAU/.92,walk=Math.min(1,v/8);let at=[...node.at],rotation=node.rotation;
+ const phase=node.evolutionPhase??(node.motion==='legR'||node.motion==='footR'?Math.PI:0);
  switch(node.motion){case 'wheel':rotation=qaxis([1,0,0],-d/.425);break;case 'head':rotation=qaxis([0,1,0],clamp(state.steer||0,-1,1)*.08);break;
  case 'bob':at[1]+=.035*Math.abs(Math.sin(stride))*walk;break;case 'float':at[1]+=.045*Math.sin(t*5);break;
  case 'look':rotation=qaxis([0,1,0],.08*Math.sin(t*2));break;
- case 'legL':case 'legR':rotation=qaxis([1,0,0],.46*Math.sin(stride+(node.motion==='legR'?Math.PI:0))*walk);break;
- case 'footL':case 'footR':rotation=qaxis([1,0,0],-.24*Math.sin(stride+(node.motion==='footR'?Math.PI:0))*walk);break;
+ case 'legL':case 'legR':rotation=qaxis([1,0,0],.46*Math.sin(stride+phase)*walk);break;
+ case 'footL':case 'footR':rotation=qaxis([1,0,0],-.24*Math.sin(stride+phase)*walk);break;
  case 'wingL':case 'wingR':rotation=qaxis([0,0,1],(node.motion==='wingL'?-1:1)*(.12+.22*Math.sin(t*6)));break;
  case 'tail':rotation=qaxis([0,1,0],.15*Math.sin(t*5));break;
  case 'swivel':rotation=qaxis([0,1,0],.07*Math.sin(d*.9)*walk);break;case 'pedal':rotation=qaxis([1,0,0],-d/.27);break;}

@@ -5,7 +5,7 @@ export const ART_POSTURES=Object.freeze({sport:'seated',cruiser:'seated',cloud:'
 // Shape recipes are authored independently of runtime geometry. Helpers are injected
 // by sculpt(), avoiding an engine dependency or circular import.
 export function appendGarageArt(id,h){
- const {root,joint,ball,shell,limb,add,tire,tier,qaxis,rider}=h;
+ const {root,joint,ball,shell,limb,add,tire,tier,qaxis,rider,evolved}=h;
  const rx=a=>qaxis([1,0,0],a),ry=a=>qaxis([0,1,0],a),rz=a=>qaxis([0,0,1],a);
  const capsule=(name,p,a,b,rad,mat)=>limb(name,p,a,b,rad,rad,mat);
  const ell=(name,p,x,y,z,a,b,c,mat,q)=>ball(name,p,[x,y,z],[a,b,c],mat,q);
@@ -67,10 +67,10 @@ export function appendGarageArt(id,h){
   for(const side of [-1,1]){ell('fish-eye'+side,p,side*.30,.74,-.65,.10,.12,.10,'ivory');ell('fish-pupil'+side,p,side*.35,.74,-.70,.05,.06,.045,'ink');ell('side-fin'+side,p,side*.43,.55,.22,.28,.055,.29,'mint',rz(side*.3));}
   const tail=joint('tail-pivot',p,[0,.62,.88],'tail');ell('tail-upper',tail,0,.22,.38,.07,.30,.34,'mint',rx(.6));ell('tail-lower',tail,0,-.22,.38,.07,.30,.34,'mint',rx(-.6));ell('surf-footplate',p,0,1.00,0,.42,.065,.48,'carbon');standing(p,1.07);
  }else if(id==='horse'){
-  const p=joint('gallop-body',root,[0,0,0],'bob');body('horse-barrel',p,.92,.96,.37,.39,'gold',1);
-  capsule('arched-neck',p,[0,1.03,-.50],[0,1.61,-.73],.25,'gold');ell('horse-muzzle',p,0,1.63,-.97,.22,.24,.40,'gold',rx(-.17));ell('mane',p,0,1.49,-.46,.11,.48,.22,'ink',rx(.4));
+  const p=joint('gallop-body',root,[0,0,0],'bob');if(evolved)shell('horse-barrel',p,[0,.92,0],[[-1.02,0,.03,0,0],[-.78,0,.07,.26,.31],[-.49,0,.035,.35,.40],[-.08,0,0,.36,.36],[.40,0,.005,.39,.37],[.76,0,.05,.30,.31],[1.02,0,.08,0,0]],'gold');else body('horse-barrel',p,.92,.96,.37,.39,'gold',1);
+  if(evolved){shell('arched-neck',p,[0,1.25,-.57],[[-.48,0,.39,0,0],[-.35,0,.32,.21,.25],[-.12,0,.21,.24,.37],[.15,0,.03,.29,.34],[.40,0,-.20,.25,.23],[.58,0,-.27,0,0]],'gold');shell('horse-muzzle',p,[0,1.63,-.97],[[-.43,0,-.06,0,0],[-.30,0,-.025,.19,.18],[-.04,0,.025,.24,.23],[.22,0,.07,.22,.25],[.37,0,.08,0,0]],'gold');shell('mane',p,[0,1.48,-.45],[[-.41,0,.32,0,0],[-.21,0,.20,.12,.30],[.08,0,-.02,.14,.40],[.32,0,-.19,.11,.23],[.49,0,-.30,0,0]],'ink');}else{capsule('arched-neck',p,[0,1.03,-.50],[0,1.61,-.73],.25,'gold');ell('horse-muzzle',p,0,1.63,-.97,.22,.24,.40,'gold',rx(-.17));ell('mane',p,0,1.49,-.46,.11,.48,.22,'ink',rx(.4));}
   for(const side of [-1,1]){ell('ear'+side,p,side*.17,1.93,-.77,.065,.19,.08,'gold',rz(side*.18));ell('eye'+side,p,side*.19,1.74,-.94,.065,.07,.07,'ink');
-   for(const z of [-.54,.56]){const k=side<0?'L':'R',front=z<0,leg=joint((front?'fore':'hind')+'-leg-'+k,p,[side*.24,.70,z],(front?side<0:side>0)?'legL':'legR');capsule('upper-'+k+z,leg,[0,0,0],[0,-.34,.02],.10,'gold');const foot=joint('fetlock-'+k+z,leg,[0,-.34,.02],side<0?'footL':'footR');capsule('cannon-'+k+z,foot,[0,0,0],[0,-.25,-.04],.066,'gold');ell('hoof-'+k+z,foot,0,-.29,-.075,.105,.08,.13,'ink');}
+   for(const z of [-.54,.56]){const k=side<0?'L':'R',front=z<0,leg=joint((front?'fore':'hind')+'-leg-'+k,p,[side*.24,.70,z],(front?side<0:side>0)?'legL':'legR');capsule('upper-'+k+z,leg,[0,0,0],[0,-.34,.02],.10,'gold');const foot=joint('fetlock-'+k+z,leg,[0,-.34,.02],side<0?'footL':'footR');capsule('cannon-'+k+z,foot,[0,0,0],[0,-.25,-.04],.066,'gold');ell('hoof-'+k+z,foot,0,-.29,-.075,evolved?.115:.105,.08,evolved?.15:.13,'ink');if(evolved){const phase=(front?0:2.45)+(side<0?0:.62);h.nodes[leg].evolutionPhase=phase;h.nodes[foot].evolutionPhase=phase;}}
   }
   const tail=joint('tail-pivot',p,[0,1.11,.79],'tail');shell('flowing-mane-tail',tail,[0,0,0],[[0,0,0,0,0],[.18,0,-.05,.16,.18],[.45,0,-.20,.13,.17],[.77,0,-.34,0,0]],'ink');ell('saddle',p,0,1.32,.12,.36,.09,.36,'carbon');seated(p,1.43,true);
  }else if(id==='broom'){
