@@ -8,7 +8,8 @@ for(const mount of ['sport','duck','dragon'])for(const map of ['road','jungle','
 assert.throws(()=>raceFrame({...state,v:Infinity}));
 const positions=new Float32Array([0,0,0,1,0,0,0,1,0]);const attr={array:positions,itemSize:3,count:3,version:0};
 const geometry={uuid:'triangle',getAttribute:n=>n==='position'?attr:undefined,index:null,drawRange:{start:0,count:Infinity}};
-const g=bufferDescriptor(geometry);assert.equal(g.triangles,1);assert.equal(g.positions,positions);
+const uv={array:new Float32Array([0,0,1,0,0,1]),itemSize:2,count:3,version:0};const oldGet=geometry.getAttribute;geometry.getAttribute=n=>n==='uv'?uv:oldGet(n);
+const g=bufferDescriptor(geometry);assert.equal(g.uvs,uv.array);uv.version++;assert.notEqual(bufferDescriptor(geometry).id,g.id);uv.version--;assert.equal(g.triangles,1);assert.equal(g.positions,positions);
 assert.throws(()=>frameContract({state:snap,pixels:[640,360],camera:{},meshes:[]}));
 assert.equal(frameContract({state:snap,pixels:[640,360],camera:{},meshes:[g]}).state.d,100);
 attr.version++;assert.notEqual(bufferDescriptor(geometry).id,g.id);geometry.drawRange.start=1;assert.equal(bufferDescriptor(geometry),null);

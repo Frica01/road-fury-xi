@@ -9,12 +9,12 @@ export function raceFrame({d,x,v,jumpY,down,contacts,mount,map,raceType,running,
  return Object.freeze({d,x,v,jumpY,down,contacts,mount,map,raceType,running:!!running,online:!!online,nitro,steer,raceSeconds,slip,jumpV,boost:!!boost,active:!!active,reduced:!!reduced});
 }
 export function bufferDescriptor(g){
- const p=g.getAttribute('position'),n=g.getAttribute('normal'),c=g.getAttribute('color'),index=g.index;
- if(!p||p.itemSize!==3||[p,n,c,index].some(a=>a?.isInterleavedBufferAttribute))return null;
- if(n&&(n.itemSize!==3||n.count!==p.count)||c&&(![3,4].includes(c.itemSize)||c.count!==p.count))return null;
+ const p=g.getAttribute('position'),n=g.getAttribute('normal'),c=g.getAttribute('color'),uv=g.getAttribute('uv'),index=g.index;
+ if(!p||p.itemSize!==3||[p,n,c,uv,index].some(a=>a?.isInterleavedBufferAttribute))return null;
+ if(n&&(n.itemSize!==3||n.count!==p.count)||c&&(![3,4].includes(c.itemSize)||c.count!==p.count)||uv&&(uv.itemSize!==2||uv.count!==p.count))return null;
  const start=g.drawRange?.start||0,count=Math.min(index?.count??p.count,g.drawRange?.count??Infinity);
  if(start!==0||count!==(index?.count??p.count)||count%3!==0)return null;
- return {id:[g.uuid,p.version,n?.version,c?.version,index?.version,p.count,count].join(':'),positions:p.array,normals:n?.array||null,colors:c?.array||null,colorSize:c?.itemSize||0,indices:index?.array||null,vertices:p.count,triangles:count/3};
+ return {id:[g.uuid,p.version,n?.version,c?.version,uv?.version,index?.version,p.count,count].join(':'),positions:p.array,normals:n?.array||null,colors:c?.array||null,colorSize:c?.itemSize||0,uvs:uv?.array||null,indices:index?.array||null,vertices:p.count,triangles:count/3};
 }
 export function frameContract(f){
  if(!labRace(f.state)||!f.camera||!Array.isArray(f.meshes)||!f.meshes.length||!f.pixels.every(n=>Number.isInteger(n)&&n>0))throw Error('Invalid/empty lab frame');

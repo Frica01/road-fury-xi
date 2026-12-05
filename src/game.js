@@ -1379,18 +1379,30 @@ if(qaMode){window.roadQA={nextGenAudit,nextGenEvidence:(tier,view='normal')=>{
   for(let i=0;i<2;i++){const start=performance.now();renderer.render(scene,camera);png=renderer.domElement.toDataURL('image/png');times.push(performance.now()-start);}
   return {png,times,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,pixels:[renderer.domElement.width,renderer.domElement.height],chunks:chunks.size,state:[player.d,player.x,player.v,player.mount.id],phase:climate.phase,grade:nextGenGradeAudit()};
  }finally{applyNextGenGrade();}
- },landscapeEvidence:(enabled)=>{
+ },landscapeEvidence:(enabled,detailView=false)=>{
  if(!qaStepping||!running||onlineRace||renderSettings.q!=='high')throw Error('fixed high-quality landscape QA frame required');
  const rows=[...chunks.values()].map(p=>p.userData.landscapeQA).filter(x=>x?.mesh.parent);
- const swaps=[];let changedTriangles=0;
+ const swaps=[];let changedTriangles=0,view=camera;
+ // Snow ridge geometry is outside the chase camera's reliable visible area.
+ // Keep the original chase evidence and add a fixed, deterministic QA-only
+ // close inspection of the same changed source geometry, independent of A/B.
+ if(detailView){
+  const row=[...rows].sort((a,b)=>Math.abs(a.local-player.d)-Math.abs(b.local-player.d)||a.local-b.local)[0];if(!row)throw Error('No landscape detail subject');
+  const current=row.mesh.geometry.getAttribute('position'),legacy=sceneryData(row.theme,row.local,'high',false).solid.positions;
+  if(current.array.length!==legacy.length)throw Error('Landscape topology changed');let best=-1,at=0;
+  for(let i=0;i<legacy.length;i+=9){let delta=0;for(let j=0;j<9;j++)delta+=Math.abs(current.array[i+j]-legacy[i+j]);if(delta>best){best=delta;at=i;}}
+  if(!(best>0))throw Error('No changed landscape triangle');
+  const center=new THREE.Vector3();for(let j=0;j<9;j+=3)center.add(new THREE.Vector3(current.array[at+j],current.array[at+j+1],current.array[at+j+2]));center.multiplyScalar(1/3);row.mesh.localToWorld(center);
+  view=camera.clone();view.position.copy(center).add(new THREE.Vector3(center.x>player.root.position.x?-18:18,12,22));view.lookAt(center);view.updateMatrixWorld(true);
+ }
  try{
   for(const row of rows){const o=row.mesh;changedTriangles+=o.geometry.getAttribute('position').count/3;if(enabled)continue;
    const data=sceneryData(row.theme,row.local,'high',false).solid,g=new THREE.BufferGeometry();
    g.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();swaps.push([o,o.geometry,g]);o.geometry=g;
   }
-  renderer.setRenderTarget(null);renderer.render(scene,camera);const times=[];let png='';
-  for(let i=0;i<2;i++){const begin=performance.now();renderer.render(scene,camera);png=renderer.domElement.toDataURL('image/png');times.push(performance.now()-begin);}
-  return {png,times,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,pixels:[renderer.domElement.width,renderer.domElement.height],chunks:chunks.size,state:[player.d,player.x,player.v,player.mount.id],batches:rows.length,changedTriangles};
+  renderer.setRenderTarget(null);renderer.render(scene,view);const times=[];let png='';
+  for(let i=0;i<2;i++){const begin=performance.now();renderer.render(scene,view);png=renderer.domElement.toDataURL('image/png');times.push(performance.now()-begin);}
+  return {png,times,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,pixels:[renderer.domElement.width,renderer.domElement.height],chunks:chunks.size,state:[player.d,player.x,player.v,player.mount.id],batches:rows.length,changedTriangles,view:detailView?'detail':'chase',camera:view.position.toArray()};
  }finally{for(const [o,old,g] of swaps){o.geometry=old;g.dispose();}}
  },fineSceneryAudit,sceneryEvidence:(enabled)=>{
  if(!qaStepping||!running||renderSettings.q!=='high'||visualBudget.level>=2)throw Error('fixed high-quality scenery QA frame required');
@@ -1638,7 +1650,7 @@ async function babylonEvidence(){
  const babylon=measure(()=>exp.lab.draw(packet),exp.lab.canvas);Object.assign(babylon,exp.lab.report().stats);
  const sample=document.createElement('canvas');sample.width=32;sample.height=18;const ctx=sample.getContext('2d',{willReadFrequently:true});ctx.drawImage(exp.lab.canvas,0,0,32,18);const data=ctx.getImageData(0,0,32,18).data,colors=new Set();for(let i=0;i<data.length;i+=4)colors.add((data[i]>>4)*256+(data[i+1]>>4)*16+(data[i+2]>>4));babylon.colors=colors.size;
  // Sky/road contrast samples: lower central lane versus upper sky. Excludes HUD.
- const pixel=(x,y)=>Array.from(data.subarray((y*32+x)*4,(y*32+x)*4+3));const skyPixel=pixel(16,1);babylon.roadContrast=[12,14,17,19].map(x=>Math.hypot(...pixel(x,15).map((v,i)=>v-skyPixel[i])));
+ const pixel=(x,y)=>Array.from(data.subarray((y*32+x)*4,(y*32+x)*4+3));const skyPixel=pixel(16,1);babylon.roadContrast=[12,14,17,19].map(x=>Math.hypot(...pixel(x,15).map((v,i)=>v-skyPixel[i])));babylon.roadLuma=[12,14,17,19].map(x=>pixel(x,15).reduce((sum,v)=>sum+v,0)/3);
  return {state:before,after:exp.contract.raceFrame(babylonRaceState()),three,babylon,timing:'software render plus PNG readback; non-equivalent materials/effects',featureParity:false};
 }
 async function babylonPerfEvidence(){

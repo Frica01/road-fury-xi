@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {sameGeometry,createGeometryAliases,batchable,planBridge,summarizeSamples} from '../src/bridge-performance.js';
 const g=(id,x=1)=>({id,vertices:3,triangles:1,colorSize:0,positions:new Float32Array([0,0,0,x,0,0,0,1,0]),normals:new Float32Array([0,0,1,0,0,1,0,0,1]),indices:new Uint16Array([0,1,2]),colors:null});
 const m={id:'m',alpha:1,transparent:false,depthWrite:true},matrix=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],e=(id,geometry,over={})=>({id,geometry,material:m,matrix:[...matrix],hero:false,ground:false,roadStart:null,...over});
-assert(sameGeometry(g('a'),g('b')));assert(!sameGeometry(g('a'),g('b',2)));
+assert(sameGeometry(g('a'),g('b')));assert(!sameGeometry(g('a'),g('b',2)));assert(!sameGeometry({...g('a'),uvs:new Float32Array([0,0,1,0,0,1])},{...g('b'),uvs:new Float32Array([0,0,.5,0,0,1])}));
 assert(!sameGeometry(g('a'),{...g('b'),indices:new Uint32Array([0,1,2])}));
 for(const flags of [{transparent:true},{textured:true},{wireframe:true},{depthWrite:false},{alphaTest:.1},{alpha:.9}])assert(!batchable(e('a',g('a'),{material:{...m,...flags}})));
 for(const flags of [{hero:true},{ground:true},{roadStart:0}])assert(!batchable(e('a',g('a'),flags)));

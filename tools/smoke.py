@@ -38,18 +38,18 @@ def main():
         with urllib.request.urlopen(base+path,timeout=10) as resp: return resp.read()
     health=json.loads(get('/healthz')); assert health['ok'] and health['version']=='13.6-RC1' and health['protocol']==6,health
     print('PASS health version and protocol')
-    html=get('/');assert b'onlineDialog' in html and b'v136rc1p120' in html
+    html=get('/');assert b'onlineDialog' in html and b'v136rc1p121' in html
     assert b'href="assets/favicon.ico"' in html
     ico=get('/assets/favicon.ico'); assert ico[:6]==b'\x00\x00\x01\x00\x03\x00' and len(ico)>1000
-    assert b'v136rc1p120' in get('/sw.js')
-    assert b'WebSocket' in get('/src/online.js?v=v136rc1p120')
+    assert b'v136rc1p121' in get('/sw.js')
+    assert b'WebSocket' in get('/src/online.js?v=v136rc1p121')
     if not args.source:
         assert b'./vendor/three/' in html
         assert len(get('/vendor/three/build/three.module.js'))>100000
-        assert b"from '../vendor/three/build/three.module.js'" in get('/src/game.js?v=v136rc1p120')
-        assert b"from 'three'" not in get('/src/game.js?v=v136rc1p120')
+        assert b"from '../vendor/three/build/three.module.js'" in get('/src/game.js?v=v136rc1p121')
+        assert b"from 'three'" not in get('/src/game.js?v=v136rc1p121')
         print('PASS same-origin Three.js and direct module imports')
-        for path in ('/src/game.js?v=v136rc1p120','/vendor/three/build/three.module.js'):
+        for path in ('/src/game.js?v=v136rc1p121','/vendor/three/build/three.module.js'):
             raw=get(path)
             req=urllib.request.Request(base+path,headers={'Accept-Encoding':'gzip'})
             with urllib.request.urlopen(req,timeout=10) as resp:

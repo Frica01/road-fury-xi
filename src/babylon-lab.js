@@ -29,7 +29,7 @@ export async function createBabylonLab(referenceCanvas){
   scene=new B.Scene(engine);scene.useRightHandedSystem=true;
   const camera=new B.FreeCamera('shared-camera',B.Vector3.Zero(),scene);scene.activeCamera=camera;camera.fovMode=B.Camera.FOVMODE_VERTICAL_FIXED;
   const sky=new B.HemisphericLight('shared-sky',new B.Vector3(0,1,0),scene),sun=new B.DirectionalLight('shared-sun',new B.Vector3(-1,-1,-1),scene);
-  const meshes=new Map(),geometries=new Map(),materials=new Map(),aliases=createGeometryAliases();
+  const meshes=new Map(),geometries=new Map(),materials=new Map(),asphaltTextures=new Map(),aliases=createGeometryAliases();
   const instrumentation=new B.SceneInstrumentation(scene);let optimized=false;
   const setOptimization=on=>{optimized=!!on;return optimized;};
   let closed=false,shown=false,stats=null,nativeTier=null,nativeRig=null,worldEnabled=false;
@@ -40,11 +40,21 @@ export async function createBabylonLab(referenceCanvas){
    const vd=new B.VertexData();vd.positions=Float32Array.from(g.positions);
    vd.indices=g.indices?Array.from(g.indices):Array.from({length:g.vertices},(_,i)=>i);
    if(g.normals)vd.normals=Float32Array.from(g.normals);else{vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals,{useRightHandedSystem:true});}
+   if(g.uvs)vd.uvs=Float32Array.from(g.uvs);
    if(g.colors){vd.colors=new Float32Array(g.vertices*4);for(let i=0;i<g.vertices;i++){const j=i*g.colorSize,k=i*4;vd.colors[k]=g.colors[j];vd.colors[k+1]=g.colors[j+1];vd.colors[k+2]=g.colors[j+2];vd.colors[k+3]=g.colorSize===4?g.colors[j+3]:1;}}
    out=new B.Geometry(g.id,scene,vd,false);geometries.set(g.id,out);return out;
   }
-  function material(m,ground){
-   const key=m.id+(ground?':ground':'');let out=materials.get(key);if(!out){out=new B.PBRMaterial(key,scene);materials.set(key,out);}
+  const materialKey=e=>e.material.id+(e.ground?':ground':'')+(e.material.asphalt&&e.geometry.uvs?':asphalt':'');
+  function roadTexture(p){
+   const key=JSON.stringify(p);let t=asphaltTextures.get(key);if(t)return t;
+   if(!['asphalt','coastal-asphalt','cyber-asphalt'].includes(p.name))throw Error('Unexpected road albedo');
+   t=new B.Texture(new URL('../assets/textures/'+p.name+'.png',import.meta.url).href,scene,false,p.flipY,B.Texture.TRILINEAR_SAMPLINGMODE);
+   t.name='rf-bridge:'+p.name;t.gammaSpace=true;t.wrapU=t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.uScale=p.repeat[0];t.vScale=p.repeat[1];t.uOffset=p.offset[0];t.vOffset=p.offset[1];t.anisotropicFilteringLevel=p.anisotropy;asphaltTextures.set(key,t);return t;
+  }
+  function cleanRoadTextures(all=false){const used=new Set([...materials.values()].map(m=>m.albedoTexture));for(const [key,t] of asphaltTextures)if(all||!used.has(t)){t.dispose();asphaltTextures.delete(key);}}
+  function material(entry){
+   const m=entry.material,ground=entry.ground,key=materialKey(entry);let out=materials.get(key);if(!out){out=new B.PBRMaterial(key,scene);materials.set(key,out);}
+   out.albedoTexture=m.asphalt&&entry.geometry.uvs?roadTexture(m.asphalt):null;
    out.albedoColor.copyFrom(col(m.color));out.emissiveColor.copyFrom(col(m.emissive).scale(m.emissiveIntensity));out.metallic=m.metallic;out.roughness=m.roughness;out.alpha=m.alpha;out.unlit=m.unlit;out.backFaceCulling=!ground&&!m.doubleSided;return out;
   }
   function remove(id,row){row.geometry.releaseForMesh(row.mesh,false);row.mesh.dispose(false,false);meshes.delete(id);}
@@ -66,8 +76,8 @@ export async function createBabylonLab(referenceCanvas){
    const eligible=frame.meshes.filter(entry=>!roadReplacement.has(entry.id)&&!(nativeActive&&entry.hero));
    const plan=planBridge(eligible,aliases,optimized),frameMaterials=new Map();let materialWrites=0;
    for(const {entry,members} of plan.rows){
-    const key=entry.material.id+(entry.ground?':ground':''),g=geometry(entry.geometry);let m=optimized?frameMaterials.get(key):null;
-    if(!m){m=material(entry.material,entry.ground);frameMaterials.set(key,m);materialWrites++;}
+    const key=materialKey(entry),g=geometry(entry.geometry);let m=optimized?frameMaterials.get(key):null;
+    if(!m){m=material(entry);frameMaterials.set(key,m);materialWrites++;}
     active.add(entry.id);geos.add(entry.geometry.id);mats.add(key);triangles+=entry.geometry.triangles*(members?.length||1);
     let row=meshes.get(entry.id);
     if(!row){const mesh=new B.Mesh(entry.id,scene);mesh.rotationQuaternion=B.Quaternion.Identity();g.applyToMesh(mesh);row={mesh,geometry:g};meshes.set(entry.id,row);}
@@ -88,17 +98,17 @@ export async function createBabylonLab(referenceCanvas){
    for(const [id,row] of meshes)if(!active.has(id))remove(id,row);
    for(const [id,g] of geometries)if(!geos.has(id)){g.dispose();geometries.delete(id);}
    for(const [id,m] of materials)if(!mats.has(id)){m.dispose(false,false);materials.delete(id);}
-   nativeLighting.apply(frame);scene.render();
-   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled,lighting:nativeLighting.audit(),motion:nativeMotion.audit(),cameraFov:camera.fov,performance:{...plan.audit,materialWrites,sourceMeshes:eligible.length,drawCalls:instrumentation.drawCallsCounter.current}};
+   cleanRoadTextures();nativeLighting.apply(frame);scene.render();
+   stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled,lighting:nativeLighting.audit(),motion:nativeMotion.audit(),cameraFov:camera.fov,asphalt:{textures:asphaltTextures.size,ready:[...asphaltTextures.values()].filter(t=>t.isReady()).length,meshes:[...meshes.values()].filter(row=>row.mesh.material?.albedoTexture&&row.mesh.material.albedoTexture.name.startsWith('rf-bridge:')).length},performance:{...plan.audit,materialWrites,sourceMeshes:eligible.length,drawCalls:instrumentation.drawCallsCounter.current}};
    return {...stats};
   }
   function suspendPresentation(){
    if(!stats&&!meshes.size&&!nativeRig&&!nativeWorld.audit().ownedMeshes&&!nativeLighting.audit().grade&&!nativeMotion.audit().ownedMeshes)return;
    nativeMotion.suspend();nativeWorld.clear();nativeLighting.suspend();clearNative();
-   for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();aliases.clear();stats=null;
+   for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();cleanRoadTextures(true);aliases.clear();stats=null;
   }
   function show(on){if(closed)return;shown=!!on;canvas.style.visibility=shown?'visible':'hidden';referenceCanvas.style.visibility=shown?'hidden':'';}
-  function dispose(){if(closed)return;show(false);closed=true;instrumentation.dispose();aliases.clear();nativeMotion.dispose();nativeLighting.dispose();clearNative();nativeWorld.clear();for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();scene.dispose();engine.dispose();canvas.remove();}
+  function dispose(){if(closed)return;show(false);closed=true;instrumentation.dispose();aliases.clear();nativeMotion.dispose();nativeLighting.dispose();clearNative();nativeWorld.clear();for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();cleanRoadTextures(true);scene.dispose();engine.dispose();canvas.remove();}
   async function preview(id,tier,angle=0,t=0){
    if(closed)throw Error('Disposed');const sample=new B.Scene(engine);sample.useRightHandedSystem=true;sample.clearColor.set(.12,.17,.24,1);let rig;
    try{const c=new B.FreeCamera('studio-camera',new B.Vector3(Math.sin(angle)*5.4,2.8,Math.cos(angle)*5.4),sample);c.setTarget(new B.Vector3(0,1.12,0));c.fov=.74;sample.activeCamera=c;const h=new B.HemisphericLight('studio-fill',new B.Vector3(0,1,0),sample);h.intensity=2;h.groundColor.set(.32,.37,.45);const k=new B.DirectionalLight('studio-key',new B.Vector3(-.5,-1,-.6),sample);k.intensity=3;const rim=new B.DirectionalLight('studio-rim',new B.Vector3(.8,-.45,.5),sample);rim.intensity=1.4;rig=createNativeRig(B,sample,id,tier);rig.pose({d:t*.92,v:8,raceSeconds:t});
@@ -108,6 +118,6 @@ export async function createBabylonLab(referenceCanvas){
     c.position.copyFrom(center.add(new B.Vector3(Math.sin(angle),.24,Math.cos(angle)).normalize().scale(distance)));c.setTarget(center);
     await sample.whenReadyAsync();const times=[];for(let i=0;i<4;i++){const start=performance.now();sample.render();const png=canvas.toDataURL('image/png');if(i)times.push(performance.now()-start);if(i===3)return {png,times,audit:rig.audit(),pixels:[canvas.width,canvas.height],activeIndices:sample.getActiveIndices()};}}finally{rig?.dispose();sample.dispose();}
   }
-  return {draw,show,dispose,canvas,setNative,setWorld,setOptimization,suspendPresentation,setLighting:nativeLighting.setTier,setMotion:nativeMotion.setTier,suspendMotion:nativeMotion.suspend,suspendWorld:()=>nativeWorld.clear(),preview,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,world:nativeWorld.audit(),lighting:nativeLighting.audit(),motion:nativeMotion.audit(),aliases:aliases.audit(),optimized,webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
+  return {draw,show,dispose,canvas,setNative,setWorld,setOptimization,suspendPresentation,setLighting:nativeLighting.setTier,setMotion:nativeMotion.setTier,suspendMotion:nativeMotion.suspend,suspendWorld:()=>nativeWorld.clear(),preview,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,asphaltTextures:asphaltTextures.size,world:nativeWorld.audit(),lighting:nativeLighting.audit(),motion:nativeMotion.audit(),aliases:aliases.audit(),optimized,webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
  }catch(e){scene?.dispose();engine?.dispose();canvas.remove();throw e;}
 }

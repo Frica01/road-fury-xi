@@ -1,8 +1,12 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON REBIRTH VII · 极致轻盈（累计候选待验；旧冻结保持）
+> 当前权威任务：BABYLON REBIRTH FINAL · 浑然天成（冻结新增功能，独立修复候选待验）
 
 提交前追加真实V8轮胎外法线检查：旧tread索引方向导致环面所有法线向内（high max<0），确认失败后仅反转环面索引；复测high min dot 0.999880，重导出sport GLB，新增三档外法线门禁，三角数与字节数不变。
+
+## BABYLON REBIRTH FINAL · 浑然天成（2026-12-05，独立修复候选，冻结新增功能，待验）
+父PR93 852e77ed58a5d4c41de64adefaec5016da6e150c/tree414d3407dd6c4affded4e78b3f5ef1080ca8fee5，保持原HEAD；main ff2d7db8eb4eb2635c44dfaa7d457267a6ea2f52。恢复Game Dev Studio V5.0.1及PR93补记7437749113。IV47515595271、V47516339488 9/9已验；VI47516980846及VII47518013742各8/9，Container145664713332/145667938799失败。VI真实日志#1279对landscape-choice-source隐藏select直接select_option超时；VII#666 tibet A/B PNG相同（旧记录仅1pixel差异）；后续VII性能对照未执行，无新性能报告。下载UI15932440363 SHA256 3f6b067563a16050904e768f4eeb8a065c5845a2d7c1cf79f0b738d1860cdd69、15932361322 SHA256 5c1839ca0a5d79f8d5d38324d0c0612eafcebf6b0513b78f078393eeb595f74a，实际复算一致。checkout receipts15930968377/15931782088分别匹配VI/VII候选树。实际逐张目视VI 28张（20款rear+4款low/front），均有主体，无整款缺失；精细度、骑乘接触仍为灰盒/简洁潮玩样板，不代表正式商业美术或全20款比赛迁移。车库实图因交互失败未出。
+三项精准修复：1. 原生车库打开时刷新已有横屏选择器，浏览器测试用真实可见代理按钮选择座驾/精度/角度，核对隐藏源值，保留实际交互/存档/资源门禁，不force/JS绕开。2. 雪山保留追尾A/B/A原证据与状态/相机/恢复；固定QA近景瞄准同一真实变化三角面，仍严格B不同、A/A相同、同相机、拓扑/资源/状态预算，非关闭或降低像素门禁，非修改生产镜头。3. V实际bridge白色柏油（4个lane采样全255），原Three贴图未传递；仅原asphalt/coastal-asphalt/cyber-asphalt同源albedo、原UV/重复/偏移/flipY/anisotropy传递，缓存按使用回收，几何复用纳入UV字节相等；不以纯色掩盖，不迁移其他纹理或法线。新增真实bridge-off-world道路截图、实际贴图ready/非白像素/天空反差及菜单释放断言。原III/IV/V/VI/VII所有必要门禁保留，p121四处同步（非游戏版本）。当前修复源码待新真实累计CI及实际车库/雪山/路面/VII性能9图；不宣称通过或正式冻结。共享渲染及未闭合FULL按项目原门禁。原13.6-RC1、协议6、Three0.160.1、Babylon9.38.1、原物理/存档/数值、旧引擎回退、正式APK不变。不新增功能、不使用Codex、不合并main、不升级、不重打APK、不部署。
 
 ## BABYLON REBIRTH VII · 极致轻盈（2026-12-05，独立累计候选待验）
 父PR92 e655268a745a7a609c405d89764c5a1f4742ecdd/tree dd2da95d2dbae7400446a0787b92642367c601fd。实际安装Game Dev Studio V5.0.1，遵循V5合同；读取engine-other、craft-performance、权限预检和CI决定。初查IV47515595271 8/9、V47516339488 8/9均仅Container未结束；VI47516980846 6/9，Regression/Container/emulator运行，无新确认失败。IV在本轮依赖核查已上传实际UI15930889753、性能15930909377，复算SHA256与GitHub相符（详见docs/babylon-performance.md），逐张目视IV 15图，滨海/雨林/雪山真实道路地表恢复，中高阴影可见、天气分级改变，3组关闭恢复解码像素完全一致。原地面缺失专项在这三样板闭合，整体仍简洁低模，不能宣称高精度整体美术验收。V/VI动作与20座驾新截图初查无产物，保留待验。前序精确HEAD不改。

@@ -1,6 +1,6 @@
 // VII: exact geometry equivalence and conservative render batching. No LOD or visibility downgrade.
 // Versioned immutable borrowed buffers have the same lifetime contract as render-frame.js.
-const fields=['positions','normals','colors','indices'];
+const fields=['positions','normals','colors','uvs','indices'];
 const bytes=a=>new Uint8Array(a.buffer,a.byteOffset,a.byteLength);
 function sameArray(a,b){
  if(a===b)return true;if(!a||!b||a.constructor!==b.constructor||a.byteLength!==b.byteLength)return false;

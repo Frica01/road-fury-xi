@@ -15,7 +15,7 @@ export function installNativeGarage({profiles,host,selected,preview,canOpen}){
   catch(e){if(token===serial&&dialog.open)status.textContent='预览失败，原车库不受影响：'+e.message;}
   finally{busy=false;draw.disabled=false;}
  }
- button.onclick=()=>{if(!canOpen()||dialog.open||busy)return;mount.value=selected();dialog.showModal();render();};
+ button.onclick=()=>{if(!canOpen()||dialog.open||busy)return;mount.value=selected();dialog.showModal();window.roadRefreshChoices?.();render();};
  draw.onclick=render;close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{serial++;image.removeAttribute('src');delete image.dataset.mount;status.textContent='';});
  return {dialog};
 }

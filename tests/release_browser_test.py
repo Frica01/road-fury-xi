@@ -651,9 +651,22 @@ with sync_playwright() as p:
     page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
     for world in ('road','jungle','tibet','desert','lava','alien'):
         page.evaluate("""world=>{roadQA.menu();const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(5);}""",world)
+        # Original chase comparison retained for Tibet even if subpixel changes are occluded.
+        # The strict visible-change gate runs on a fixed closer inspection of the same meshes.
+        chase=None
+        if world=='tibet':
+            chase=[]
+            for suffix,on in (('a-original',False),('b-landscape',True),('a-restored',False)):
+                out=page.evaluate("on=>roadQA.landscapeEvidence(on)",on)
+                png=base64.b64decode(out.pop('png').split(',',1)[1])
+                (ux_evidence/f'nextgen-ii-tibet-chase-{suffix}.png').write_bytes(png)
+                chase.append((png,out))
+            assert chase[0][0]==chase[2][0]
+            assert chase[0][1]['state']==chase[1][1]['state']==chase[2][1]['state']
+            assert chase[0][1]['camera']==chase[1][1]['camera']==chase[2][1]['camera']
         frames=[]
         for suffix,on in (('a-original',False),('b-landscape',True),('a-restored',False)):
-            out=page.evaluate("on=>roadQA.landscapeEvidence(on)",on)
+            out=page.evaluate("args=>roadQA.landscapeEvidence(...args)",[on,world=='tibet'])
             png=base64.b64decode(out.pop('png').split(',',1)[1])
             (ux_evidence/f'nextgen-ii-{world}-{suffix}.png').write_bytes(png)
             frames.append((png,out))
@@ -664,7 +677,8 @@ with sync_playwright() as p:
         # Same topology and mesh count; frustum culling may differ with the new silhouette.
         assert abs(b['calls']-a['calls'])<=b['batches'] and abs(b['triangles']-a['triangles'])<=b['changedTriangles'],(a,b)
         assert frames[0][0]!=frames[1][0],world
-        landscape_report.append({'case':world,'legacy':a,'landscape':b,'restored':a2})
+        assert frames[0][0]==frames[2][0] and a['camera']==b['camera']==a2['camera'],world
+        landscape_report.append({'case':world,'legacy':a,'landscape':b,'restored':a2,'chaseChanged':None if chase is None else chase[0][0]!=chase[1][0]})
         (ux_evidence/'nextgen-ii-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not hardware FPS','cases':landscape_report},indent=2))
         print('PASS landscape replacement A/B/A',world,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
     page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
@@ -1276,8 +1290,12 @@ with sync_playwright() as p:
             garage.locator('#babylonGarageOpen').click(timeout=90000)
             garage.wait_for_function("document.querySelector('#babylonGarageImage').naturalWidth>0",timeout=120000)
             assert garage.locator('#babylonGarageMount option').count()==20
-            garage.locator('#babylonGarageMount').select_option('owl')
-            garage.locator('#babylonGarageAngle').select_option('2.45')
+            # The source selects are deliberately hidden in landscape mode.
+            # Exercise the real touch-visible proxy, not forced hidden selection.
+            for field,value in (('babylonGarageMount','owl'),('babylonGarageTier','high'),('babylonGarageAngle','2.45')):
+                garage.locator(f'button.landscape-choice-trigger[data-select-id="{field}"]').click()
+                garage.locator(f'#landscapeChoiceOptions button[data-value="{value}"]').click()
+                assert garage.locator('#'+field).input_value()==value
             garage.locator('#babylonGarageRender').click()
             garage.wait_for_function("document.querySelector('#babylonGarageImage').dataset.mount==='owl' && document.querySelector('#babylonGarageImage').complete",timeout=120000)
             garage.screenshot(path=str(ux_evidence/'babylon-vi-garage-owl.png'),timeout=90000)
@@ -1395,6 +1413,25 @@ with sync_playwright() as p:
         assert lab.evaluate("JSON.stringify({...localStorage})")==stored
         print('PASS Babylon native worlds, exact road strip ownership, thin instances, teleport cleanup and fallback',flush=True)
 
+
+
+        # FINAL: regression of the actually observed white asphalt in bridge-only mode.
+        lab.evaluate("""()=>{roadQA.menu();document.querySelector('#raceType').value='free';document.querySelector('#climateMode').value='day';const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""")
+        lab.evaluate('roadQA.babylonOpen()')
+        lab.evaluate("roadQA.babylonWorld(false);roadQA.babylonLight(null);roadQA.babylonNative(null);roadQA.babylonOptimize(false)")
+        asphalt=lab.evaluate('roadQA.babylonEvidence()')
+        audit=asphalt['babylon']['asphalt']
+        assert asphalt['state']==asphalt['after'] and audit['meshes']>0 and audit['textures']>0 and audit['ready']==audit['textures'],audit
+        assert sum(v<210 for v in asphalt['babylon']['roadLuma'])>=3,asphalt['babylon']['roadLuma']
+        assert sum(v>25 for v in asphalt['babylon']['roadContrast'])>=3
+        for label in ('three','babylon'):
+            (ux_evidence/f'babylon-final-asphalt-{label}.png').write_bytes(base64.b64decode(asphalt[label].pop('png').split(',',1)[1]))
+        lab.evaluate("roadQA.menu();roadQA.babylonDraw()")
+        assert lab.evaluate('roadQA.babylonReport().asphaltTextures')==0
+        closed=lab.evaluate('roadQA.babylonClose()')
+        assert closed['asphaltTextures']==0
+        (ux_evidence/'babylon-final-asphalt.json').write_text(json.dumps(asphalt,indent=2))
+        print('PASS bridge asphalt original texture and UV, visible nonwhite road and texture cleanup',flush=True)
 
         # VII: independent bridge optimization at fixed LOD/light; no reduced visual budget.
         # Actual draw calls + wall time breakdown. Eight measured draws per A/B/A pass.

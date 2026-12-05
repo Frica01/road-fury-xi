@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const asset=(folder,file)=>new URL(`../assets/${folder}/${file}`,import.meta.url).href;
 export function loadSurface(name,renderer,{data=false,repeat=1}={}){
  const tex=new T.TextureLoader().load(asset('textures',name+'.png'),undefined,undefined,()=>console.warn('Surface unavailable:',name));
- tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(repeat,repeat);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(!data)tex.colorSpace=T.SRGBColorSpace;return tex;
+ tex.userData.rfSurfaceName=name;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(repeat,repeat);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(!data)tex.colorSpace=T.SRGBColorSpace;return tex;
 }
 export function surfacePack(renderer,scene){
  const pack={};for(const name of ['asphalt','soil','sand','grass','paint-wear'])pack[name]=loadSurface(name,renderer);
