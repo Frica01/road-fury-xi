@@ -1,6 +1,10 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：GRAPHICS REVOLUTION V · 视觉盛宴（独立累计候选，待真实CI；下一阶段FINAL仅验收）。
+> 当前权威任务：GRAPHICS REVOLUTION V · 视觉盛宴（累计回归夹具修正候选，待真实CI；下一阶段FINAL仅验收）。
+
+### V 累计回归夹具修正（2026-12-05）
+PR81 0a2c652fcb749ed627b6458f57cc65b8f7b02905 / CI47500916242已自动启动，保留独立候选及有效run。PR80 CI47500334286 attempt1 后续实查7项成功、regression145612773890失败、container145612773911仍运行，未发布IV真实图/性能；真实失败为tests/rc4_riders_test.mjs:6 VM缺makeModelSculpt，生产实际import存在。仅补该VM上下文的makeModelSculpt、playerFineRider与renderSettings，保留全部女性比例/装备恢复等原断言，新增玩家精雕调用、低档隐藏及AI不调用验证。实际执行提取的dressRider与6女性夹具及新增低档/AI边界通过，非完整npm。此修正不改任何运行时/缓存/版本/测试门禁；由PR81创建独立子分支graphics-revolution/05-effects-rider-fixture，PR80/81不修改、不取消原run。最终需该最新累计候选真实证据闭合；不合并main、不升级、不重打正式APK、不部署。
+
 
 ## GRAPHICS REVOLUTION V · 视觉盛宴（2026-12-05，独立累计候选，待验）
 恢复PR80 dcf865a1813525704b34d9a84d70477d5f80e374 tree 40b53b90813c01ad62b66b84df02a33014b02ba9，CI47500334286 attempt1 初查FAST/PWA/APK/balance成功，regression/https/container/android build运行、emulator尚未开始。收据15924057876 SHA256 231e3d0411ac70499e6fa9dc34982c37ce177ed0201e0cc2f0d9b92d72238984 已实际下载复算，checkout e5aa4cb7e895d06bbe6f8efd297a6b7e7b00a35a同树。IV实际20款图未上传，未把旧图冒充IV；I/II/III复用已验61图、18组软件性能及PR79成功container，历史PR79两处VM夹具失败已在IV修复、仍待新回归，不降低旧门禁。前序候选保持不变。
