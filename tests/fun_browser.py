@@ -53,6 +53,10 @@ def exercise_fun(browser,base,out):
             state=qa.evaluate("()=>funQA.step(1.8,0,true)")
             assert state['gates']>=1,(id,state)
             qa.screenshot(path=str(out/f'project-fun-{id}-gate.png'),timeout=60000)
+            assert state['variant']=='possibility' and state['launchReady'],(id,state)
+            launched=qa.evaluate("()=>funQA.step(.05,0,true)")
+            assert launched['launches']==1 and launched['burst']>0 and launched['active']==0,(id,launched)
+            qa.screenshot(path=str(out/f'project-possibility-{id}-launch.png'),timeout=60000)
             result=qa.evaluate("()=>funQA.step(90,0,false)")
             assert result['mode']=='result' and 1<=result['place']<=4 and result['time']<=90
             qa.screenshot(path=str(out/f'project-fun-{id}-result.png'),timeout=60000)
@@ -61,8 +65,15 @@ def exercise_fun(browser,base,out):
             restarted=qa.evaluate('funQA.audit()')
             assert restarted['d']==0 and restarted['gates']==0 and restarted['meshes']==initial['meshes']
             qa.locator('#pause').tap();qa.locator('#home').tap()
-            report['cases'].append({'mount':id,'initial':initial,'gate':state,'result':result,'restart':restarted})
+            report['cases'].append({'mount':id,'initial':initial,'gate':state,'launch':launched,'result':result,'restart':restarted})
             (out/'project-fun-report.json').write_text(json.dumps(report,indent=2))
+        qa.locator('#variant').tap()
+        assert qa.evaluate("funQA.audit().variant")=='classic'
+        qa.locator('#start').tap();qa.wait_for_function('funQA.audit().startFrameMs!==null')
+        assert qa.evaluate("funQA.audit().launches===0 && !funQA.audit().launchReady")
+        qa.screenshot(path=str(out/'project-possibility-classic-start.png'),timeout=60000)
+        qa.locator('#pause').tap();qa.locator('#home').tap()
+        report['classicSelectable']=True
         assert not errors,errors
         report['dispose']=qa.evaluate('funQA.dispose()');assert report['dispose']['disposed'] and report['dispose']['engines']==0
         report['complete']=True
