@@ -603,6 +603,45 @@ with sync_playwright() as p:
     page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
     assert page.evaluate('roadQA.effectsAudit().ground.live')==0
     print('PASS optional FX reduced-motion, low tier and menu pool cleanup',flush=True)
+
+    # NEXT GEN I: same existing mesh nodes and transform, authored surface replacement.
+    # The normal camera is untouched; close-up and garage are separate QA evidence.
+    ng_report=[]
+    def ng_pair(label,view):
+        frames=[]
+        for suffix,tier in (('a-original',0),('b-nextgen',2),('a-restored',0)):
+            out=page.evaluate("args=>roadQA.nextGenEvidence(args[0],args[1])",[tier,view])
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'nextgen-i-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'],(a,b,a2)
+        assert a['calls']==b['calls']==a2['calls'] and a['triangles']==a2['triangles'],(a,b,a2)
+        assert len(a['parts'])==len(b['parts'])==len(a2['parts'])>0 and all(x['finite'] for x in b['parts']),b
+        assert all(x['tier']==0 for x in a['parts']+a2['parts']) and any(x['tier']>0 for x in b['parts']),b
+        assert [x['transform'] for x in a['parts']]==[x['transform'] for x in b['parts']]==[x['transform'] for x in a2['parts']],b
+        assert b['triangles']-a['triangles']<=16000 and frames[0][0]!=frames[1][0],(label,a,b)
+        ng_report.append({'case':label,'view':view,'legacy':a,'nextgen':b,'restored':a2})
+        (ux_evidence/'nextgen-i-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not GPU/FPS','cases':ng_report},indent=2))
+        print('PASS nextgen surface A/B/A',label,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+        return b
+    page.evaluate("""()=>{roadQA.menu();const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('[data-outfit=classic]').click();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    for mount in ('sport','duck','dragon'):
+        page.evaluate("""id=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""",mount)
+        for view in ('normal','close'):
+            b=ng_pair(mount+'-'+view,view)
+            assert any(x['family']==mount and x['tier']>0 for x in b['parts']) and any(x['family']=='rider' and x['tier']>0 for x in b['parts']),b
+        page.evaluate("""()=>{roadQA.menu();document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)}""")
+        ng_pair(mount+'-garage','garage')
+        page.locator('#wardrobeClose').click()
+    page.evaluate("""()=>{document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=rider]').click();roadQA.garageTick(12)}""")
+    ng_pair('classic-rider-garage','garage')
+    page.locator('#wardrobeClose').click()
+    for q in ('mid','low'):
+        page.evaluate("""q=>{const el=document.querySelector('#quality');el.value=q;el.dispatchEvent(new Event('change'))}""",q)
+        assert all(x['tier']==0 and x['triangles']==x['base'] for x in page.evaluate('roadQA.nextGenAudit()'))
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    print('PASS nextgen old meshes restored at medium/low; geometry owners preserved',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):

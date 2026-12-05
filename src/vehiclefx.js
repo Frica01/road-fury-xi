@@ -514,3 +514,50 @@ export function modelSculptData(id,outfit=null){
  return {positions,normals,colors,indices,parent:spec.parent||null};
 }
 export function modelSculptEnabled(quality,level=0,garage=false){return quality==='high'&&(garage||level<2);}
+
+
+// NEXT GEN I — original, continuous volume recipes, not accessory meshes.
+// [transverse,vertical,longitudinal exponent, fore/aft taper, vertical taper].
+// Coordinate system matches original +Z rear. All recipes fit the old AABB
+// and keep mesh transform, rig origin, contact anchors, material, UV and draw count.
+const nextGenRecipes=Object.freeze({
+ duckBody:[.79,.84,.88,.10,.04],duckChest:[.87,.82,.94,.06,.08],duckHead:[.77,.79,.82,.07,.09],
+ bill:[.57,.67,.68,.17,.03],saddle:[.49,.62,.53,.07,.03],duckWing:[.83,.70,.79,-.16,.04],duckTail:[.82,.68,.70,-.16,.07],
+ dragonBody:[.81,.80,.86,.12,.08],dragonBelly:[.86,.76,.89,.10,.10],dragonHead:[.68,.76,.78,.10,.12],dragonMuzzle:[.66,.74,.65,.18,.05],
+ dragonWing:[.76,.76,.73,-.19,.05],dragonTail:[.92,.86,.85,-.23,.02],
+ tank:[.66,.72,.73,.18,-.07],tailFairing:[.55,.67,.62,-.20,.05],fairing:[.61,.70,.66,.18,.08],seat:[.42,.52,.46,-.06,.03],engine:[.39,.43,.44,.02,.03],
+ jacket:[.73,.85,.88,.04,-.20],backpad:[.54,.65,.61,.06,-.13],shoulder:[.58,.60,.63,.04,.08],boot:[.47,.69,.54,.14,.04],helmet:[.65,.80,.76,.08,.17]
+});
+export const nextGenShapes=Object.freeze(Object.keys(nextGenRecipes));
+export function nextGenTier(q,level=0,garage=false){
+ return q==='high'?(garage||level===0?2:level===1?1:0):0;
+}
+export function nextGenTriangles(tier){return tier===2?952:tier===1?396:0;}
+export function nextGenSurface(shape,tier,radii=[1,1,1],center=[0,0,0]){
+ const recipe=nextGenRecipes[shape];if(!recipe||!(tier===1||tier===2)||!radii.every(x=>Number.isFinite(x)&&x>0)||!center.every(Number.isFinite))throw Error('next-gen surface input');
+ const [ex,ey,ez,tz,ty]=recipe,n=tier===2?28:18,m=tier===2?18:12,stride=n+1,positions=[],uvs=[],indices=[];
+ const pow=(v,e)=>Math.abs(v)<1e-12?0:Math.sign(v)*Math.pow(Math.abs(v),e);
+ for(let j=0;j<=m;j++){
+  const t=j*Math.PI/m,sy=Math.cos(t),s=j===0||j===m?0:Math.sin(t);
+  for(let i=0;i<=n;i++){
+   const p=(i===n?0:i)*Math.PI*2/n,z=s*Math.sin(p),x=s*Math.cos(p);
+   // Shoulder fullness and longitudinal taper are integrated in the skin.
+   // Multipliers never expand the existing axis extents.
+   const xx=pow(x,ex)*(1-Math.abs(tz)*(tz>0?(z+1)/2:(1-z)/2))*(1-Math.abs(ty)*(ty>0?(1-sy)/2:(1+sy)/2));
+   const yy=pow(sy,ey),zz=pow(z,ez)*(1-Math.abs(ty)*.30*(1-sy*sy));
+   positions.push(center[0]+radii[0]*xx,center[1]+radii[1]*yy,center[2]+radii[2]*zz);
+   uvs.push(i/n,1-j/m);
+  }
+ }
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*stride+i,b=a+1,c=a+stride,d=c+1;if(j>0)indices.push(a,b,c);if(j<m-1)indices.push(b,d,c);}
+ // Area-weighted normals, welded across the UV seam and all pole duplicates.
+ const normals=new Array(positions.length).fill(0);
+ for(let k=0;k<indices.length;k+=3){const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3,ux=positions[b]-positions[a],uy=positions[b+1]-positions[a+1],uz=positions[b+2]-positions[a+2],vx=positions[c]-positions[a],vy=positions[c+1]-positions[a+1],vz=positions[c+2]-positions[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const v of [a,b,c]){normals[v]+=nx;normals[v+1]+=ny;normals[v+2]+=nz;}}
+ for(let j=0;j<=m;j++){const first=j*stride*3,last=first+n*3;if(j===0||j===m){let x=0,y=0,z=0;for(let i=first;i<=last;i+=3){x+=normals[i];y+=normals[i+1];z+=normals[i+2];}for(let i=first;i<=last;i+=3){normals[i]=x;normals[i+1]=y;normals[i+2]=z;}}else{for(let k=0;k<3;k++)normals[first+k]=normals[last+k]=normals[first+k]+normals[last+k];}}
+ for(let i=0;i<normals.length;i+=3){const l=Math.hypot(normals[i],normals[i+1],normals[i+2]);if(!(l>0))throw Error('degenerate next-gen normal');normals[i]/=l;normals[i+1]/=l;normals[i+2]/=l;}
+ return {positions,normals,uvs,indices};
+}
+export function nextGenFit(baseTriangles,parts,limit=17999){
+ for(const tier of [2,1])if(baseTriangles+parts.reduce((sum,n)=>sum+nextGenTriangles(tier)-n,0)<=limit)return tier;
+ return 0;
+}

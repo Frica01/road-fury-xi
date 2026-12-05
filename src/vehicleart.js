@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {finishMaterial} from './art.js';
-import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose,strideRigs,mountStride,mountStridePhase,carpetFabricPose,modelSculptData} from './vehiclefx.js';
+import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose,strideRigs,mountStride,mountStridePhase,carpetFabricPose,modelSculptData,nextGenSurface,nextGenTriangles} from './vehiclefx.js';
 const cache=new Map(),material=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48,side:T.DoubleSide});
 function mechMesh(parent,kind,hero){const key=kind+':'+hero;let g=cache.get(key);if(!g){const data=kind==='body'?bodyMechanics(hero):wheelMechanics(hero);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);}const o=new T.Mesh(g,material);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
 export function makeVehicleRig(body,wheels,upper,arms,tail,front,hero){
@@ -57,7 +57,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
  const mat=(color,metalness=0,emissive=0,roughness=.46,kind=metalness>=.28?'metal':'vinyl')=>{const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.72:0});if(!emissive)finishMaterial(m,kind);materials.push(m);return m;};
  const metal=mat(0x455464,.62,0,.30,'metal'),dark=mat(0x202d37,.15,0,.72,'rubber'),glow=mat(0x67e6df,.2,0x36b8d6,.32),gold=mat(0xdab46a,.55,0,.32,'metal'),cream=mat(0xf1ddba,0,0,.81,'foam'),brown=mat(0x987047,0,0,.82,'wood'),white=mat(0xfff7df,0,0,.28,'ceramic'),black=mat(0x29252b,0,0,.22,'glass');
  function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
- const ell=(p,m,x,y,z,a,b,c)=>put(p,new T.SphereGeometry(1,18,12),m,x,y,z,a,b,c);
+ const ell=(p,m,x,y,z,a,b,c,shape=null)=>{const o=put(p,new T.SphereGeometry(1,18,12),m,x,y,z,a,b,c);if(shape)o.userData.nextGenShape={family:id,shape};return o;};
  const eye=(o,s)=>{o.userData.mountEye=s;return o;};
  const box=(p,m,x,y,z,a,b,c)=>put(p,new T.BoxGeometry(a,b,c),m,x,y,z);
  const cylinder=(p,m,x,y,z,a,b,h)=>put(p,new T.CylinderGeometry(a,b,h,16),m,x,y,z);
@@ -134,34 +134,34 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   // A running duck, not a jet-powered rubber duck. Bright feet and tail stay
   // readable from the actual rear chase camera; grip points remain authored.
   const yellow=mat(0xffd52d,.02,0,.30,'vinyl'),orange=mat(0xff7928,0,0,.38,'vinyl'),light=mat(0xffed87,0,0,.44,'feather'),teal=mat(0x18bda9,.12,0,.34,'vinyl');
-  ell(root,yellow,0,.84,.10,.62,.49,.92);
-  ell(root,light,0,.72,-.39,.48,.34,.44);
-  ell(root,yellow,0,1.30,-.72,.43,.44,.44);
-  ell(root,orange,0,1.16,-1.13,.33,.125,.28);
+  ell(root,yellow,0,.84,.10,.62,.49,.92,'duckBody');
+  ell(root,light,0,.72,-.39,.48,.34,.44,'duckChest');
+  ell(root,yellow,0,1.30,-.72,.43,.44,.44,'duckHead');
+  ell(root,orange,0,1.16,-1.13,.33,.125,.28,'bill');
   ell(root,light,0,1.25,-1.16,.24,.045,.18);
-  ell(root,teal,0,1.27,.38,.34,.105,.34);
+  ell(root,teal,0,1.27,.38,.34,.105,.34,'saddle');
   for(const s of [-1,1]){
    eye(ell(root,white,s*.32,1.43,-.90,.115,.13,.075),s);
    eye(ell(root,black,s*.36,1.43,-.95,.072,.086,.04),s);
    eye(ell(root,white,s*.38,1.47,-.97,.022,.025,.016),s);
    ell(root,orange,s*.40,1.23,-.77,.055,.065,.085);
    const wing=new T.Group();wing.position.set(s*.52,.92,.04);root.add(wing);wings.push(wing);
-   ell(wing,light,s*.12,0,.18,.19,.25,.43);
+   ell(wing,light,s*.12,0,.18,.19,.25,.43,'duckWing');
    ell(wing,yellow,s*.18,-.045,.28,.13,.16,.31);
    box(root,teal,s*.37,1.23,.45,.06,.13,.37);
    rod(root,gold,[s*.29,1.35,-.35],[s*.40,1.40,-.56],.035);
    strideLeg(s*.34,.20,orange,orange,orange);
   }
   const tail=new T.Group();tail.position.set(0,1.04,.78);root.add(tail);tails.push(tail);
-  for(const s of [-1,0,1])ell(tail,s===0?light:yellow,s*.15,.06,.22,.16,.23,.31).rotation.x=.44;
+  for(const s of [-1,0,1])ell(tail,s===0?light:yellow,s*.15,.06,.22,.16,.23,.31,'duckTail').rotation.x=.44;
  }else if(id==='dragon'){
   // Rounded jade baby dragon: short horns, soft wings and an articulated tail.
   const jade=mat(0x28cf9d,.08,0,.38,'scale'),mint=mat(0xcaffd9,0,0,.48,'vinyl'),teal=mat(0x197e90,0,0,.46,'scale'),coral=mat(0xff7847,0,0,.42,'vinyl'),horn=mat(0xffe0a0,0,0,.44,'ceramic');
-  ell(root,jade,0,.80,.03,.53,.47,.83);
-  ell(root,mint,0,.64,-.31,.36,.28,.47);
-  ell(root,jade,0,1.30,-.79,.43,.41,.43);
-  ell(root,mint,0,1.12,-1.11,.31,.21,.25);
-  ell(root,paint,0,1.24,.39,.34,.10,.35);for(const s of [-1,1])box(root,gold,s*.30,1.18,.41,.035,.055,.42);
+  ell(root,jade,0,.80,.03,.53,.47,.83,'dragonBody');
+  ell(root,mint,0,.64,-.31,.36,.28,.47,'dragonBelly');
+  ell(root,jade,0,1.30,-.79,.43,.41,.43,'dragonHead');
+  ell(root,mint,0,1.12,-1.11,.31,.21,.25,'dragonMuzzle');
+  ell(root,paint,0,1.24,.39,.34,.10,.35,'saddle');for(const s of [-1,1])box(root,gold,s*.30,1.18,.41,.035,.055,.42);
   for(const s of [-1,1]){
    eye(ell(root,white,s*.30,1.43,-1.00,.105,.12,.06),s);
    eye(ell(root,black,s*.32,1.43,-1.045,.066,.079,.035),s);
@@ -172,14 +172,14 @@ export function makeCreativeMount(id,paint,withSpirit=true){
    strideLeg(s*.32,-.43,jade,teal,jade);
    strideLeg(s*.34,.40,jade,teal,jade);
    const wing=new T.Group();wing.position.set(s*.38,.95,.08);root.add(wing);wings.push(wing);
-   ell(wing,teal,s*.28,.12,.16,.40,.095,.32);
+   ell(wing,teal,s*.28,.12,.16,.40,.095,.32,'dragonWing');
    ell(wing,mint,s*.39,.11,.21,.29,.065,.24);
    rod(wing,jade,[0,0,0],[s*.61,.14,.21],.044);
    rod(root,gold,[s*.26,1.32,-.25],[s*.40,1.40,-.53],.035);
   }
   const tail=new T.Group();tail.position.set(0,.67,.64);root.add(tail);tails.push(tail);
-  ell(tail,jade,0,.03,.25,.22,.21,.39);
-  ell(tail,jade,0,.13,.60,.13,.13,.28);
+  ell(tail,jade,0,.03,.25,.22,.21,.39,'dragonTail');
+  ell(tail,jade,0,.13,.60,.13,.13,.28,'dragonTail');
   ell(tail,coral,0,.22,.80,.11,.16,.15);
   for(let j=0;j<3;j++){const spike=put(root,new T.ConeGeometry(.085,.17,6),coral,0,1.18-j*.06,.61+j*.15);spike.rotation.x=.18;}
  }else if(id==='chair'){
@@ -432,3 +432,19 @@ export function makeModelSculpt(root,id,outfit=null){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('normal',new T.Float32BufferAttribute(data.normals,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.setIndex(data.indices);g.computeBoundingSphere();
  const o=new T.Mesh(g,sculptMaterial);o.name='rf-sculpt:'+id;o.castShadow=false;o.receiveShadow=false;o.visible=false;parent.add(o);return o;
 }
+
+// Variants are lazily owned by the ORIGINAL geometry. Clones may share the
+// variants while their owner is alive. Restore before existing disposal paths.
+const nextGenBases=new WeakMap(),nextGenVariants=new WeakMap();
+export function collectNextGen(root){const entries=[];root?.traverse(o=>{const recipe=o.userData?.nextGenShape;if(!recipe||!o.isMesh)return;const base=nextGenBases.get(o.geometry)?.base||o.geometry;entries.push({o,base,recipe,maxTier:2,baseTriangles:(base.index?.count||base.attributes.position.count)/3});});return entries;}
+function nextGenGeometry(entry,tier){
+ const {base,recipe}=entry;if(!tier)return base;
+ let cache=nextGenVariants.get(base);if(!cache){cache=new Map();nextGenVariants.set(base,cache);base.addEventListener('dispose',()=>{for(const g of cache.values())g.dispose();cache.clear();nextGenVariants.delete(base);});}
+ const key=JSON.stringify(recipe)+':'+tier;if(cache.has(key))return cache.get(key);
+ const p=base.parameters||{},radii=recipe.radii||(base.type==='BoxGeometry'?[p.width/2,p.height/2,p.depth/2]:[p.radius||1,p.radius||1,p.radius||1]);
+ const data=nextGenSurface(recipe.shape,tier,radii,recipe.center||[0,0,0]),g=new T.BufferGeometry();
+ for(const [name,values,size] of [['position',data.positions,3],['normal',data.normals,3],['uv',data.uvs,2]])g.setAttribute(name,new T.Float32BufferAttribute(values,size));
+ g.setIndex(data.indices);g.computeBoundingBox();g.computeBoundingSphere();nextGenBases.set(g,{base,tier});cache.set(key,g);return g;
+}
+export function setNextGen(entries,tier){for(const e of entries){const want=Math.min(tier,e.maxTier),current=nextGenBases.get(e.o.geometry)?.tier||0;if(current!==want||(!want&&e.o.geometry!==e.base))e.o.geometry=nextGenGeometry(e,want);}}
+export function nextGenMeshAudit(entries){return entries.map(e=>({family:e.recipe.family,shape:e.recipe.shape,tier:nextGenBases.get(e.o.geometry)?.tier||0,base:e.baseTriangles,triangles:(e.o.geometry.index?.count||e.o.geometry.attributes.position.count)/3,finite:e.o.geometry.attributes.position.array.every(Number.isFinite)&&e.o.geometry.attributes.normal.array.every(Number.isFinite),transform:[...e.o.position.toArray(),...e.o.scale.toArray(),e.o.rotation.x,e.o.rotation.y,e.o.rotation.z]}));}

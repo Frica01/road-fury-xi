@@ -114,3 +114,18 @@ test('GRAPHICS IV 20 distinct bounded curved surface layers and quality exclusio
  for(const outfit of [{accent:0xe94b42},{accent:0x4578e4,female:true,torso:.24}])assert.equal(V.modelSculptData('rider',outfit).indices.length/3,320);
  assert(src.includes("playerFineMount=makeModelSculpt(creativeMount?.root||vehicleDecor,k)"));assert(src.includes("makeModelSculpt(costume,'rider',f)"));
 });
+
+
+test('NEXT GEN I continuous authored replacement surfaces, exact bounds and welded normals',()=>{
+ const used=new Set();
+ for(const shape of V.nextGenShapes)for(const tier of [1,2]){
+  const r=[.31,.43,.67],c=[.2,1.4,-.7],a=V.nextGenSurface(shape,tier,r,c),n=tier===2?28:18,m=tier===2?18:12;
+  assert.equal(a.indices.length/3,V.nextGenTriangles(tier));assert.equal(a.positions.length,(n+1)*(m+1)*3);assert.equal(a.uvs.length,(n+1)*(m+1)*2);assert.deepEqual(a,V.nextGenSurface(shape,tier,r,c));
+  for(let i=0;i<a.positions.length;i+=3){assert(a.positions.slice(i,i+3).every(Number.isFinite));assert(a.positions.slice(i,i+3).every((x,k)=>Math.abs(x-c[k])<=r[k]+1e-9));assert(Math.abs(Math.hypot(...a.normals.slice(i,i+3))-1)<1e-7);}
+  for(let j=0;j<=m;j++){const i=j*(n+1)*3,k=i+n*3;assert.deepEqual(a.positions.slice(i,i+3),a.positions.slice(k,k+3));assert.deepEqual(a.normals.slice(i,i+3),a.normals.slice(k,k+3));}
+  for(let i=0;i<a.indices.length;i+=3){const [x,y,z]=a.indices.slice(i,i+3).map(v=>a.positions.slice(v*3,v*3+3)),u=y.map((v,j)=>v-x[j]),w=z.map((v,j)=>v-x[j]),cross=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];assert(cross.reduce((s,v,j)=>s+v*(x[j]-c[j]),0)>0,shape);}
+  if(tier===2)used.add(JSON.stringify(a.positions));
+ }assert.equal(used.size,V.nextGenShapes.length);
+ for(const q of ['low','mid','high'])for(let l=0;l<4;l++){assert.equal(V.nextGenTier(q,l),q==='high'?Math.max(0,2-l):0);assert.equal(V.nextGenTier(q,l,true),q==='high'?2:0);}
+ assert.equal(V.nextGenFit(17000,[396,396,396]),1);assert.equal(V.nextGenFit(10000,[396,396,396]),2);assert.equal(V.nextGenFit(18000,[396]),0);
+});

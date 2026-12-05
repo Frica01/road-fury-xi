@@ -103,12 +103,12 @@ export function materialFinishAudit(){
 // Merge only static pieces within one coordinate space. Animated joints remain separate.
 function sculpt(parent,hero=true,cartoon=false){const batches=new Map(),headBatches=new Map(),show=hero&&cartoon;
  function add(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,centerY=y){const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.updateMatrix();g.applyMatrix4(o.matrix);if(!g.index)g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));const dest=show&&centerY>=1.86?headBatches:batches;if(!dest.has(m))dest.set(m,[]);dest.get(m).push(g);}
- function ell(m,x,y,z,a,b=a,c=a,rz=0){add(new T.SphereGeometry(1,hero?28:18,hero?18:12),m,x,y,z,a,b,c,0,0,rz);}
+ function ell(m,x,y,z,a,b=a,c=a,rz=0,nextShape=null){const g=new T.SphereGeometry(1,hero?28:18,hero?18:12);if(hero&&nextShape)(g.userData??={}).nextGenShape={family:'rider',shape:nextShape,center:[x,y,z],radii:[a,b,c]};add(g,m,x,y,z,a,b,c,0,0,rz);}
  function bar(m,a,b,r){const start=new T.Vector3(...a),end=new T.Vector3(...b),d=end.clone().sub(start);const g=new T.CylinderGeometry(r,r,d.length(),10);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));const mid=start.add(end).multiplyScalar(.5);add(g,m,mid.x,mid.y,mid.z);}
  function tube(m,points,r=.012){const c=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));add(new T.TubeGeometry(c,Math.max(8,points.length*4),r,6,false),m,0,0,0,1,1,1,0,0,0,points.reduce((sum,p)=>sum+p[1],0)/points.length);}
  function plate(m,points,z,depth=.035,bevel=.012){const s=new T.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();add(new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,steps:1,curveSegments:8}),m,0,0,z,1,1,1,0,0,0,points.reduce((sum,p)=>sum+p[1],0)/points.length);}
  function ring(m,x,y,z,r,th=.015,rx=0,ry=0){add(new T.TorusGeometry(r,th,8,32),m,x,y,z,1,1,1,rx,ry);}
- function finish(){function emit(target,groups){for(const [mat,gs] of groups){const g=mergeGeometries(gs,false);if(!g){for(const item of gs){const mesh=new T.Mesh(item,mat);mesh.castShadow=true;mesh.receiveShadow=true;target.add(mesh);}continue;}gs.forEach(x=>x.dispose());const o=new T.Mesh(g,mat);o.castShadow=true;o.receiveShadow=true;target.add(o);}}emit(parent,batches);if(headBatches.size){const pivot=new T.Group(),inner=new T.Group();pivot.name='riderShowHead';pivot.position.set(0,1.86,.04);pivot.scale.set(1.14,1.12,1.14);inner.position.set(0,-1.86,-.04);pivot.add(inner);parent.add(pivot);emit(inner,headBatches);}}
+ function finish(){function emit(target,groups){for(const [mat,gs] of groups){const g=mergeGeometries(gs,false);if(!g){for(const item of gs){const mesh=new T.Mesh(item,mat);mesh.castShadow=true;mesh.receiveShadow=true;target.add(mesh);}continue;}gs.forEach(x=>x.dispose());const o=new T.Mesh(g,mat);if(gs.length===1&&gs[0].userData?.nextGenShape)(o.userData??={}).nextGenShape=gs[0].userData.nextGenShape;o.castShadow=true;o.receiveShadow=true;target.add(o);}}emit(parent,batches);if(headBatches.size){const pivot=new T.Group(),inner=new T.Group();pivot.name='riderShowHead';pivot.position.set(0,1.86,.04);pivot.scale.set(1.14,1.12,1.14);inner.position.set(0,-1.86,-.04);pivot.add(inner);parent.add(pivot);emit(inner,headBatches);}}
  return {add,ell,bar,tube,plate,ring,finish};
 }
 // Model details are native geometry, visible both in the race and in the wardrobe.
@@ -164,7 +164,7 @@ export function costumeDetail(f,parent,makeMat,hero=true){
  const eye=(x,y,z=-.275)=>{ell(white,x,y,z,.037,.042,.023);ell(ink,x,y,z-.02,.020,.025,.014);};
  const back=(w=.18)=>plate(accent,[[-w,1.68],[w,1.68],[w*.82,1.40],[0,1.34],[-w*.82,1.40]],.47,.026,.01);
  if(id==='classic'){
-  ell(main,0,Y,.04,.27,.305,.29);plate(dark,[[-.226,2.10],[-.185,2.16],[.185,2.16],[.226,2.10],[.18,1.97],[-.18,1.97]],-.248,.07,.018);
+  ell(main,0,Y,.04,.27,.305,.29,0,'helmet');plate(dark,[[-.226,2.10],[-.185,2.16],[.185,2.16],[.226,2.10],[.18,1.97],[-.18,1.97]],-.248,.07,.018);
   const visor=makeMat(0x537b98,.45);visor.roughness=.14;plate(visor,[[-.20,2.10],[-.16,2.13],[.16,2.13],[.20,2.10],[.16,2.00],[-.16,2.00]],-.275,.023,.012);
   tube(accent,[[0,2.32,.08],[0,2.30,-.08],[0,2.23,-.19]],.024);for(const s of [-1,1]){ell(dark,s*.258,2.045,.025,.025,.08,.08);ell(accent,s*.277,2.045,.025,.014,.042,.042);bar(dark,[s*.055,1.91,-.25],[s*.12,1.925,-.25],.009);}
 
