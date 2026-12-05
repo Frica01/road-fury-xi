@@ -42,3 +42,23 @@ export function contactRoadVertex(out,i,d,x,height,center){
 export function contactShadowAllowed(d,x,shape,blocked){
  return Number.isFinite(d)&&Number.isFinite(x)&&shape.opacity>.012&&Math.abs(x)+shape.halfWidth<6.35&&!blocked(d-shape.halfLength)&&!blocked(d)&&!blocked(d+shape.halfLength);
 }
+
+
+// GRAPHICS V: presentation-only controls. No gameplay time, wet grip,
+// speed, collision or input changes. All optional motion is opt-in high.
+export function cinematicFXProfile(quality,level,reduced,wet=0){
+ const enabled=quality==='high'&&level<2&&!reduced,w=clamp(Number.isFinite(wet)?wet:0,0,1);
+ return {enabled,wet:enabled?w:0,halo:enabled?.16:.24,streak:enabled?.52:.65,streakWidth:enabled?.85:1};
+}
+export function wetFilmRoughness(base,wet,enabled=true){
+ if(!enabled||!Number.isFinite(wet)||wet<=0)return base;
+ return Math.max(.18,base*(1-.24*clamp(wet,0,1)));
+}
+export function impactSparkCount(strength,enabled){
+ return enabled&&Number.isFinite(strength)&&strength>=6?Math.min(12,Math.max(4,Math.round(strength*.5))):0;
+}
+export function cinematicJetScale(base,t,index,enabled){
+ if(!enabled)return base;
+ const pulse=.5+.5*Math.sin(t*16+index*1.8);
+ return [base[0]*(.82+.07*pulse),base[1]*(.82+.07*pulse),base[2]*(1.12+.15*pulse)];
+}

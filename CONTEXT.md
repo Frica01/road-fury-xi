@@ -1,6 +1,11 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：GRAPHICS REVOLUTION IV · 栩栩如生（独立累计候选，待真实CI）。
+> 当前权威任务：GRAPHICS REVOLUTION V · 视觉盛宴（独立累计候选，待真实CI；下一阶段FINAL仅验收）。
+
+## GRAPHICS REVOLUTION V · 视觉盛宴（2026-12-05，独立累计候选，待验）
+恢复PR80 dcf865a1813525704b34d9a84d70477d5f80e374 tree 40b53b90813c01ad62b66b84df02a33014b02ba9，CI47500334286 attempt1 初查FAST/PWA/APK/balance成功，regression/https/container/android build运行、emulator尚未开始。收据15924057876 SHA256 231e3d0411ac70499e6fa9dc34982c37ce177ed0201e0cc2f0d9b92d72238984 已实际下载复算，checkout e5aa4cb7e895d06bbe6f8efd297a6b7e7b00a35a同树。IV实际20款图未上传，未把旧图冒充IV；I/II/III复用已验61图、18组软件性能及PR79成功container，历史PR79两处VM夹具失败已在IV修复、仍待新回归，不降低旧门禁。前序候选保持不变。
+本轮特效仅表现：高档且适应0–1、非低动态时增强雨后湿润粗糙度（原天气base×[.76,1]、下限.18，干燥/低档完全原值，复用原环境贴图、无实时反射），现有96粒子池新增384B style属性与水滴/尘雾/火星形状、真实impact触发最多12粒短寿命火星，独立随机流不影响玩法随机；原groundEffect/发射频率及水尘粒子位置逻辑不改，无新mesh/texture/light/pass，原clear与到期回收，退出高档/低动态即清火星。原尾焰网格更细长分层，外围速度光晕和线条更克制，原HUD/危险提醒/镜头/玩法/物理/存档/动作/LOD不改。低中档和低动态保留原表现。实际V8转换语法、96组画质/湿润/低动态边界、真实粒子JS在Three CPU双替身中500轮高压发射及120帧到期、单池384B属性通过，非完整npm或真实GPU。新增四组固定真实WebGL A/B/A（雨水/氮气/尘雾QA注入/实际撞击）12图及氮气HUD截图，真实绘制/三角面/点数不增门禁、低动态/低档/菜单清池回归；保留原全部I–IV测试及累计FULL，实体设备未测。缓存p109→p110仅资源；版本13.6-RC1、协议6、正式APK不变。独立分支graphics-revolution/05-effects，不合并main、不升级、不重打正式APK、不部署。FINAL只验收累计实际证据，仅修确认失败，不增功能。
+
 
 ## GRAPHICS REVOLUTION IV · 栩栩如生（2026-12-05，独立累计候选，待验）
 恢复PR79 a40bd340756097325d83ca9d8efce2c2fbf6b822 tree 70cb3f7a0a7945d83f2a5254ef0449335476c36b。PR76 CI47495881781 9/9成功；PR77 CI47496541107 8/9、透明双面预算失败；PR78 CI47497264991 7/9、同一WebGL失败及CPU回归夹具失败；PR79 CI47497674241 attempt1 8/9、container145604442010真实成功，regression145604442074失败。下载复算收据15923306720 SHA256 af016ad69a38cfc293935b4e34661d63ec2cc6ce4fdd039706cea7d243029542，checkout e899b49def84ff8be9d4bae137e1efe761a9fce1 同树；UI15922789551 SHA256 15843bb65c6ec8e56b5e958bc17b6e785898b2830ccc4832ea61746b8b27a29b（286文件，I/II/III真实27+16+18张逐组目视）；九组材质calls/triangles等量、四组光影三赛道+1/+32、车库不增，六组场景+7calls/+728–1330triangles，原预算通过；改进仍偏微小，部分赛道空旷、追尾模型小。软件性能15923736008 SHA256 52466d01a85bf38cfa31df60fe1ff12a285b3d88b41994b17d5002feef701fbc 已下载复算，真实容器门禁通过，非真GPU。原回归失败日志两处v132a/c VM addSceneryChunk传入{}，实际Three Group已有userData；仅补夹具{userData:{}}，保留全部原断言与生产源码，不降低门禁。

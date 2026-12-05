@@ -557,6 +557,52 @@ with sync_playwright() as p:
     assert page.evaluate('roadQA.modelSculptAudit().visible')==0
     page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
     print('PASS high-tier model layers and low-quality restoration',flush=True)
+
+    # GRAPHICS V: render actual unchanged state with optional FX only toggled.
+    # Dust is an explicit isolated particle fixture; rain/boost and impact use game paths.
+    fx_report=[]
+    def fx_pair(label):
+        frames=[]
+        for suffix,on in (('a-original',False),('b-fx',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.fxEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-v-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'] and a['phase']==b['phase']==a2['phase'],(a,b,a2)
+        assert a['calls']==b['calls']==a2['calls'] and a['triangles']==b['triangles']==a2['triangles'] and a['points']==b['points']==a2['points'],(a,b,a2)
+        assert a['fx']['ground']['live']==b['fx']['ground']['live']==a2['fx']['ground']['live'] and b['fx']['ground']['live']<=96 and b['fx']['ground']['finite'],b
+        assert not a['fx']['ground']['enhanced'] and b['fx']['ground']['enhanced'] and not a2['fx']['ground']['enhanced'],(a,b,a2)
+        assert a['fx']['road']==a2['fx']['road'] and a['fx']['jungle']==a2['fx']['jungle'],(a,a2)
+        assert frames[0][0]!=frames[1][0],label
+        fx_report.append({'case':label,'legacy':a,'fx':b,'restored':a2})
+        (ux_evidence/'graphics-v-fx-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render/PNG readback, not GPU or FPS','cases':fx_report},indent=2))
+        print('PASS visual FX A/B/A',label,b['fx']['ground'],a['calls'],b['calls'],flush=True)
+        return b
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='storm';const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true});roadQA.keys('w',true);roadQA.step(24);}""")
+    assert page.evaluate("roadQA.effectsAudit().ground.kinds.water||0")>0
+    rain_fx=fx_pair('storm-spray')
+    assert rain_fx['fx']['road']<rain_fx['fx']['wetBase']['road']
+    page.evaluate("roadQA.keys('shift',true);roadQA.step(12)")
+    boost_fx=fx_pair('storm-nitro')
+    assert any(j['visible'] for j in boost_fx['fx']['jets'])
+    page.screenshot(path=str(ux_evidence/'graphics-v-nitro-hud.png'),timeout=90000)
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#climateMode').value='day';roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true,shield:0});roadQA.step(4);roadQA.fxDustFixture();}""")
+    assert page.evaluate("roadQA.effectsAudit().ground.kinds.dust||0")>0
+    fx_pair('dust-fixture')
+    page.evaluate("roadQA.scenario({crash:true});roadQA.step(1)")
+    assert page.evaluate("roadQA.effectsAudit().ground.kinds.spark||0")>0
+    fx_pair('collision-sparks')
+    page.emulate_media(reduced_motion='reduce')
+    page.evaluate("roadQA.step(1)")
+    assert not page.evaluate('roadQA.effectsAudit().profile.enabled') and not page.evaluate('roadQA.effectsAudit().ground.enhanced')
+    assert page.evaluate("roadQA.effectsAudit().ground.kinds.spark||0")==0
+    page.emulate_media(reduced_motion='no-preference')
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));roadQA.step(1);}""")
+    assert not page.evaluate('roadQA.effectsAudit().ground.enhanced')
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    assert page.evaluate('roadQA.effectsAudit().ground.live')==0
+    print('PASS optional FX reduced-motion, low tier and menu pool cleanup',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {sceneryData,coastalRoadData,coastalTunnelData,jungleForestData,jungleTrackData} from '../src/scenery.js';
-import {COASTAL_LIGHT,COASTAL_SURFACE,VEHICLE_FINISH,coastalGrade,cinematicLightProfile,contactShadowShape,contactRoadVertex,contactShadowAllowed} from '../src/visual-style.js';
+import {COASTAL_LIGHT,COASTAL_SURFACE,VEHICLE_FINISH,coastalGrade,cinematicLightProfile,contactShadowShape,contactRoadVertex,contactShadowAllowed,cinematicFXProfile,wetFilmRoughness,impactSparkCount,cinematicJetScale} from '../src/visual-style.js';
 import {climateState,advanceClimate,PHASES} from '../src/climate.js';
 import {roadCenter,lateralLift} from '../src/roadshape.js';
 import {branchAt} from '../src/routes.js';
@@ -45,3 +45,12 @@ test('GRAPHICS II contact fade, edge/void/pad guards and strip interpolation',()
 });
 
 test('GRAPHICS II contact alpha plane keeps the original single-submit budget',()=>{const fx=fs.readFileSync(new URL('../src/groundfx.js',import.meta.url),'utf8');assert(fx.includes('side:THREE.DoubleSide,forceSinglePass:true,polygonOffset:true'));});
+
+test('GRAPHICS V effect profile is bounded, reversible and reduced-motion safe',()=>{
+ for(const q of ['low','mid','high'])for(let level=0;level<4;level++)for(const reduced of [false,true])for(const wet of [0,.25,.5,1]){
+  const p=cinematicFXProfile(q,level,reduced,wet),on=q==='high'&&level<2&&!reduced;assert.equal(p.enabled,on);assert.equal(p.wet,on?wet:0);assert(p.halo<=.24&&p.streak<=.65&&p.streakWidth<=1);
+  for(const base of [.29,.42,.86,.94]){const r=wetFilmRoughness(base,wet,on);assert(r>=.18&&r<=base);if(!on||!wet)assert.equal(r,base);}
+  for(const n of [0,5,6,14,24,100]){const c=impactSparkCount(n,on);assert(c>=0&&c<=12);if(!on||n<6)assert.equal(c,0);}
+  const b=[1,1,1],v=cinematicJetScale(b,2,1,on);if(!on)assert.equal(v,b);else assert(v[0]<1&&v[1]<1&&v[2]>=1.12&&v[2]<=1.27);
+ }
+});
