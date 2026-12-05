@@ -1,6 +1,13 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON EVOLUTION II · 御风而行（滚动独立候选待验）
+> 当前权威任务：BABYLON EVOLUTION III · 百变神机（滚动独立候选待验）
+
+## BABYLON EVOLUTION III · 百变神机（2026-12-06，滚动独立候选待验）
+基线PR103 HEAD 2085a9262d85d62bb4d51a002f01df56ae2940ab/tree e588b6cf02de4b23333ff05f771586fcc2dc174c。PR102 CI47547689420 attempt1与PR103 CI47548688214 attempt1均8/9，Regression/Android等八项通过，Container145760077585/145763255858同一真实失败：release_browser_test.py:1599在异步babylonOpen尚未完成时同步调用babylonNative，Error: Open lab first。两个旧候选均已保留，不取消/修改。实际下载四个ZIP复算SHA256一致：PR102 UI15943704291 b58014d3cbbdae2429146d8129a97ac682edd5c7377e54eb3a02b9d7ad3805f0；PR103 UI15944813254 91b8eb019490220a94baeb65223a0bad61e63bc7c808e6eb2569c631d60c167f，各484条、105张Babylon PNG；checkout15944027457 55c236da10085b577622a55c5e8d06d8f98d6cf6cb551be6eff67581a816096f、15944404270 45d1347b804c9a047a76b35c3aeffae36c31923ee2ef7f1d33e1065bc27936a6，tree与候选相同、full=true，baseRun47543314026。实际目视PR102 II旧样板20图、PR103 VI旧展厅29图及VII三地图9图：旧造型仍有明显简化、马桶后部与座驾背影需要辨识强化；旧QA全部III/IV/V/VI/VII日志通过，VII complete=true。两个产物均无新增EVOLUTION I/II A/B/A、正式新座驾及Chromium换代报告，未到该步骤，不冒称通过。唯一确认失败修复：I/II两处分开evaluate，直接等待原async函数promise，再调用原Native/World/Light/Motion，不改游戏初始化、不延长或减弱门禁。
+实现子提交 bc7d5b4d83fbbbeaa5254d33fe1a23e5ba9eb285：机械四款cruiser/hover/trike/shuttle主曲面、油箱/尾灯、磁悬浮舱、宽鞍、机翼与推进器；搞怪六款chair/fish/toilet/banana/cart/bath重塑靠背、脚轮、鱼鳍、陶瓷座圈/水箱、单车车架/香蕉载物及踏板、购物车四轮/货物、浴缸外壳/水面配色。可选新造型保留原GLB、旧雕塑与原Three。香蕉单车新增仅视觉两段腿解算随曲柄，双手握持、60步双脚踏板中心接触误差<.035m。新椅子5脚轮/购物车4轮关节、冲水柄及货物摆动；悬浮摩托/穿梭机/咸鱼无轮胎烟和通用火焰，五搞怪轮/非轮去通用尾焰，原速度FOV及玩法不变。20款矩阵全覆盖候选，仍仅3图自由驾驶/经典骑手/追尾/原排除条件，默认Three及安全回退。V8实际执行II18组、III30组通过（非完整Node或WebGL），高档三角面 cruiser40264 hover34104 trike37464 shuttle34104 fish35280 toilet32928 banana42616 bath41160均不变；chair47040→44800、cart47040→45248，低档两款小幅增面。三档均<90000且增长<=18%。本轮未再运行I12组（PR102/103 Regression实际成功）。
+新增III十款固定boost A/B/A追尾与近景60图、10张侧前、真实render+PNG readback短样本、低动态、相同权威状态、资源释放/存档隔离；十款无QA正式入口分配三地图截图及退出；I/II/PWA及旧全部累计门禁保留。p125仅缓存键；游戏13.6-RC1/协议6/依赖与正式APK不变。共享矩阵/渲染/缓存及前序FULL未闭合，实际项目累计FULL，不改CI策略、不合并main、不升级、不重打正式APK、不部署、不使用Codex、不新增玩法。独立分支babylon-evolution/03-machine-comedy，PR/CI待回读。下一步EVOLUTION FINAL只验收累计真实图像、性能、生命周期、资源换代及正式入口，精修确认失败，不开启地图迁移。
+
+下方为前序及历史，不是当前任务。
 
 ## BABYLON EVOLUTION II · 御风而行（2026-12-06，滚动独立候选）
 已授权滚动开发，基于PR102精确HEAD ae47eac862e53f9d8a9c7e416a34538d8ce83bc0/tree ca19a2e4207e79789da0cc5f557e81fbd37ce49b。CI47547689420 attempt1 本轮回读8/9成功，Regression145760077565实际通过12组三档几何/握持、引擎逻辑及原回归；Android emulator145760417270成功；Container145760077585仍真实WebGL运行、图像/性能/Chromium换代产物未上传。未取消/改PR102、无确认失败项，不把待验当成功。依赖：六款新造型读已有sculpt/rig/matrix接口，写原生美术与纯表现；资源换代未闭合只影响最终验收，不阻塞此阶段实现。共用渲染入口与缓存键以累计独立子候选接力，不合并、不覆盖前序。
