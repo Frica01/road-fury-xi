@@ -31,7 +31,9 @@ export function createContactShadow(scene,writeVertex){
  }
  const tex=new THREE.DataTexture(rgba,size,size,THREE.RGBAFormat);tex.name='rf-contact-shadow';tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
  const geo=new THREE.PlaneGeometry(1,1,4,4),position=geo.getAttribute('position'),uv=geo.getAttribute('uv');position.setUsage(THREE.DynamicDrawUsage);
- const mat=new THREE.MeshBasicMaterial({color:0x17212b,map:tex,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ // The planar alpha patch has no overlapping back/front shells. Three r160
+ // otherwise submits transparent DoubleSide geometry twice (observed 64 vs 32 triangles).
+ const mat=new THREE.MeshBasicMaterial({color:0x17212b,map:tex,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  const mesh=new THREE.Mesh(geo,mat);mesh.name='rf-contact-shadow';mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;mesh.renderOrder=1;scene.add(mesh);
  let last=null;
  return {hide(){mesh.visible=false;last=null;},update(d,x,shape,height,center){

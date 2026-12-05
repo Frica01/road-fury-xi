@@ -1,6 +1,11 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：GRAPHICS REVOLUTION III · 毫厘之间（独立累计候选，I/II/III实际验收仍开放）。
+> 当前权威任务：GRAPHICS REVOLUTION III · 毫厘之间（累计接触阴影预算修正候选，I/II/III实际验收仍开放）。
+
+### III 累计复验修正 · 2026-12-05（新候选待验）
+III PR78 590825799645de3e543ef69bea83914d33936478 / tree d9cf864fd5564429d9c844352e753153f4be9061 / CI47497264991已自动启动，保留其精确候选不取消。开发后按新证据复查前序：PR76容器仍运行但已出UI15923162440 SHA256 17ead12ed4d07eaa0ba046bda97ca8db9552dea1a7925f54330fcefb6e406714及性能15921949578 SHA256 cc00b423dbe7705481a75dee6fbbb6e3cc0c3de494a069ea3e39adfaa8a86328（实际下载复算）；27张A/B/A全部目视，九组报告实际calls/triangles相等，复原与状态稳定；材质改善在正常追尾视角较细微、车库模型小、远景仍简化，不宣称商业级。18/18 SwiftShader smoke通过、全部退出chunks/pending/contextLost=0，FPS范围1.73–13.85，公路eco 1.73/473.75平均calls、hd60 4.50/472，短采样非真GPU/FPS提升证据。
+PR77 CI47496541107 container145600895274确认失败：release_browser_test.py:481 第一组road-sport-day固定帧旧/增强/恢复分别439/441/439 calls，53652/53716/53652 triangles（实际+2/+64，原门禁+1/+32），8/9其他必要作业成功。实际UI15922543997 SHA256 662ff083bc231dd19566f889cc971135eb078ebac570bbc86d9e3783709feef6（52文件，I的27张及II首场4张均目视，I九组A/B/A及低档通过；II首场光影无明显破图但剩余3场和性能未运行）。核对Three.js r160 WebGLRenderer.renderObject 的transparent && DoubleSide && !forceSinglePass分支确为前/背面各提交一次，https://raw.githubusercontent.com/mrdoob/three.js/r160/src/renderers/WebGLRenderer.js 。仅对接触阴影平面设置forceSinglePass:true，保持透明、双面、depthWrite、原几何/光照、原+1/+32测试不放宽；新增静态防回归。V8转换语法及实际提交条件布尔检查通过（非真实WebGL修复证据）。资源缓存p107→p108，原游戏版本及全部约束不变。为保留已经启动的PR78候选/CI，基于其树开独立子分支graphics-revolution/03-scenery-contact-fix，后续累计验收以该修正候选为准，原PR76/77/78不合并不修改，保留失败账本。新实际FULL与I/II/III图、性能、真机未闭合，不冻结/不部署。
+
 
 ## GRAPHICS REVOLUTION III · 毫厘之间（2026-12-05，独立累计候选，待验）
 base PR77 HEAD 46b84ceb24047717171a6c588d74f21cd8c92a2e tree 0d9f758dc151f09917405a21451b5598970f1cbb；原PR76 HEAD c6ab6264677c6d208fcee52b217bb730a488e261 / CI47495881781 attempt1 8项必要成功、container focused mobile仍运行；PR77 CI47496541107 attempt1 6项必要成功、regression/container/emulator运行，未见确认失败。真实checkout收据15922886361 SHA256 1d3c8dfce54bbf33b16ffca3381a6cf2d791c8a608386b785d4a043900118e42、15923107316 SHA256 337f0c48f3db94e7214e3aed4ba5b3ea8b1cc485515cac2abc18752a9444084c 已下载复算，实际checkout efcf2e422f52c5243227f007ca136b40201c56de/tree d6fa9457662e6011678d34bc07d96cbbe2365c41 与1bb02ef390ffa702eaaa2130c689c667f36a17b8/tree 0d9f758dc151f09917405a21451b5598970f1cbb 分别匹配。新材质/光影截图及性能产物未上传，运行中job日志接口404；保持原候选/CI，不假定通过、不猜测修复。

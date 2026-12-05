@@ -43,3 +43,5 @@ test('GRAPHICS II contact fade, edge/void/pad guards and strip interpolation',()
  for(let d=-10;d<=10;d+=.25)for(let x=-7;x<=7;x+=.25){contactRoadVertex(out,0,d,x,h,c);assert(Math.abs(out[0]-(c(d)+x))<1e-9);assert(Math.abs(out[1]-(h(d,x)+.042))<1e-9);assert.equal(out[2],-d);}
  const nonlinear=(d,x)=>d*d+x*x;contactRoadVertex(out,0,.5,1,nonlinear,c);assert(Math.abs(out[1]-(.2*6.25+1/7*49+.042))<1e-9);
 });
+
+test('GRAPHICS II contact alpha plane keeps the original single-submit budget',()=>{const fx=fs.readFileSync(new URL('../src/groundfx.js',import.meta.url),'utf8');assert(fx.includes('side:THREE.DoubleSide,forceSinglePass:true,polygonOffset:true'));});
