@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {sceneryThemes,sceneryData,roadDetailData} from '../src/scenery.js';
+import {sceneryThemes,sceneryData,roadDetailData,fineSceneryWanted,fineSceneryData} from '../src/scenery.js';
 import {roadCenter} from '../src/roadshape.js';
 import {roadBounds} from '../src/routes.js';
 import {elevation,terrainProfile} from '../src/terrain.js';
@@ -22,3 +22,26 @@ test('road decals conform to provided ground height and stay in driving surface'
 test('no road details beyond finish, low quality sparse',()=>{const pos=(d,x,y)=>[x,y,-d];assert(!count(roadDetailData(5980,pos)));assert(!count(roadDetailData(-20,pos)));assert(!count(roadDetailData(20,pos,'low')));assert(count(roadDetailData(80,pos,'low'))<count(roadDetailData(80,pos,'high')))});
 test('actual game mesh integration: all paths, collision exclusion, ford skip and gap early return',()=>{assert.equal((src.match(/finishMark\(p,z\);addSceneryChunk\(p,z\);/g)||[]).length,3);assert(src.includes('if(crossing){addCrossingChunk(p,z,crossing);return;}'));assert(src.includes("?.kind!=='ford')sceneryMesh"));assert(src.includes('o.userData.visualDetail=true'));assert(src.includes('o.userData.groundStrip||o.userData.visualDetail'));assert(src.includes('o.castShadow=false;o.receiveShadow=false;o.userData.visualDetail'));assert(src.includes("surface(line,visualPack['paint-wear'])"))});
 console.log(`${n} passed (CPU geometry data, road-clearance and integration checks; not GPU rendering)`);
+
+
+test('GRAPHICS III independent near/mid budget and exact low-quality exclusion',()=>{
+ for(const q of qualities)for(let l=0;l<4;l++)for(let d=-20;d<=6000;d+=10){
+  let count=0;for(let z=d-200;z<=d+200;z+=10)count+=Number(fineSceneryWanted(q,l,z+5-d,z));
+  assert(count<=9);if(q!=='high'||l>=2)assert.equal(count,0);
+ }
+});
+test('GRAPHICS III deterministic 18-theme fine geometry, road edge and all locked layouts',()=>{
+ for(const theme of themes)for(const layout of themes){
+  const profile=terrainProfile(layout),position=(d,x,y)=>[roadCenter(d,layout)+x,elevation(d,profile)+y,-d],surface=(d,x)=>position(d,x,.06),bounds=d=>roadBounds(layout,d);
+  for(const d of [0,240,720,1220,2440,4340,5960]){
+   const a=fineSceneryData(theme,d,d,position,surface,bounds);valid(a);assert(count(a)>20&&count(a)<=320);assert.equal(a.roadVertices,60);assert.deepEqual(a,fineSceneryData(theme,d,d,position,surface,bounds));
+   for(let i=0;i<a.positions.length;i+=3){const z=-a.positions[i+2],x=a.positions[i]-roadCenter(z,layout),b=bounds(z);if(i/3<a.roadVertices){assert(Math.abs(x)>6.1&&Math.abs(x)<6.6);assert(Math.abs(a.positions[i+1]-elevation(z,profile)-.06)<1e-7);}else{assert(x<b.min-1||x>b.max+1,theme+'/'+layout+' '+d+' '+x);}}
+  }
+ }
+});
+test('GRAPHICS III chunk ownership, explicit visual-only flags and original gates',()=>{
+ assert(src.includes("o.userData.fineDetail=true;p.userData.fineMesh=o"));
+ assert(src.includes("p.remove(old);old.geometry.dispose();delete p.userData.fineMesh"));
+ assert(src.includes("if(old||budget<=0)continue"));
+ assert(src.includes("crossingAt(raceTerrain.id,at)||landmarkAt(raceTerrain.id,at)||padNear"));
+});

@@ -229,3 +229,62 @@ export function jungleTrackData(d,position,quality='high',local=d){const s=batch
  for(const side of [-1,1])for(let i=0;i<(quality==='low'?3:7);i++){const z=d+.4+random(local+i*11+side)*9,x=side*(6.22+random(local+i*7)*.48),w=.10+random(local+i)*.09,len=.16+random(local+i*13)*.22;const p=(a,b)=>position(a,b,.038);s.quad(p(z,x-w),p(z,x+w),p(z+len,x+w*.42),p(z+len,x-w*.42),i%2?0x8e8052:0x5a7149);}
  return s;
 }
+
+
+// GRAPHICS III: independent, seeded high-tier detail. Existing horizon,
+// road strips, obstacles and landmarks are not replaced or made collidable.
+export function fineSceneryWanted(quality,level,delta,local){
+ if(quality!=='high'||level>=2||local<0||local>=5980||delta< -20)return false;
+ const near=level===0?100:60,mid=level===0?180:100;
+ return delta<=near?local%20===0:delta<=mid&&local%40===0;
+}
+const fineFamilies={
+ road:'coast',rift:'ruin',jungle:'forest',india:'market',tibet:'alpine',desert:'stone',
+ cyber:'tech',heaven:'ruin',lava:'stone',alien:'crystal',candy:'toy',ocean:'reef',
+ sakura:'flower',egypt:'ruin',moon:'tech',giant:'forest',tropical:'coast',carnival:'toy'
+};
+export function fineSceneryData(theme,d,local,position,surface,boundsAt){
+ const s=batch(),family=fineFamilies[theme]||'coast',t=sceneryThemes[theme]||sceneryThemes.road;
+ if(local<0||local>=5980||local%20!==0)return {positions:s.positions,colors:s.colors,roadVertices:0,family};
+ // Small irregular aggregates inside the shoulder line, never a warning stripe.
+ for(const side of [-1,1])for(let k=0;k<5;k++){
+  const z=d+1+k*1.7+random(local+k*31+side)*.35,x=side*(6.36+random(local+k*7+side)*.12);
+  const a=.055+random(local+k*9)*.055,b=.15+random(local+k*11)*.13;
+  const color=family==='forest'?0x777766:family==='tech'?0x666f7d:0x797b79;
+  s.tri(surface(z,x-a),surface(z,x+a),surface(z+b,x),color,.68+random(local+k*13+side)*.32);
+  s.tri(surface(z+b*.4,x-a*.65),surface(z+b*.55,x+a*.7),surface(z+b*1.5,x+.03),color,.84);
+ }
+ const roadVertices=s.positions.length/3;
+ // Anchor rigid geometry beyond the entire locked route envelope, even on
+ // portal layouts. Use actual world-X bounds over the object's full length.
+ const side=['coast','stone'].includes(family)?-1:(Math.floor(local/20)%2?-1:1);
+ const at=d+5;let edge=-Infinity;
+ for(let j=0;j<=10;j++){const z=d+j,b=boundsAt(z);edge=Math.max(edge,side*position(z,side<0?b.min:b.max,0)[0]);}
+ const anchorX=side*(edge+6.5),anchor=position(at,anchorX-position(at,0,0)[0],0),[x,y,z]=anchor,seed=local+theme.length*53;
+ const rock=(dx,dz,r,h,c)=>s.rock(x+dx,y,z+dz,r,h,r*.85,c,seed+dx+dz,7,2);
+ const plant=(dx,dz,h,c)=>{const a=x+dx,b=z+dz;for(let j=0;j<5;j++){const v=j*Math.PI*2/5+random(seed+dx),u=Math.cos(v),w=Math.sin(v),r=.42+h*.25;
+  const foot=[a,y+.03,b],mid=[a+u*r*.55,y+h*.58,b+w*r*.55],tip=[a+u*r,y+h,b+w*r];
+  s.tri(foot,[mid[0]-w*.14,mid[1],mid[2]+u*.14],tip,c,.78);s.tri(foot,tip,[mid[0]+w*.14,mid[1],mid[2]-u*.14],c,1.13);
+ }};
+ if(family==='forest'||family==='flower'||family==='coast'||family==='alpine'){
+  rock(-.9,1,.65,.64,family==='alpine'?0xc5cdd0:0x7b8879);
+  rock(1.1,-.8,.52,.44,0x889080);
+  for(let k=0;k<4;k++)plant((k-1.5)*.82,1.9-k*.9,.62+random(seed+k)*.66,family==='flower'?0xb879a0:family==='alpine'?0x748a86:0x5f8963);
+  if(family==='flower')for(let k=0;k<3;k++)s.lathe(x+(k-1)*.82,y+.65,z-.8,[[0,.13],[.12,.24],[.25,.02]],0xf1b3cb,5);
+ }else if(family==='stone'||family==='crystal'||family==='reef'){
+  for(let k=0;k<3;k++)rock((k-1)*1.35,(k%2)*1.1-1,.64+random(seed+k)*.35,.8+random(seed+k*11)*1.25,t.stone);
+  if(family!=='stone')for(let k=0;k<3;k++)s.lathe(x+(k-1)*.72,y,z+1.25,[[0,.29],[.8+.2*k,.22],[1.5+.3*k,0]],t.light,5);
+ }else{
+  // Tiny original service kiosk / ruin fragment, with trim and recessed-looking
+  // facade panels; no emissive rectangles or readable road sign graphics.
+  const w=2.9,h=1.45+random(seed)*.65;
+  s.box(x,y+h*.5,z,w,h,2.4,t.stone);s.box(x,y+h+.12,z,w+.28,.24,2.68,t.trim);
+  s.box(x-side*(w/2+.025),y+h*.55,z,.045,h*.44,1.62,0x52606a);
+  for(let k=0;k<3;k++)s.box(x-side*(w/2+.06),y+h*.55,z+(k-1)*.56,.04,h*.31,.39,t.light);
+  s.box(x,y+.16,z,w+.18,.32,2.56,t.trim);
+  if(family==='toy')s.lathe(x,y+h+.24,z,[[0,1.1],[.45,.72],[.9,0]],t.light,8);
+  else if(family==='ruin'){rock(-1.85,1.15,.44,.8,t.trim);rock(1.65,-1.1,.38,.48,t.stone);}
+  else if(family==='market')plant(1.7,1.2,.9,0x829367);
+ }
+ return {positions:s.positions,colors:s.colors,roadVertices,family};
+}

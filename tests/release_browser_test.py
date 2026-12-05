@@ -498,6 +498,36 @@ with sync_playwright() as p:
     assert not page.evaluate('roadQA.hdLightingAudit().contact.visible') and page.evaluate('roadQA.hdLightingAudit().rim')==0
     page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
     print('PASS contact shadow gap and low quality guards',flush=True)
+
+    # GRAPHICS III: same frozen camera and unchanged I/II presentation.
+    # Hide only the new fine meshes for A/B/A; preserve legacy environment.
+    fine_report=[]
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    for world in ('road','jungle','cyber','desert','sakura','carnival'):
+        page.evaluate("""world=>{roadQA.menu();const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:240,x:0,v:25,clearTraffic:true});roadQA.step(5);}""",world)
+        frames=[]
+        for suffix,on in (('a-original',False),('b-detail',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.sceneryEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-iii-{world}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'] and a['chunks']==b['chunks']==a2['chunks'],(a,b,a2)
+        assert a['detail']['visible']==a2['detail']['visible']==0 and 0<b['detail']['visible']<=9 and b['detail']['batches']==b['detail']['visible'],b
+        assert b['detail']['finite'] and b['detail']['collisionEntries']==0 and all(x['visualOnly'] and x['triangles']<=320 for x in b['detail']['rows']),b
+        assert a['calls']==a2['calls'] and a['triangles']==a2['triangles'] and a['triangles']>100,(a,b,a2)
+        assert a['calls']<=b['calls']<=a['calls']+b['detail']['batches'] and a['triangles']<=b['triangles']<=a['triangles']+b['detail']['triangles'],(a,b)
+        assert frames[0][0]!=frames[1][0],world
+        fine_report.append({'case':world,'legacy':a,'detail':b,'restored':a2})
+        (ux_evidence/'graphics-iii-scenery-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not GPU or FPS','cases':fine_report},indent=2))
+        print('PASS fine scenery A/B/A',world,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    page.evaluate("""()=>{roadQA.menu();roadQA.start('road');roadQA.scenario({d:942,x:5.5,v:0,clearTraffic:true});roadQA.step(8);}""")
+    assert all(x['local']!=940 for x in page.evaluate('roadQA.fineSceneryAudit().rows'))
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));roadQA.step(1);}""")
+    assert page.evaluate('roadQA.fineSceneryAudit().batches')==0
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    assert page.evaluate('roadQA.fineSceneryAudit().batches')==0
+    print('PASS fine scenery gap, low-quality release and return-to-menu',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
