@@ -1,6 +1,21 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON EVOLUTION III · 百变神机（滚动独立候选待验）
+> 当前权威任务：PROJECT POSSIBILITY I · 彩虹弹射（独立实验候选待验）
+
+## PROJECT POSSIBILITY I · 彩虹弹射（2026-12-06，独立滚动候选待验）
+采用实际私有 Game Forge 1.1.0（release pluginrel_6b146aeba574819189f0c5a9c79bf482），读取制作入口、权限及按需玩法/美术/体验/验证规则；不叠加另一通用Skill，保留原项目合同。现有 PR105 PROJECT FUN 精确HEAD c36ba37786b6b1fe1ba280daaa2bb8f42ad368eb/tree f807ebc5dd197aa8ca84651c940fbc335f00c101，main 024f83357344b4ec4a2ca73b9e27e5e1ce748740；CI47561423723首次查询8项必要成功（FAST、PWA、HTTPS、APK、Balance、Android APK/模拟器、Regression），Container145803449279仍运行，尚无实际截图/启动/真机验收，保留原候选及其CI不取消。新分支 possibility/01-rainbow-slingshot 从PR105精确HEAD隔离接力；不重复三座驾/90秒挑战/七门，不改生产。
+创作假设：穿门后的主动取舍（保留专属能力或二次按同键换0.95秒弹射）比单纯自动门奖励更有记忆点。弹射消耗剩余技能、原冷却不刷新、错门/过期/碰撞无弹射；魔毯0.35秒落地，鸭子失水路保护，AI同规则并依据可见摆锤相位做选择。大厅有原规则/弹射开关，不持久化；相同美术与地图用于玩法对照。原创三种高对比门顶符号（水滴/翼形/双箭头），现有材质和静态合批，新增反馈仅复用速度线/镜头与短音，不加引擎/资产依赖。
+实际本地Node22执行从GitHub精确逻辑文本重建的旧/新源（FNV-1a旧7328fee5、新43cdf6f0一致性核对）：三座驾固定轨迹逐帧旧模式等价、弹射/保留/错门/过期/冷却/重赛/确定性及魔毯实际碰撞规则对照通过4组；固定门夹具42个后续tick弹射比分支保留多4.37/5.68/8.48m（鸭/毯/车，非完整赛局优势）。原创符号与UI待真实浏览器/目视，新旧整体画质和玩家趣味未知；不是独立Agent、无真实玩家或实测GPU。新增原Node专项断言及原真实Chromium三座驾弹射图/状态、原规则切换，保留原全部门禁。共享原测试入口、新路径和累计未验按原FULL fallback；不改CI策略，不合并main、不升级13.6-RC1/协议6/Babylon9.38.1、不重打APK、不部署、不使用Codex。候选PR/CI以真实回读为准。
+下一步仅复查105及新候选实际Container、截图/启动/重赛/资源、专属门及弹射可读性；只修确认失败，实机和玩家比较重玩/记忆点后再决定保留、调整或回退，不为CI通过扩张内容。
+
+以下为原 PROJECT FUN 及历史，非当前任务。
+
+## PROJECT FUN · 彩虹岛大乱斗（2026-12-06，独立 Babylon 样板待验）
+用户不放弃首款共同创作，授权小规模纯Babylon独立实验；明确反馈色彩不够多巴胺、缺记忆点/新鲜玩法、开始卡顿。基线main 024f83357344b4ec4a2ca73b9e27e5e1ce748740，已合并PR104与9/9同树证据，归档e6325eaa62d83353c5496abfb9c73908212c7029。原main/正式APK/版本13.6-RC1/协议6/存档/生产保持不动；新分支 experiment/project-fun-babylon。GENESIS0单引擎可逆纵切：已有Babylon9.38.1同源固定运行时及原生雕塑证据，取消实验中的Three桥接、旧游戏启动和双引擎，不迁移原游戏。入口src/fun/index.html，独立Dockerfile（仅Babylon/雕塑/静态页）与README测试端口18081，未实际构建独立镜像；不自动部署、不使用Codex、不重打APK。
+实现子提交 81e866f0d39f63f53c812101945278c2bf1050e9：彩虹岛原创新路线彩带、海岛棕榈糖果岛、三色门及移动摆锤；鸭子水路减速免疫、魔毯升空越障、购物车冲刺/转向滞后，七次专属门速度奖励，自动油门与左右/技能、三对手同规则无追赶作弊、2100m/90秒模拟时限、暂停/重赛/换座驾；无养成、无旧存档读写、无旧服务/网络、无SW。单Babylon Engine及Scene、三玩家中档+三AI低档预建、材质预编译、场景复用、静态按材质合批、10条复用速度线、接触阴影、平滑镜头、原创短提示音；光影保守不加重型后处理，画质仍待实图。帧时间样本、ready及开赛首帧内部测量，极低帧率模拟时间可能慢于墙钟。真实V8执行纯规则：三款专属门、冷却、确定性完整模拟、重赛、摆锤碰撞与魔毯越障，通过4组；JS解析通过，非完整Node/WebGL。
+增加Node原回归入口和release_browser_test首部独立浏览器专项（保留全部旧门禁），真实公共触控、只Babylon请求、旧存档canary、三款固定步同一实际渲染过程专属门/结算/重赛/释放、首帧及资源计数，产物project-fun-*；CI共享新入口及未知路径按原累计FULL，未实际通过。可独立开发和部署测试，不以旧CI冒充新实验。先真实目视/核验实际截图、启动、三款玩法差异、重赛及资源后，交用户实体手机娱乐性评判；不扩18地图/20座驾、不做养成、不合并main。只在证明玩家愿意再来一局后决定后续范围。
+
+以下为前序历史，不是当前任务。
 
 ## BABYLON EVOLUTION III · 百变神机（2026-12-06，滚动独立候选待验）
 基线PR103 HEAD 2085a9262d85d62bb4d51a002f01df56ae2940ab/tree e588b6cf02de4b23333ff05f771586fcc2dc174c。PR102 CI47547689420 attempt1与PR103 CI47548688214 attempt1均8/9，Regression/Android等八项通过，Container145760077585/145763255858同一真实失败：release_browser_test.py:1599在异步babylonOpen尚未完成时同步调用babylonNative，Error: Open lab first。两个旧候选均已保留，不取消/修改。实际下载四个ZIP复算SHA256一致：PR102 UI15943704291 b58014d3cbbdae2429146d8129a97ac682edd5c7377e54eb3a02b9d7ad3805f0；PR103 UI15944813254 91b8eb019490220a94baeb65223a0bad61e63bc7c808e6eb2569c631d60c167f，各484条、105张Babylon PNG；checkout15944027457 55c236da10085b577622a55c5e8d06d8f98d6cf6cb551be6eff67581a816096f、15944404270 45d1347b804c9a047a76b35c3aeffae36c31923ee2ef7f1d33e1065bc27936a6，tree与候选相同、full=true，baseRun47543314026。实际目视PR102 II旧样板20图、PR103 VI旧展厅29图及VII三地图9图：旧造型仍有明显简化、马桶后部与座驾背影需要辨识强化；旧QA全部III/IV/V/VI/VII日志通过，VII complete=true。两个产物均无新增EVOLUTION I/II A/B/A、正式新座驾及Chromium换代报告，未到该步骤，不冒称通过。唯一确认失败修复：I/II两处分开evaluate，直接等待原async函数promise，再调用原Native/World/Light/Motion，不改游戏初始化、不延长或减弱门禁。
