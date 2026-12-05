@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {localQA,publicEngineEligible,createEngineAccess} from '../src/engine-access.js';
+import {NATIVE_RACE_MATRIX,EVOLUTION_MOUNTS} from '../src/native-race-matrix.js';
 const base={running:true,map:'road',mount:'sport',raceType:'free',outfit:'classic',camera:'chase'};
 assert(publicEngineEligible(base));
-for(const patch of [{online:true},{paused:true},{finished:true},{hidden:true},{career:true},{practice:true},{tainted:true},{raceType:'classic'},{map:'rift'},{mount:'dragon'},{outfit:'silver'},{camera:'rider'},{running:false}])assert(!publicEngineEligible({...base,...patch}),JSON.stringify(patch));
+assert.equal(NATIVE_RACE_MATRIX.length,20);assert.equal(new Set(NATIVE_RACE_MATRIX.map(x=>x.id)).size,20);assert.equal(NATIVE_RACE_MATRIX.filter(x=>x.raceCandidate).length,20);for(const row of NATIVE_RACE_MATRIX)assert.equal(publicEngineEligible({...base,mount:row.id}),EVOLUTION_MOUNTS.includes(row.id),row.id);
+for(const patch of [{online:true},{paused:true},{finished:true},{hidden:true},{career:true},{practice:true},{tainted:true},{raceType:'classic'},{map:'rift'},{mount:'unknown'},{outfit:'silver'},{camera:'rider'},{running:false}])assert(!publicEngineEligible({...base,...patch}),JSON.stringify(patch));
 assert(localQA({hostname:'localhost',search:'?qa=1'}));assert(!localQA({hostname:'road.frica01.cn',search:'?qa=1&babylon=1'}));assert(!localQA({hostname:'localhost',search:''}));
 let openCount=0,closed=0,visible=false,state='',ready=false,throws=false,ms=0,resolveOpen;
 const lab=()=>({canvas:new EventTarget(),show:x=>{visible=x;},dispose:()=>{closed++;visible=false;},setNative(){},setWorld(){},setLighting(){},setMotion(){},setOptimization(){},ready:()=>ready,draw(){if(throws)throw Error('draw failure');return {activeIndices:12};}});

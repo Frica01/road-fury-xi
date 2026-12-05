@@ -1,6 +1,7 @@
 // Shared presentation adapter; public access and loopback QA separately controlled by game.js. No CDN/save writes/second simulation.
 import {LAB_VERSION,frameContract} from './render-frame.js';
 import {createNativeRig} from './native-rig.js';
+import {nativeRaceMount} from './native-race-matrix.js';
 import {createNativeWorld} from './native-world.js';
 import {createNativeLighting} from './native-lighting.js';
 import {createNativeMotion} from './native-motion.js';
@@ -35,7 +36,7 @@ export async function createBabylonLab(referenceCanvas){
   const instrumentation=new B.SceneInstrumentation(scene);let optimized=false,optimizationPolicy='full';
   // Alternate policies are used solely by fixed-frame loopback QA to isolate a failed full-policy comparison.
   const setOptimization=(on,policy='full')=>{if(!['full','no-batch','no-alias','no-cache'].includes(policy))throw Error('Invalid diagnostic policy');optimized=!!on;optimizationPolicy=optimized?policy:'full';return optimized;};
-  let closed=false,shown=false,stats=null,nativeTier=null,nativeRig=null,worldEnabled=false;
+  let closed=false,shown=false,stats=null,nativeTier=null,nativeRig=null,worldEnabled=false,evolution=false;
   const nativeWorld=createNativeWorld(B,scene),nativeLighting=createNativeLighting(B,scene,sun,sky),nativeMotion=createNativeMotion(B,scene);
   const col=a=>B.Color3.FromArray(a),vec=a=>B.Vector3.FromArray(a);
   function geometry(g){
@@ -62,6 +63,7 @@ export async function createBabylonLab(referenceCanvas){
   }
   function remove(id,row){row.geometry.releaseForMesh(row.mesh,false);row.mesh.dispose(false,false);meshes.delete(id);}
   function clearNative(){nativeRig?.dispose();nativeRig=null;}
+  function setEvolution(on){on=!!on;if(on!==evolution){clearNative();evolution=on;}return evolution;}
   function setNative(tier){if(tier!==null&&!['low','mid','high'].includes(tier))throw Error('Invalid native LOD');if(nativeTier!==tier){clearNative();nativeTier=tier;}return nativeTier;}
   function setWorld(on){worldEnabled=!!on;if(!worldEnabled)nativeWorld.clear();return worldEnabled;}
   function draw(frame){
@@ -72,9 +74,9 @@ export async function createBabylonLab(referenceCanvas){
    sun.direction.copyFrom(vec(frame.light.direction));sun.diffuse.copyFrom(col(frame.light.sun));sun.intensity=frame.light.sunIntensity;
    sky.diffuse.copyFrom(col(frame.light.sky));sky.groundColor.copyFrom(col(frame.light.ground));sky.intensity=frame.light.skyIntensity;
    const active=new Set(),geos=new Set(),mats=new Set(),matrix=B.Matrix.Identity();let triangles=0;
-   const nativeActive=!!(nativeTier&&frame.hero?.eligible&&['sport','duck','dragon'].includes(frame.state.mount)&&frame.meshes.some(e=>e.hero));
+   const nativeActive=!!(nativeTier&&frame.hero?.eligible&&nativeRaceMount(frame.state.mount)&&frame.meshes.some(e=>e.hero));
    const motion=nativeMotion.sample(frame,nativeActive);if(motion)camera.fov=frame.camera.fov+motion.fovDelta;
-   if(nativeActive){if(!nativeRig||nativeRig.audit().id!==frame.state.mount){clearNative();nativeRig=createNativeRig(B,scene,frame.state.mount,nativeTier);}nativeRig.pose(frame.state,frame.hero.matrix,motion);}else clearNative();
+   if(nativeActive){if(!nativeRig||nativeRig.audit().id!==frame.state.mount){clearNative();nativeRig=createNativeRig(B,scene,frame.state.mount,nativeTier,evolution);}nativeRig.pose(frame.state,frame.hero.matrix,motion);}else clearNative();
    const roadReplacement=worldEnabled?nativeWorld.update(frame):new Set();
    const eligible=frame.meshes.filter(entry=>!roadReplacement.has(entry.id)&&!(nativeActive&&entry.hero));
    const plan=planBridge(eligible,aliases,optimized,optimizationPolicy),frameMaterials=new Map();let materialWrites=0;
@@ -105,24 +107,25 @@ export async function createBabylonLab(referenceCanvas){
    for(const [id,m] of materials)if(!mats.has(id)){m.dispose(false,false);materials.delete(id);}
    cleanRoadTextures();nativeLighting.apply(frame);scene.render();
    stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled,lighting:nativeLighting.audit(),motion:nativeMotion.audit(),cameraFov:camera.fov,asphalt:{textures:asphaltTextures.size,ready:[...asphaltTextures.values()].filter(t=>t.isReady()).length,meshes:[...meshes.values()].filter(row=>row.mesh.material?.albedoTexture&&row.mesh.material.albedoTexture.name.startsWith('rf-bridge:')).length},performance:{...plan.audit,prayerFlags,materialWrites,sourceMeshes:eligible.length,drawCalls:instrumentation.drawCallsCounter.current}};
+   canvas.dataset.nativeMount=stats.native?.id||'';canvas.dataset.evolution=String(!!stats.native?.evolution);
    return {...stats};
   }
   function suspendPresentation(){
    if(!stats&&!meshes.size&&!nativeRig&&!nativeWorld.audit().ownedMeshes&&!nativeLighting.audit().grade&&!nativeMotion.audit().ownedMeshes)return;
    nativeMotion.suspend();nativeWorld.clear();nativeLighting.suspend();clearNative();
-   for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();cleanRoadTextures(true);aliases.clear();stats=null;
+   for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();cleanRoadTextures(true);aliases.clear();stats=null;delete canvas.dataset.nativeMount;delete canvas.dataset.evolution;
   }
   function show(on){if(closed)return;shown=!!on;canvas.style.visibility=shown?'visible':'hidden';referenceCanvas.style.visibility=shown?'hidden':'';}
   function dispose(){if(closed)return;show(false);closed=true;instrumentation.dispose();aliases.clear();nativeMotion.dispose();nativeLighting.dispose();clearNative();nativeWorld.clear();for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();cleanRoadTextures(true);scene.dispose();engine.dispose();canvas.remove();}
   async function preview(id,tier,angle=0,t=0){
    if(closed)throw Error('Disposed');const sample=new B.Scene(engine);sample.useRightHandedSystem=true;sample.clearColor.set(.12,.17,.24,1);let rig;
-   try{const c=new B.FreeCamera('studio-camera',new B.Vector3(Math.sin(angle)*5.4,2.8,Math.cos(angle)*5.4),sample);c.setTarget(new B.Vector3(0,1.12,0));c.fov=.74;sample.activeCamera=c;const h=new B.HemisphericLight('studio-fill',new B.Vector3(0,1,0),sample);h.intensity=2;h.groundColor.set(.32,.37,.45);const k=new B.DirectionalLight('studio-key',new B.Vector3(-.5,-1,-.6),sample);k.intensity=3;const rim=new B.DirectionalLight('studio-rim',new B.Vector3(.8,-.45,.5),sample);rim.intensity=1.4;rig=createNativeRig(B,sample,id,tier);rig.pose({d:t*.92,v:8,raceSeconds:t});
+   try{const c=new B.FreeCamera('studio-camera',new B.Vector3(Math.sin(angle)*5.4,2.8,Math.cos(angle)*5.4),sample);c.setTarget(new B.Vector3(0,1.12,0));c.fov=.74;sample.activeCamera=c;const h=new B.HemisphericLight('studio-fill',new B.Vector3(0,1,0),sample);h.intensity=2;h.groundColor.set(.32,.37,.45);const k=new B.DirectionalLight('studio-key',new B.Vector3(-.5,-1,-.6),sample);k.intensity=3;const rim=new B.DirectionalLight('studio-rim',new B.Vector3(.8,-.45,.5),sample);rim.intensity=1.4;rig=createNativeRig(B,sample,id,tier,evolution);rig.pose({d:t*.92,v:8,raceSeconds:t});
     // Fit all actual posed bounds, including tall hanging riders and broad wings.
     const bounds=rig.root.getHierarchyBoundingVectors(true),center=bounds.min.add(bounds.max).scale(.5),radius=bounds.max.subtract(bounds.min).length()*.5;
     const aspect=Math.max(.1,engine.getRenderWidth()/engine.getRenderHeight()),half=Math.min(c.fov*.5,Math.atan(Math.tan(c.fov*.5)*aspect)),distance=Math.max(3,radius/Math.sin(half)*1.12);
     c.position.copyFrom(center.add(new B.Vector3(Math.sin(angle),.24,Math.cos(angle)).normalize().scale(distance)));c.setTarget(center);
     await sample.whenReadyAsync();const times=[];for(let i=0;i<4;i++){const start=performance.now();sample.render();const png=canvas.toDataURL('image/png');if(i)times.push(performance.now()-start);if(i===3)return {png,times,audit:rig.audit(),pixels:[canvas.width,canvas.height],activeIndices:sample.getActiveIndices()};}}finally{rig?.dispose();sample.dispose();}
   }
-  return {draw,show,dispose,canvas,setNative,setWorld,setOptimization,suspendPresentation,setLighting:nativeLighting.setTier,setMotion:nativeMotion.setTier,suspendMotion:nativeMotion.suspend,suspendWorld:()=>nativeWorld.clear(),preview,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,asphaltTextures:asphaltTextures.size,world:nativeWorld.audit(),lighting:nativeLighting.audit(),motion:nativeMotion.audit(),aliases:aliases.audit(),optimized,webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
+  return {draw,show,dispose,canvas,setNative,setEvolution,setWorld,setOptimization,suspendPresentation,setLighting:nativeLighting.setTier,setMotion:nativeMotion.setTier,suspendMotion:nativeMotion.suspend,suspendWorld:()=>nativeWorld.clear(),preview,ready:()=>scene.isReady(),report:()=>({closed,shown,meshes:meshes.size,geometries:geometries.size,materials:materials.size,stats,asphaltTextures:asphaltTextures.size,world:nativeWorld.audit(),lighting:nativeLighting.audit(),motion:nativeMotion.audit(),aliases:aliases.audit(),optimized,webgpuCapability:!!navigator.gpu,webgpuEnabled:false})};
  }catch(e){scene?.dispose();engine?.dispose();canvas.remove();throw e;}
 }

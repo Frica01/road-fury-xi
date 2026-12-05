@@ -1256,7 +1256,7 @@ with sync_playwright() as p:
     lab=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36')
     try:
         lab.set_default_timeout(30000)
-        lab.add_init_script("localStorage.setItem('roadfury8',JSON.stringify({cash:300,level:0,stage:0,vehicle:'sport'}))")
+        lab.add_init_script("localStorage.setItem('roadfury8',JSON.stringify({cash:300,level:0,stage:0,vehicle:'sport',mounts:['horse','dragon','sword','broom','carpet','owl','eagle','hover','chair','fish','banana','cart','shuttle','toilet','bath']}))")
         lab.goto(base+'/?qa=1&babylon=1',wait_until='domcontentloaded',timeout=120000)
         lab.wait_for_function('window.roadEngineReady===true && !!roadQA.babylonOpen',timeout=120000)
         stored=lab.evaluate("JSON.stringify({...localStorage})")
@@ -1591,6 +1591,128 @@ with sync_playwright() as p:
         assert lab.evaluate("JSON.stringify({...localStorage})")==stored
         print('PASS native motion same authoritative state, curve slip, actual sport flight, duck air fixture, boost, reduced motion and owner cleanup',flush=True)
 
+        # EVOLUTION I: identical authoritative frame, original native art / evolved / restored.
+        evolution_report=[]
+        for mount in ('sport','duck','horse','dragon'):
+            lab.evaluate("""mount=>{roadQA.menu();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",mount)
+            assert lab.evaluate('roadQA.babylonState().mount')==mount
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('high');roadQA.babylonWorld(true);roadQA.babylonLight('high');roadQA.babylonMotion('high')")
+            runs=[]
+            for label,evolved in (('a-original',False),('b-evolved',True),('a-restored',False)):
+                lab.evaluate('on=>roadQA.babylonEvolution(on)',evolved)
+                out=lab.evaluate('roadQA.babylonEvidence()')
+                assert out['state']==out['after'] and out['state']['mount']==mount
+                native=out['babylon']['native']
+                assert native and native['id']==mount and native['evolution']==evolved and native['triangles']<90000
+                assert out['babylon']['activeIndices']>0 and len(out['babylon']['times'])==3
+                (ux_evidence/f'evolution-i-{mount}-{label}-race.png').write_bytes(base64.b64decode(out['babylon'].pop('png').split(',',1)[1]))
+                out['three'].pop('png')
+                studio=lab.evaluate("args=>roadQA.babylonStudio(...args)",[mount,'high',0,.35])
+                assert studio['activeIndices']>0 and studio['audit']['evolution']==evolved
+                (ux_evidence/f'evolution-i-{mount}-{label}-close.png').write_bytes(base64.b64decode(studio.pop('png').split(',',1)[1]))
+                runs.append({'label':label,'race':out,'close':studio})
+            assert runs[0]['race']['state']==runs[1]['race']['state']==runs[2]['race']['state']
+            assert runs[0]['race']['babylon']['native']==runs[2]['race']['babylon']['native']
+            assert runs[1]['race']['babylon']['native']['triangles']<=runs[0]['race']['babylon']['native']['triangles']*1.18
+            closed=lab.evaluate('roadQA.babylonClose()')
+            assert closed['closed'] and closed['meshes']==closed['geometries']==closed['materials']==0 and closed['world']['ownedMeshes']==0
+            evolution_report.append({'mount':mount,'runs':runs,'dispose':closed})
+            (ux_evidence/'evolution-i-race-report.json').write_text(json.dumps({'schema':1,'complete':len(evolution_report)==4,'backend':'software WebGL2; fixed state; wall-clock render + PNG readback, not hardware GPU/FPS','cases':evolution_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS four evolved native race and close A/B/A cases, unchanged state and save, bounded geometry and disposal',flush=True)
+
+        # EVOLUTION II: identical authoritative frame, original native art / evolved / restored.
+        evolution_report=[]
+        for mount in ('cloud','sword','broom','carpet','owl','eagle'):
+            lab.evaluate("""mount=>{roadQA.menu();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true,shield:0});roadQA.step(4);roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12);}""",mount)
+            assert lab.evaluate('roadQA.babylonState().mount')==mount and lab.evaluate('roadQA.babylonState().boost')
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('high');roadQA.babylonWorld(true);roadQA.babylonLight('high');roadQA.babylonMotion('high')")
+            runs=[]
+            for label,evolved in (('a-original',False),('b-evolved',True),('a-restored',False)):
+                lab.evaluate('on=>roadQA.babylonEvolution(on)',evolved)
+                out=lab.evaluate('roadQA.babylonEvidence()')
+                assert out['state']==out['after'] and out['state']['mount']==mount
+                native=out['babylon']['native']
+                assert native and native['id']==mount and native['evolution']==evolved and native['triangles']<90000
+                assert out['babylon']['activeIndices']>0 and len(out['babylon']['times'])==3
+                (ux_evidence/f'evolution-ii-{mount}-{label}-race.png').write_bytes(base64.b64decode(out['babylon'].pop('png').split(',',1)[1]))
+                assert out['babylon']['motion']['profile']['boost'] and out['babylon']['motion']['smoke']==out['babylon']['motion']['flame']==0,out['babylon']['motion']
+                out['three'].pop('png')
+                studio=lab.evaluate("args=>roadQA.babylonStudio(...args)",[mount,'high',0,.35])
+                assert studio['activeIndices']>0 and studio['audit']['evolution']==evolved
+                (ux_evidence/f'evolution-ii-{mount}-{label}-close.png').write_bytes(base64.b64decode(studio.pop('png').split(',',1)[1]))
+                row={'label':label,'race':out,'close':studio}
+                if evolved:
+                    side=lab.evaluate("args=>roadQA.babylonStudio(...args)",[mount,'high',2.45,.65])
+                    assert side['activeIndices']>0 and side['audit']['evolution']
+                    (ux_evidence/f'evolution-ii-{mount}-b-evolved-angle.png').write_bytes(base64.b64decode(side.pop('png').split(',',1)[1]))
+                    row['angle']=side
+                runs.append(row)
+            assert runs[0]['race']['state']==runs[1]['race']['state']==runs[2]['race']['state']
+            assert runs[0]['race']['babylon']['native']==runs[2]['race']['babylon']['native']
+            assert runs[1]['race']['babylon']['native']['triangles']<=runs[0]['race']['babylon']['native']['triangles']*1.18
+            lab.evaluate("roadQA.babylonEvolution(true);roadQA.keys('shift',false);roadQA.keys('w',false)")
+            lab.emulate_media(reduced_motion='reduce')
+            reduced=lab.evaluate('roadQA.babylonEvidence()')
+            assert reduced['state']['reduced'] and reduced['babylon']['motion']['ownedMeshes']==0
+            lab.emulate_media(reduced_motion='no-preference')
+            closed=lab.evaluate('roadQA.babylonClose()')
+            assert closed['motion']['ownedMeshes']==0 and closed['asphaltTextures']==0
+            assert closed['closed'] and closed['meshes']==closed['geometries']==closed['materials']==0 and closed['world']['ownedMeshes']==0
+            evolution_report.append({'mount':mount,'runs':runs,'dispose':closed})
+            (ux_evidence/'evolution-ii-race-report.json').write_text(json.dumps({'schema':1,'complete':len(evolution_report)==6,'backend':'software WebGL2; fixed state; wall-clock render + PNG readback, not hardware GPU/FPS','cases':evolution_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS six evolved flight race and close A/B/A cases, unchanged state and save, bounded geometry and disposal',flush=True)
+
+        # EVOLUTION III: identical authoritative frame, original native art / evolved / restored.
+        evolution_report=[]
+        for mount in ('cruiser','hover','trike','shuttle','chair','fish','toilet','banana','cart','bath'):
+            lab.evaluate("""mount=>{roadQA.menu();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true,shield:0});roadQA.step(4);roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12);}""",mount)
+            assert lab.evaluate('roadQA.babylonState().mount')==mount and lab.evaluate('roadQA.babylonState().boost')
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('high');roadQA.babylonWorld(true);roadQA.babylonLight('high');roadQA.babylonMotion('high')")
+            runs=[]
+            for label,evolved in (('a-original',False),('b-evolved',True),('a-restored',False)):
+                lab.evaluate('on=>roadQA.babylonEvolution(on)',evolved)
+                out=lab.evaluate('roadQA.babylonEvidence()')
+                assert out['state']==out['after'] and out['state']['mount']==mount
+                native=out['babylon']['native']
+                assert native and native['id']==mount and native['evolution']==evolved and native['triangles']<90000
+                assert out['babylon']['activeIndices']>0 and len(out['babylon']['times'])==3
+                (ux_evidence/f'evolution-iii-{mount}-{label}-race.png').write_bytes(base64.b64decode(out['babylon'].pop('png').split(',',1)[1]))
+                fx=out['babylon']['motion']
+                assert fx['profile']['boost'],fx
+                if mount not in ('cruiser','trike'): assert fx['flame']==0,fx
+                if mount in ('hover','shuttle','fish'): assert fx['smoke']==0,fx
+                out['three'].pop('png')
+                studio=lab.evaluate("args=>roadQA.babylonStudio(...args)",[mount,'high',0,.35])
+                assert studio['activeIndices']>0 and studio['audit']['evolution']==evolved
+                (ux_evidence/f'evolution-iii-{mount}-{label}-close.png').write_bytes(base64.b64decode(studio.pop('png').split(',',1)[1]))
+                row={'label':label,'race':out,'close':studio}
+                if evolved:
+                    side=lab.evaluate("args=>roadQA.babylonStudio(...args)",[mount,'high',2.45,.65])
+                    assert side['activeIndices']>0 and side['audit']['evolution']
+                    (ux_evidence/f'evolution-iii-{mount}-b-evolved-angle.png').write_bytes(base64.b64decode(side.pop('png').split(',',1)[1]))
+                    row['angle']=side
+                runs.append(row)
+            assert runs[0]['race']['state']==runs[1]['race']['state']==runs[2]['race']['state']
+            assert runs[0]['race']['babylon']['native']==runs[2]['race']['babylon']['native']
+            assert runs[1]['race']['babylon']['native']['triangles']<=runs[0]['race']['babylon']['native']['triangles']*1.18
+            lab.evaluate("roadQA.babylonEvolution(true);roadQA.keys('shift',false);roadQA.keys('w',false)")
+            lab.emulate_media(reduced_motion='reduce')
+            reduced=lab.evaluate('roadQA.babylonEvidence()')
+            assert reduced['state']['reduced'] and reduced['babylon']['motion']['ownedMeshes']==0
+            lab.emulate_media(reduced_motion='no-preference')
+            closed=lab.evaluate('roadQA.babylonClose()')
+            assert closed['motion']['ownedMeshes']==0 and closed['asphaltTextures']==0
+            assert closed['closed'] and closed['meshes']==closed['geometries']==closed['materials']==0 and closed['world']['ownedMeshes']==0
+            evolution_report.append({'mount':mount,'runs':runs,'dispose':closed})
+            (ux_evidence/'evolution-iii-race-report.json').write_text(json.dumps({'schema':1,'complete':len(evolution_report)==10,'backend':'software WebGL2; fixed state; wall-clock render + PNG readback, not hardware GPU/FPS','cases':evolution_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS ten evolved mechanical/comic race and close A/B/A cases, unchanged state and save, bounded geometry and disposal',flush=True)
+
 
 
     finally:
@@ -1707,4 +1829,103 @@ with sync_playwright() as p:
         raise
     finally:
         access.close()
+    # Actual public non-QA entry, with owned fixture mounts; require the real native adapter, not only the HUD.
+    public_mounts=[]
+    for mount in ('horse','dragon'):
+        real=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 RoadFuryXIAndroid/4')
+        try:
+            real.add_init_script("localStorage.setItem('roadfury8',JSON.stringify({cash:0,vehicle:"+json.dumps(mount)+",mounts:['horse','dragon'],outfit:'classic'}));localStorage.setItem('rf11settings',JSON.stringify({scene:'road',raceType:'free',quality:'low',cameraMode:'chase',renderEngine:'babylon',musicVolume:0,engineVolume:0,effectsVolume:0,autoGas:false}))")
+            real.goto(base+'/',wait_until='domcontentloaded',timeout=120000)
+            real.wait_for_function('window.roadEngineReady===true',timeout=120000)
+            assert real.evaluate('typeof window.roadQA')=='undefined'
+            assert real.locator('#vehicleChoice').input_value()==mount and real.locator('#renderEngine').input_value()=='babylon'
+            assert real.locator('#babylonLabCanvas').count()==0
+            real.locator('#start').tap()
+            condition="id=>document.querySelector('#renderEngineHUD').dataset.state==='babylon' && document.querySelector('#babylonLabCanvas')?.dataset.nativeMount===id && document.querySelector('#babylonLabCanvas')?.dataset.evolution==='true' && getComputedStyle(document.querySelector('#babylonLabCanvas')).visibility==='visible'"
+            deadline=time.monotonic()+120
+            while True:
+                assert deadline>time.monotonic(),mount+' stable native public screenshot timed out'
+                real.wait_for_function(condition,arg=mount,timeout=max(1,int((deadline-time.monotonic())*1000)))
+                real.screenshot(path=str(ux_evidence/f'evolution-i-public-{mount}.png'),timeout=min(90000,max(1,int((deadline-time.monotonic())*1000))))
+                if real.evaluate(condition,mount):break
+            real.locator('#touch button[data-key="escape"]').tap()
+            real.wait_for_function("document.querySelector('#racePause')?.open === true")
+            real.locator('#raceExit').tap();real.locator('#raceConfirmAccept').tap()
+            real.wait_for_function("!document.querySelector('#babylonLabCanvas')&&!document.querySelector('#racePause').open&&!document.body.classList.contains('playing')")
+            public_mounts.append({'mount':mount,'nativeEvolved':True,'qaAbsent':True,'disposed':True})
+            (ux_evidence/'evolution-i-public-mounts.json').write_text(json.dumps(public_mounts,indent=2))
+        except Exception:
+            real.screenshot(path=str(ux_evidence/f'evolution-i-public-{mount}-failure.png'),timeout=15000)
+            raise
+        finally:
+            real.close()
+    print('PASS public evolved horse and dragon actual native draw, menu disposal',flush=True)
+    # Actual public non-QA entry, with owned fixture mounts; require the real native adapter, not only the HUD.
+    public_mounts=[]
+    for mount in ('cloud','sword','broom','carpet','owl','eagle'):
+        real=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 RoadFuryXIAndroid/4')
+        world={'cloud':'road','sword':'road','broom':'jungle','carpet':'jungle','owl':'tibet','eagle':'tibet'}[mount]
+        try:
+            real.add_init_script("localStorage.setItem('roadfury8',JSON.stringify({cash:0,vehicle:"+json.dumps(mount)+",mounts:['horse','dragon','sword','broom','carpet','owl','eagle'],outfit:'classic'}));localStorage.setItem('rf11settings',JSON.stringify({scene:"+json.dumps(world)+",raceType:'free',quality:'low',cameraMode:'chase',renderEngine:'babylon',musicVolume:0,engineVolume:0,effectsVolume:0,autoGas:false}))")
+            real.goto(base+'/',wait_until='domcontentloaded',timeout=120000)
+            real.wait_for_function('window.roadEngineReady===true',timeout=120000)
+            assert real.evaluate('typeof window.roadQA')=='undefined'
+            assert real.locator('#vehicleChoice').input_value()==mount and real.locator('#renderEngine').input_value()=='babylon'
+            assert real.locator('#babylonLabCanvas').count()==0
+            assert real.locator('[data-scene][aria-pressed=true]').get_attribute('data-scene')==world
+            real.locator('#start').tap()
+            condition="id=>document.querySelector('#renderEngineHUD').dataset.state==='babylon' && document.querySelector('#babylonLabCanvas')?.dataset.nativeMount===id && document.querySelector('#babylonLabCanvas')?.dataset.evolution==='true' && getComputedStyle(document.querySelector('#babylonLabCanvas')).visibility==='visible'"
+            deadline=time.monotonic()+120
+            while True:
+                assert deadline>time.monotonic(),mount+' stable native public screenshot timed out'
+                real.wait_for_function(condition,arg=mount,timeout=max(1,int((deadline-time.monotonic())*1000)))
+                real.screenshot(path=str(ux_evidence/f'evolution-ii-public-{mount}.png'),timeout=min(90000,max(1,int((deadline-time.monotonic())*1000))))
+                if real.evaluate(condition,mount):break
+            real.locator('#touch button[data-key="escape"]').tap()
+            real.wait_for_function("document.querySelector('#racePause')?.open === true")
+            real.locator('#raceExit').tap();real.locator('#raceConfirmAccept').tap()
+            real.wait_for_function("!document.querySelector('#babylonLabCanvas')&&!document.querySelector('#racePause').open&&!document.body.classList.contains('playing')")
+            public_mounts.append({'mount':mount,'world':world,'nativeEvolved':True,'qaAbsent':True,'disposed':True})
+            (ux_evidence/'evolution-ii-public-mounts.json').write_text(json.dumps(public_mounts,indent=2))
+        except Exception:
+            real.screenshot(path=str(ux_evidence/f'evolution-ii-public-{mount}-failure.png'),timeout=15000)
+            raise
+        finally:
+            real.close()
+    print('PASS public six evolved flight mounts actual native draw, menu disposal',flush=True)
+    # Actual public non-QA entry, with owned fixture mounts; require the real native adapter, not only the HUD.
+    public_mounts=[]
+    for mount in ('cruiser','hover','trike','shuttle','chair','fish','toilet','banana','cart','bath'):
+        real=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 RoadFuryXIAndroid/4')
+        world={'cruiser':'road','hover':'road','trike':'jungle','shuttle':'tibet','chair':'road','fish':'jungle','toilet':'tibet','banana':'road','cart':'jungle','bath':'tibet'}[mount]
+        try:
+            real.add_init_script("localStorage.setItem('roadfury8',JSON.stringify({cash:0,vehicle:"+json.dumps(mount)+",mounts:['horse','dragon','sword','broom','carpet','owl','eagle','hover','chair','fish','banana','cart','shuttle','toilet','bath'],outfit:'classic'}));localStorage.setItem('rf11settings',JSON.stringify({scene:"+json.dumps(world)+",raceType:'free',quality:'low',cameraMode:'chase',renderEngine:'babylon',musicVolume:0,engineVolume:0,effectsVolume:0,autoGas:false}))")
+            real.goto(base+'/',wait_until='domcontentloaded',timeout=120000)
+            real.wait_for_function('window.roadEngineReady===true',timeout=120000)
+            assert real.evaluate('typeof window.roadQA')=='undefined'
+            assert real.locator('#vehicleChoice').input_value()==mount and real.locator('#renderEngine').input_value()=='babylon'
+            assert real.locator('#babylonLabCanvas').count()==0
+            assert real.locator('[data-scene][aria-pressed=true]').get_attribute('data-scene')==world
+            real.locator('#start').tap()
+            condition="id=>document.querySelector('#renderEngineHUD').dataset.state==='babylon' && document.querySelector('#babylonLabCanvas')?.dataset.nativeMount===id && document.querySelector('#babylonLabCanvas')?.dataset.evolution==='true' && getComputedStyle(document.querySelector('#babylonLabCanvas')).visibility==='visible'"
+            deadline=time.monotonic()+120
+            while True:
+                assert deadline>time.monotonic(),mount+' stable native public screenshot timed out'
+                real.wait_for_function(condition,arg=mount,timeout=max(1,int((deadline-time.monotonic())*1000)))
+                real.screenshot(path=str(ux_evidence/f'evolution-iii-public-{mount}.png'),timeout=min(90000,max(1,int((deadline-time.monotonic())*1000))))
+                if real.evaluate(condition,mount):break
+            real.locator('#touch button[data-key="escape"]').tap()
+            real.wait_for_function("document.querySelector('#racePause')?.open === true")
+            real.locator('#raceExit').tap();real.locator('#raceConfirmAccept').tap()
+            real.wait_for_function("!document.querySelector('#babylonLabCanvas')&&!document.querySelector('#racePause').open&&!document.body.classList.contains('playing')")
+            public_mounts.append({'mount':mount,'world':world,'nativeEvolved':True,'qaAbsent':True,'disposed':True})
+            (ux_evidence/'evolution-iii-public-mounts.json').write_text(json.dumps(public_mounts,indent=2))
+        except Exception:
+            real.screenshot(path=str(ux_evidence/f'evolution-iii-public-{mount}-failure.png'),timeout=15000)
+            raise
+        finally:
+            real.close()
+    print('PASS public ten evolved mechanical/comic mounts actual native draw, menu disposal',flush=True)
+    from pwa_upgrade_browser import exercise_upgrade
+    exercise_upgrade(browser,ux_evidence)
     browser.close()

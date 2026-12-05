@@ -1,6 +1,7 @@
 // Presentation only. No authority over simulation, saves or QA hooks.
+import {nativeRaceMount,nativeRaceMap} from './native-race-matrix.js';
 export function localQA(location){return ['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('qa')==='1';}
-export function publicEngineEligible(s){return !!(s.running&&!s.online&&!s.paused&&!s.finished&&!s.hidden&&!s.career&&!s.practice&&!s.tainted&&s.raceType==='free'&&['road','jungle','tibet'].includes(s.map)&&['sport','duck'].includes(s.mount)&&s.outfit==='classic'&&s.camera==='chase');}
+export function publicEngineEligible(s){return !!(s.running&&!s.online&&!s.paused&&!s.finished&&!s.hidden&&!s.career&&!s.practice&&!s.tainted&&s.raceType==='free'&&nativeRaceMap(s.map)&&nativeRaceMount(s.mount)&&s.outfit==='classic'&&s.camera==='chase');}
 export function createEngineAccess({open,restore,status,now=()=>performance.now(),timeout=30000}){
  let preference='three',active=null,pending=null,failed=false,tier=null,started=0;
  function release(){

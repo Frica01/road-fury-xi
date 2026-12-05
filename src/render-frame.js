@@ -1,9 +1,10 @@
 // REBIRTH I: engine-neutral read-only boundary; never integrates physics or owns saves.
+import {nativeRaceMount,nativeRaceMap} from './native-race-matrix.js';
 export const LAB_VERSION='9.38.1';
 export function labAllowed(location){
  return ['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('qa')==='1';
 }
-export function labRace(s){return s.running&&!s.online&&['road','jungle','tibet'].includes(s.map)&&s.raceType==='free'&&['sport','duck'].includes(s.mount);}
+export function labRace(s){return s.running&&!s.online&&nativeRaceMap(s.map)&&s.raceType==='free'&&nativeRaceMount(s.mount);}
 export function raceFrame({d,x,v,jumpY,down,contacts,mount,map,raceType,running,online,nitro,steer,raceSeconds,slip=0,jumpV=0,boost=false,active=false,reduced=false}){
  if(![d,x,v,jumpY,down,contacts,nitro,steer,raceSeconds,slip,jumpV].every(Number.isFinite))throw Error('Non-finite race frame');
  return Object.freeze({d,x,v,jumpY,down,contacts,mount,map,raceType,running:!!running,online:!!online,nitro,steer,raceSeconds,slip,jumpV,boost:!!boost,active:!!active,reduced:!!reduced});
