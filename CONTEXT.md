@@ -1,6 +1,12 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：NEXT GEN REVOLUTION III · 光影入画（独立累计候选，待验）；历史GRAPHICS已按授权合并main，不再恢复独立冻结。
+> 当前权威任务：NEXT GEN REVOLUTION FINAL · 浑然天成（独立候选正式冻结，精确源码PR86 HEAD不变）；历史GRAPHICS已按授权合并main，不再恢复独立冻结。
+
+## NEXT GEN REVOLUTION FINAL · 浑然天成（2026-12-05，正式冻结独立候选）
+冻结精确源码 PR86 / nextgen-revolution/03-lighting HEAD ec120fbb62662791137f016d6f1492dd51a2c0d6，tree 3de482c1d4519c31fd170048cd9e216d444584a8，base main ff2d7db8eb4eb2635c44dfaa7d457267a6ea2f52；实际CI checkout 6e3074567605c733e14e5fa0dc6f8cb22d8e1e7b 同树、双亲对应base/head。CI47508278411 attempt1 completed success，9/9必要作业通过：FAST145637455814、container145637562183、HTTPS145637562196、APK145637562211、PWA145637562243、regression145637562265、balance145637562371、Android debug145637562666、emulator145637855213。共享渲染/启动与前序未闭合FULL使SMART实际fallback FULL，不降低原门禁、不跨树拼接。实际容器日志确认无Import Map WebGL启动、18世界free+公路其他4模式、低中档原几何/材质恢复、六次真实渲染生命周期零遗留chunk及context loss、三视口双触、Docker历史SHA回滚和真实存档持久化均通过；前序启动TDZ、缓存不一致、旧VM夹具失败闭合。
+实际下载UI ZIP15928845171，109136605 bytes，431文件，复算SHA256 2c04a012f1a7ca80e9dc43e934b49ee2e985e1ecf6c4fc1c9bbd2491c9ff9bd9；解码并逐组目视全部I 30、II 18、III 18张共66张实际Canvas截图（22组A/B/A，按原分辨率排列、低分辨率车库放大用于检查），逐像素比较22/22 A/A完全一致。I 10组调用数均不变，正常/近景sport+7344面、duck/dragon各+3928面；车库sport+7344、duck+9488、dragon+8932、classic+2904面，恢复原计数。II 6组绘制、三角、纹理26全部相等；III 6组绘制、三角、纹理26全部相等，天气阶段day/storm/dawn/night/dusk真实匹配，低中档恢复通过。视觉观察：鸭/龙/骑手/摩托主体剪影和曲面略有变化，仍为简洁低多边形卡通，正常追尾差异细微；雪山固定机位II实际A/B差异仅1像素，非显著景观改善；III光影差异温和，未观察到新增明显破图/遮挡，车库原图分辨率较小，不证明高清商业级或动画全姿势目视。原既定自动化门禁通过，无确认需修缺陷，不主动追加美术。
+实际下载performance ZIP15928790212，11399 bytes，复算SHA256 6986b076f3821b3bceb29d6c9190a08d25a9e8a566f961b2fd9bcf89f511308d；rf-performance.json complete=true，18/18 SwiftShader smoke，640×360，sport，12世界eco+road六其他档，secondsPerCase=0，FPS 2.16888–14.99813、平均draw calls 228.8–647.4，均退出chunks/pending/contextLost=0；短采样/软件渲染，非硬件GPU、真机长时帧率或发热证明，不声称性能提升。原正式APK versionCode4/sha256 fa2cd7cee8306a470fa8715c93c102d142f980b5dceacd8cba58f643a0c7ec71及版本13.6-RC1、协议6不变。
+为满足用户保留精确HEAD，本轮仅在独立归档分支 nextgen-revolution/final-archive（以已验源码为父）更新CONTEXT及开发文档；PR86保持精确源码HEAD，不合并main，不修改运行时/测试/CI门禁、不新增功能、不使用Codex、不升级、不重打正式APK、不部署。正式冻结指向上述已验SHA/tree，不把纯文档归档提交称为已跑FULL的新SHA。真机、硬件GPU及生产发布门禁另行授权；无新阶段，无额外开发。
 
 ## NEXT GEN REVOLUTION III · 光影入画（2026-12-05，独立累计样板，待验）
 恢复PR85 HEAD 066b7456f367ae6d6c9574e35e642b726f787f21 tree 56895cfb2ba4194e3eb4ea4825146f99a3cd440d；CI47507748599初查FAST/APK/balance/Android debug成功，emulator运行，container145635912140/HTTPS145635912182/regression145635912180/PWA145635912258失败。真实日志：p112只更新index/sw，pwa.js与tools/smoke.py仍p111，导致烟测和严格缓存一致性失败，容器未到浏览器启动；v132a VM缺qaMode。仅同步四入口资源缓存p113并补原夹具qaMode:false，保留原断言与120s启动门禁，不改CI策略；I/II新截图、启动验证和性能未产生，不能宣称通过。PR84/85原样，历史GRAPHICS实图仅历史基线。
