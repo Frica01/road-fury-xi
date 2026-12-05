@@ -43,6 +43,8 @@
  function ask(worker,type,timeout=90000){return new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();reject(Error('缓存检查超时'));},timeout);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data?.ok?resolve(e.data):reject(Error(e.data?.error||'缓存失败'));};try{worker.postMessage({type},[channel.port2]);}catch(e){clearTimeout(timer);channel.port1.close();reject(e);}});}
  async function refresh(){if(!registration?.active||updating)return;apply.hidden=!registration.waiting;if(registration.waiting){report('发现新版游戏资源。请返回大厅、结束联机并关闭其他游戏页面后，点击更新。存档保留。');return;}try{const r=await ask(registration.active,'RF_STATUS',8000);if(r.version!==cacheVersion){report('新版缓存准备中，请结束比赛后关闭全部游戏页面，再重新打开。');return;}report(r.ready?(navigator.serviceWorker.controller?'离线资源已准备，可断网重新打开游戏。':'资源已准备，请联网刷新一次后再断网。'):'在线游玩按需加载；点击准备离线游戏缓存全部地图、素材和引擎。');prepare.disabled=false;}catch(e){report('缓存状态暂不可用，仍可在线游玩。');}}
  async function checkUpdate(explicit){if(!registration||updating)return;if(!explicit&&Date.now()-lastCheck<15000){await refresh();return;}lastCheck=Date.now();check.disabled=true;try{await registration.update();await refresh();if(explicit&&!registration.waiting&&!registration.installing)report('当前游戏资源已检查；如有新版，准备完成后会显示更新按钮。');}catch(e){if(explicit)report('检查更新失败，请保持联网后重试；现有资源和存档不受影响。');}finally{check.disabled=false;}}
+ // Native Back can dismiss dialogs. Block additional player clicks during activation.
+ document.addEventListener('click',e=>{if(updating){e.preventDefault();e.stopImmediatePropagation();}},true);
  check.onclick=()=>checkUpdate(true);
  apply.onclick=async()=>{
   const worker=registration?.waiting;if(updating||!worker)return refresh();

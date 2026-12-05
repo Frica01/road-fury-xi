@@ -107,12 +107,13 @@ export async function createBabylonLab(referenceCanvas){
    for(const [id,m] of materials)if(!mats.has(id)){m.dispose(false,false);materials.delete(id);}
    cleanRoadTextures();nativeLighting.apply(frame);scene.render();
    stats={backend:'Babylon.js WebGL2',version:LAB_VERSION,meshes:meshes.size,geometries:geometries.size,materials:materials.size,submittedTriangles:triangles,activeIndices:scene.getActiveIndices(),pixels:[canvas.width,canvas.height],skipped:frame.skipped,native:nativeRig?.audit()||null,world:nativeWorld.audit(),worldEnabled,lighting:nativeLighting.audit(),motion:nativeMotion.audit(),cameraFov:camera.fov,asphalt:{textures:asphaltTextures.size,ready:[...asphaltTextures.values()].filter(t=>t.isReady()).length,meshes:[...meshes.values()].filter(row=>row.mesh.material?.albedoTexture&&row.mesh.material.albedoTexture.name.startsWith('rf-bridge:')).length},performance:{...plan.audit,prayerFlags,materialWrites,sourceMeshes:eligible.length,drawCalls:instrumentation.drawCallsCounter.current}};
+   canvas.dataset.nativeMount=stats.native?.id||'';canvas.dataset.evolution=String(!!stats.native?.evolution);
    return {...stats};
   }
   function suspendPresentation(){
    if(!stats&&!meshes.size&&!nativeRig&&!nativeWorld.audit().ownedMeshes&&!nativeLighting.audit().grade&&!nativeMotion.audit().ownedMeshes)return;
    nativeMotion.suspend();nativeWorld.clear();nativeLighting.suspend();clearNative();
-   for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();cleanRoadTextures(true);aliases.clear();stats=null;
+   for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();cleanRoadTextures(true);aliases.clear();stats=null;delete canvas.dataset.nativeMount;delete canvas.dataset.evolution;
   }
   function show(on){if(closed)return;shown=!!on;canvas.style.visibility=shown?'visible':'hidden';referenceCanvas.style.visibility=shown?'hidden':'';}
   function dispose(){if(closed)return;show(false);closed=true;instrumentation.dispose();aliases.clear();nativeMotion.dispose();nativeLighting.dispose();clearNative();nativeWorld.clear();for(const [id,row] of meshes)remove(id,row);for(const g of geometries.values())g.dispose();for(const m of materials.values())m.dispose(false,false);geometries.clear();materials.clear();cleanRoadTextures(true);scene.dispose();engine.dispose();canvas.remove();}
