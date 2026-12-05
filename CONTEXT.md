@@ -1,6 +1,10 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：ENGINE ACCESS · 双擎觉醒（有限解冻，独立候选待验）
+> 当前权威任务：ENGINE ACCESS FINAL · 随心切换（回归契约补验，未冻结）
+
+## ENGINE ACCESS FINAL · 回归契约补验（待验，未冻结）
+PR97 0510fb5bd1c178cae68455521a5e330674481fa1/tree10f3ccb8d71d06543e2dab0f60696c842786a47c，CI47531110842 attempt1 已核实7项成功、Regression145708376837失败、Container145708376798实际WebGL运行中（暂无截图产物）。真实Node22.23.5新增engine_access_test通过；仅两处已确认旧源码结构断言失败：startup_test第18行缺正式renderPublicEngine分支，release_test第46行缺菜单engineAccess.stop。新候选只同步两个断言的完整匹配，原计时/计数/清理/QA/联机顺序不变，并必须包含新分支与释放调用。直接用实际game.js在V8执行两个更新后的整条集成断言成功，非完整npm test。原PR97精确HEAD及进行中CI保留，不取消；新候选无游戏源码变化，原累计FULL未闭合，保留全部门禁。实际移动入口/绘制/回退/释放/公网隔离截图待产物，不合并、不冻结、不升级、不重打APK、不部署、不使用Codex。
+
 
 ## ENGINE ACCESS · 双擎觉醒（2026-12-05，有限解冻，独立候选待验）
 基线main 7f521212d6a6ef062648940df9f077bd82645a5b/tree e40c6da8617ffd929d38df53c38e6283853325e7，PR96 CI47524952489 9/9，冻结档案39a147cb2363c5531cc1d94b52b7ad0109fc283c可追溯；main CI尚未返回运行记录。用户仅授权公开渲染选择，不解冻玩法。Three默认；高级设置图形与性能新增渲染引擎选择、持久化白名单与实际HUD，现有WebView网页同源更新。仅三图（road/jungle/tibet）自由驾驶、sport/duck、经典骑手、追尾、非联机/生涯/练习/娱乐局，其他走Three；暂停/菜单/隐藏/换引擎/失败释放资源，异步过期实例回收，首次实际ready+activeIndices后才显示，超时/上下文丢失/绘制异常回退Three且本会话不自动循环重试，手动切换重试。游戏QA接口收紧为loopback+qa=1，公网不提供固定帧/实验调试API；正式渲染适配器与QA控制独立。画质跟随low/mid/high，开启native/world/light/motion/perf已验路径，原逻辑、经济、存档格式、协议6、版本13.6-RC1、Three0.160.1、Babylon9.38.1及正式APK不变；缓存键p121→p122仅资源换代。新增纯逻辑与真实移动UI、默认/持久化、真实绘制、上下文丢失注入、非支持模式及非loopback QA隔离门禁。共享核心/启动/PWA/渲染依赖保留全部累计FULL，实际产物待CI，不宣称真机或最终验收。不使用Codex、不自动部署、不重打APK、不新增玩法；待新候选必要证据通过后才合并并恢复冻结。
