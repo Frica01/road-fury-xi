@@ -1,8 +1,12 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON REBIRTH V · 风驰电掣（累计候选待验；旧冻结保持）
+> 当前权威任务：BABYLON REBIRTH VI · 万物有灵（累计候选待验；旧冻结保持）
 
 提交前追加真实V8轮胎外法线检查：旧tread索引方向导致环面所有法线向内（high max<0），确认失败后仅反转环面索引；复测high min dot 0.999880，重导出sport GLB，新增三档外法线门禁，三角数与字节数不变。
+
+## BABYLON REBIRTH VI · 万物有灵（2026-12-05，独立累计候选待验）
+父PR91 84c48b3c4d1eb173a4253a0b90388c0a83cc7f64/tree911a8ba0d05112d7c9f5bf377141e873bf571ccf。IV CI47515595271仍8/9，Container145660463696实际WebGL中；V CI47516339488接入前复查FAST/PWA/APK/HTTPS/Balance/Android debug+emulator 7项成功，Regression145662720351、Container145662720369运行。无确认新失败，IV/V真实UI/性能产物未出现；I/II/III地表不可见风险未闭合，不能声称修复、光影或动作视觉通过。保持旧精确HEAD，独立资产/车库不等。
+20原座驾ID、性能、获取、碰撞、存档、协议保持。已有sport/duck/dragon及rider GLB不变；新增17套原创连续曲面/部件与刚性动作，匹配mountProfiles姿态类别、同源三档LOD。新GLB按需生成而非批量二进制入库，避免额外首屏缓存；运行时原生网格非GLB loader/加权骨骼。20套60组实际V8网格，20唯一高档结构，172800姿态、613238顶点/1218352三角面总计，20高档GLB实际生成并核对结构，4旧GLB同V8字节一致；尚无实际美术接触/遮挡或性能验收。新增独立QA只读车库预览（qa=1&babylon=1&garageNative=1）、真实姿态包围盒构图、选择20款/三档/角度，不触碰装备/购买。新增28张真实studio+1车库截图及存档/资源检查，置于路面依赖对照前，待CI。比赛原生替换不扩大，仍sport/duck三图free；其余18款仅studio/车库，接入依赖地面与实际姿态接触核验。资源键p119同步。见docs/babylon-garage-art.md。下一阶段VII按实际性能证据优化共享桥接/实例化/内存，优先闭合道路/光影及动作与模型视觉，不盲目扩大；累计FULL依共享渲染/未闭合风险。保留13.6-RC1/协议6/Three0.160.1，不使用Codex、不合并main、不升级、不重打正式APK、不部署。
 
 ## BABYLON REBIRTH V · 风驰电掣（2026-12-05，独立累计候选待验）
 基线PR90 4e5017641004e59a7bf28aabe3f995cd545ff7ac/tree b154a830273aa6537880a393096b817a64ff4c54。CI47515595271初查7项通过，Regression/Container运行；接入前复查Regression145660463671已成功，8/9通过，原roadshape VM和GLB跨运行时门禁、PWA/HTTPS修复通过；Container145660463696仍在真实WebGL阶段，无IV UI/性能产物，不能确认地表可见性或15图。保持PR90精确HEAD，无新确认失败项，不臆测修复、不等待独立动作任务。I/II/III原缺地面目视风险及实际证据见IV档案，未闭合。

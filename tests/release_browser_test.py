@@ -1248,6 +1248,46 @@ with sync_playwright() as p:
         stored=lab.evaluate("JSON.stringify({...localStorage})")
         lab.evaluate("""()=>{for(const [id,value] of Object.entries({quality:'low',raceType:'free',climateMode:'day'})){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'));}document.querySelector('#autoGas').checked=false;}""")
 
+
+        # VI: independent native showroom evidence, before road-dependent comparisons.
+        lab.evaluate("roadQA.menu();roadQA.start('road');roadQA.step(2)")
+        lab.evaluate('roadQA.babylonOpen()')
+        garage_ids=('sport','cruiser','cloud','hover','trike','shuttle','sword','owl','duck','dragon','chair','fish','horse','broom','carpet','toilet','banana','eagle','cart','bath')
+        garage_report=[]
+        for mount in garage_ids:
+            samples=[]
+            for tier,angle,label in ([('mid',0,'rear'),('high',2.45,'front'),('low',0,'low')] if mount in ('banana','horse','owl','cart') else [('mid',0,'rear')]):
+                out=lab.evaluate("args=>roadQA.babylonStudio(...args)",[mount,tier,angle,.35])
+                assert out['audit']['id']==mount and out['audit']['tier']==tier and out['activeIndices']>0
+                png=base64.b64decode(out.pop('png').split(',',1)[1])
+                assert png[:8]==b'\x89PNG\r\n\x1a\n'
+                (ux_evidence/f'babylon-vi-{mount}-{label}.png').write_bytes(png)
+                samples.append(out)
+            garage_report.append({'mount':mount,'samples':samples})
+        lab.evaluate('roadQA.babylonClose();roadQA.menu()')
+        (ux_evidence/'babylon-vi-garage-report.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2; native studio; no race replacement expansion','cases':garage_report},indent=2))
+        # Separate QA page: actual read-only garage dialog, all options, no equip/unlock.
+        garage=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block')
+        try:
+            garage.goto(base+'/?qa=1&babylon=1&garageNative=1',wait_until='domcontentloaded',timeout=120000)
+            garage.wait_for_function('window.roadEngineReady===true && !!document.querySelector("#babylonGarageOpen")',timeout=120000)
+            garage.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
+            original=garage.evaluate('roadQA.collectionAudit()')
+            garage.locator('#babylonGarageOpen').click(timeout=90000)
+            garage.wait_for_function("document.querySelector('#babylonGarageImage').naturalWidth>0",timeout=120000)
+            assert garage.locator('#babylonGarageMount option').count()==20
+            garage.locator('#babylonGarageMount').select_option('owl')
+            garage.locator('#babylonGarageAngle').select_option('2.45')
+            garage.locator('#babylonGarageRender').click()
+            garage.wait_for_function("document.querySelector('#babylonGarageImage').dataset.mount==='owl' && document.querySelector('#babylonGarageImage').complete",timeout=120000)
+            garage.screenshot(path=str(ux_evidence/'babylon-vi-garage-owl.png'),timeout=90000)
+            garage.locator('#babylonGarageClose').click()
+            assert garage.evaluate('roadQA.collectionAudit()')==original
+            assert garage.evaluate('roadQA.babylonReport()') is None
+        finally:
+            garage.close()
+        print('PASS all 20 native showroom models and real read-only garage UI',flush=True)
+
         # II: actual native studio draws independent of the original scene conversion.
         lab.evaluate("roadQA.start('road');roadQA.step(2)")
         lab.evaluate('roadQA.babylonOpen()')
