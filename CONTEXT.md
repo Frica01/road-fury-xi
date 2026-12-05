@@ -1,6 +1,12 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：BABYLON REBIRTH FINAL · 浑然天成（冻结新增功能，经幡保真修复待验）
+> 当前权威任务：ENGINE ACCESS · 双擎觉醒（有限解冻，独立候选待验）
+
+## ENGINE ACCESS · 双擎觉醒（2026-12-05，有限解冻，独立候选待验）
+基线main 7f521212d6a6ef062648940df9f077bd82645a5b/tree e40c6da8617ffd929d38df53c38e6283853325e7，PR96 CI47524952489 9/9，冻结档案39a147cb2363c5531cc1d94b52b7ad0109fc283c可追溯；main CI尚未返回运行记录。用户仅授权公开渲染选择，不解冻玩法。Three默认；高级设置图形与性能新增渲染引擎选择、持久化白名单与实际HUD，现有WebView网页同源更新。仅三图（road/jungle/tibet）自由驾驶、sport/duck、经典骑手、追尾、非联机/生涯/练习/娱乐局，其他走Three；暂停/菜单/隐藏/换引擎/失败释放资源，异步过期实例回收，首次实际ready+activeIndices后才显示，超时/上下文丢失/绘制异常回退Three且本会话不自动循环重试，手动切换重试。游戏QA接口收紧为loopback+qa=1，公网不提供固定帧/实验调试API；正式渲染适配器与QA控制独立。画质跟随low/mid/high，开启native/world/light/motion/perf已验路径，原逻辑、经济、存档格式、协议6、版本13.6-RC1、Three0.160.1、Babylon9.38.1及正式APK不变；缓存键p121→p122仅资源换代。新增纯逻辑与真实移动UI、默认/持久化、真实绘制、上下文丢失注入、非支持模式及非loopback QA隔离门禁。共享核心/启动/PWA/渲染依赖保留全部累计FULL，实际产物待CI，不宣称真机或最终验收。不使用Codex、不自动部署、不重打APK、不新增玩法；待新候选必要证据通过后才合并并恢复冻结。
+
+以下为历史阶段记录，原冻结及已验收范围见固定归档提交39a147cb2363c5531cc1d94b52b7ad0109fc283c。
+
 
 ## FINAL 补验 · 经幡保真（独立修复待验，未冻结）
 PR95 bcc928c7ec129cacf93389fd55e13ed0f423a6d4/tree 3b947ed0e26b4aecfc2767765d89b29ba78b0dd8，CI47522667821 attempt1 8/9；Container145682351914 实际失败；UI15934128033 SHA256 0c6afded120f2b79d2c068b8edd236693f460e2e864e913e0b99e89b2ebdf6ef，checkout15933783567 SHA256 17b60726e656a3b6bcc8d86599a8e142cc4b22e0cd8928321a1653d908fc45b1，实际复算一致且 checkout tree 匹配。目视18张VII截图、480×270雪山差分：366像素>3（0.2824074%），集中x190–290/y73–91彩色经幡缺失，meanAbs .1329295267/max168；no-batch与no-alias均0，no-cache完全同偏差，A/A全0。no-alias同时使批处理为0，不能单独归罪几何复用；no-batch保留84别名与材质写22，完全恢复经幡。精确到经幡批处理路径，底层Babylon内部机制尚未单独证明。滨海/雨林完全同像素，VII退出45/45、所有owner/texture清零；雪山VII stream/release及后续IV/V等本次未执行。原完整优化雪山244→160几何、9批73实例、350→286 draws，但画面失败不认可；滨海/雨林355/218 draws不变、材质写261→18/125→14。软件8样本p95滨海253.5/251.3/198.3ms、雨林232.1/209.2/200.2ms、雪山234.2/242.2/207.8ms，不宣称真实GPU提升。

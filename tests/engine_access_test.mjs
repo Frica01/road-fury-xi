@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {localQA,publicEngineEligible,createEngineAccess} from '../src/engine-access.js';
+const base={running:true,map:'road',mount:'sport',raceType:'free',outfit:'classic',camera:'chase'};
+assert(publicEngineEligible(base));
+for(const patch of [{online:true},{paused:true},{finished:true},{hidden:true},{career:true},{practice:true},{tainted:true},{raceType:'classic'},{map:'rift'},{mount:'dragon'},{outfit:'silver'},{camera:'rider'},{running:false}])assert(!publicEngineEligible({...base,...patch}),JSON.stringify(patch));
+assert(localQA({hostname:'localhost',search:'?qa=1'}));assert(!localQA({hostname:'road.frica01.cn',search:'?qa=1&babylon=1'}));assert(!localQA({hostname:'localhost',search:''}));
+let openCount=0,closed=0,visible=false,state='',ready=false,throws=false,ms=0,resolveOpen;
+const lab=()=>({canvas:new EventTarget(),show:x=>{visible=x;},dispose:()=>{closed++;visible=false;},setNative(){},setWorld(){},setLighting(){},setMotion(){},setOptimization(){},ready:()=>ready,draw(){if(throws)throw Error('draw failure');return {activeIndices:12};}});
+const flush=()=>new Promise(r=>setTimeout(r,0));
+const c=createEngineAccess({open:()=>{openCount++;return new Promise(r=>resolveOpen=r);},restore:()=>{visible=false;},status:s=>{state=s;},now:()=>ms,timeout:30});
+const tick=(eligible=true)=>c.tick(eligible,'mid',()=>({}));
+assert(!tick());assert.equal(openCount,0);c.setPreference('babylon');assert(!tick());await flush();assert.equal(openCount,1);c.stop();resolveOpen(lab());await flush();assert.equal(closed,1);assert(!visible);
+tick();await flush();resolveOpen(lab());await flush();assert(!tick());assert(!visible);ready=true;assert(tick());assert.equal(state,'babylon');assert(visible);
+assert(!tick(false));assert.equal(closed,2);assert(!visible);tick();await flush();resolveOpen(lab());await flush();assert(tick());throws=true;assert(!tick());assert.equal(state,'fallback');assert.equal(closed,3);tick();assert.equal(openCount,3);c.setPreference('three');c.setPreference('babylon');throws=false;tick();await flush();resolveOpen(lab());await flush();ready=false;assert(!tick());ms=40;assert(!tick());assert.equal(state,'fallback');assert.equal(closed,4);
+console.log('PASS public engine eligibility, QA host isolation, lazy load, stale completion disposal, readiness, fallback and retry');

@@ -1595,4 +1595,61 @@ with sync_playwright() as p:
 
     finally:
         lab.close()
+    # Public opt-in: actual settings, no QA query or QA state mutations.
+    access=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 RoadFuryXIAndroid/4')
+    try:
+        access.add_init_script("""()=>{if(!localStorage.getItem('rf11settings'))localStorage.setItem('rf11settings',JSON.stringify({scene:'road',raceType:'free',quality:'low',musicVolume:0,engineVolume:0,effectsVolume:0,autoGas:false}));}""")
+        access.goto(base+'/',wait_until='domcontentloaded',timeout=120000)
+        access.wait_for_function('window.roadEngineReady===true',timeout=120000)
+        assert access.evaluate('typeof window.roadQA')=='undefined'
+        assert access.locator('#renderEngine').input_value()=='three' and access.locator('#babylonLabCanvas').count()==0
+        access.locator('#homeMoreOpen').click()
+        access.locator('#advancedOpen').click()
+        access.locator('button.landscape-choice-trigger[data-select-id="renderEngine"]').click()
+        access.locator('#landscapeChoiceOptions button[data-value="babylon"]').click()
+        assert access.locator('#renderEngine').input_value()=='babylon'
+        assert access.evaluate("JSON.parse(localStorage.getItem('rf11settings')).renderEngine")=='babylon'
+        access.screenshot(path=str(ux_evidence/'engine-access-settings-mobile.png'),timeout=90000)
+        access.reload(wait_until='domcontentloaded',timeout=120000)
+        access.wait_for_function('window.roadEngineReady===true',timeout=120000)
+        assert access.locator('#renderEngine').input_value()=='babylon' and access.locator('#babylonLabCanvas').count()==0
+        access.locator('#start').click()
+        ready="document.querySelector('#renderEngineHUD').dataset.state==='babylon' && getComputedStyle(document.querySelector('#babylonLabCanvas')).visibility==='visible'"
+        access.wait_for_function(ready,timeout=120000)
+        access.screenshot(path=str(ux_evidence/'engine-access-babylon-mobile.png'),timeout=90000)
+        assert access.locator('#babylonLabCanvas').count()==1
+        access.keyboard.press('Escape')
+        access.locator('#raceExit').click()
+        access.locator('#raceConfirmAccept').click()
+        assert access.locator('#babylonLabCanvas').count()==0
+        access.locator('#start').click()
+        access.wait_for_function(ready,timeout=120000)
+        # Inject only a context-loss notification, not a game/QA state change.
+        access.locator('#babylonLabCanvas').evaluate("e=>e.dispatchEvent(new Event('webglcontextlost',{cancelable:true}))")
+        access.wait_for_function("document.querySelector('#renderEngineHUD').dataset.state==='fallback' && !document.querySelector('#babylonLabCanvas')")
+        access.screenshot(path=str(ux_evidence/'engine-access-fallback-mobile.png'),timeout=90000)
+        access.keyboard.press('Escape')
+        access.locator('#raceExit').click()
+        access.locator('#raceConfirmAccept').click()
+        assert access.locator('#babylonLabCanvas').count()==0
+        access.reload(wait_until='domcontentloaded',timeout=120000)
+        access.wait_for_function('window.roadEngineReady===true',timeout=120000)
+        access.locator('.rc2-choice button[data-value="classic"]').click()
+        access.locator('#start').click()
+        access.wait_for_function("document.querySelector('#renderEngineHUD').dataset.state==='standby'")
+        assert access.locator('#babylonLabCanvas').count()==0
+        access.screenshot(path=str(ux_evidence/'engine-access-unsupported-mobile.png'),timeout=90000)
+        public=browser.new_page(viewport={'width':844,'height':390},service_workers='block')
+        try:
+            public.route('http://road-fury-public.test/**',lambda route:route.fulfill(response=route.fetch(url=base+route.request.url.split('road-fury-public.test',1)[1])))
+            public.goto('http://road-fury-public.test/?qa=1&babylon=1&native=1&world=1&garageNative=1',wait_until='domcontentloaded',timeout=120000)
+            public.wait_for_function('window.roadEngineReady===true',timeout=120000)
+            assert public.evaluate('typeof window.roadQA')=='undefined'
+            assert public.locator('#babylonExperimentStatus,#babylonGarageOpen,#babylonLabCanvas').count()==0
+            assert public.locator('#renderEngine').input_value()=='three'
+        finally:
+            public.close()
+        print('PASS production engine access, retained choice, actual mobile Babylon draw, menu disposal, context-loss fallback, unsupported mode and public QA isolation',flush=True)
+    finally:
+        access.close()
     browser.close()
