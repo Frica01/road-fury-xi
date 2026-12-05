@@ -424,6 +424,12 @@ with sync_playwright() as p:
         result=page.evaluate('roadQA.renderEvidence(0)')
         assert result['colors']>=16 and result['triangles']>100 and result['chunks']>0,result
         (ux_evidence/name).write_bytes(base64.b64decode(result['png'].split(',',1)[1]))
+    def mount_garage_frame(name):
+        # Keep the actual frame even when a layout assertion fails.
+        page.screenshot(path=str(ux_evidence/name),timeout=90000)
+        if page.viewport_size=={'width':640,'height':360}:
+            boxes=page.evaluate("""()=>{const stage=document.querySelector('.garage-stage'),s=stage.getBoundingClientRect(),preview=document.querySelector('#skinPreview'),stats=document.querySelector('#mountPerformance'),action=document.querySelector('#mountPurchase');const within=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=s.top-2&&r.bottom<=s.bottom+2&&r.left>=s.left-2&&r.right<=s.right+2};return {height:preview.getBoundingClientRect().height,preview:within(preview),stats:within(stats),purchase:action.hidden||within(action),actionHeight:action.getBoundingClientRect().height,scroll:stage.scrollTop,overflow:stage.scrollHeight-stage.clientHeight,layout:getComputedStyle(stage).display}}""")
+            assert boxes['height']>=60 and boxes['preview'] and boxes['stats'] and boxes['purchase'] and boxes['actionHeight']>=44 and boxes['scroll']==0 and boxes['overflow']<=2,boxes
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
@@ -513,21 +519,15 @@ with sync_playwright() as p:
         page.evaluate('roadQA.menu()')
         if mount in ('duck','banana','horse','dragon'):
             page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
-            if page.viewport_size=={'width':640,'height':360}:
-                assert page.locator('#skinPreview').bounding_box()['height']>=60, page.locator('#skinPreview').bounding_box()
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-i-{mount}-garage.png'),timeout=90000)
+            mount_garage_frame(f'mount-revolution-i-{mount}-garage.png')
             page.locator('#wardrobeClose').click()
         if mount in ('cloud','sword','owl','eagle','broom','carpet'):
             page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
-            if page.viewport_size=={'width':640,'height':360}:
-                assert page.locator('#skinPreview').bounding_box()['height']>=60, page.locator('#skinPreview').bounding_box()
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-ii-{mount}-garage.png'),timeout=90000)
+            mount_garage_frame(f'mount-revolution-ii-{mount}-garage.png')
             page.locator('#wardrobeClose').click()
         if mount in comedy:
             page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
-            if page.viewport_size=={'width':640,'height':360}:
-                assert page.locator('#skinPreview').bounding_box()['height']>=60, page.locator('#skinPreview').bounding_box()
-            page.screenshot(path=str(ux_evidence/f'mount-revolution-iii-{mount}-garage.png'),timeout=90000)
+            mount_garage_frame(f'mount-revolution-iii-{mount}-garage.png')
             page.locator('#wardrobeClose').click()
         print(f'PASS independent mount, movement, crash and return: {mount}',flush=True)
     page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='shuttle';el.dispatchEvent(new Event('change'));}""")
