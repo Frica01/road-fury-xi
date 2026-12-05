@@ -1629,7 +1629,7 @@ let publicRenderSource=null,publicRenderContract=null;
 function setupEngineAccess(){
  const select=$('renderEngine'),info=$('renderEngineInfo'),hud=$('renderEngineHUD');
  if(qaMode){select.disabled=true;info.textContent='本地 QA 使用独立实验入口';return;}
- const labels={three:'Three.js · 经典模式',standby:'Three.js · 仅滨海/雨林/雪山自由驾驶、摩托/鸭子/小马/幼龙、经典骑手及追尾视角启用 Babylon',loading:'正在准备 Babylon · 当前使用 Three.js',babylon:'Babylon.js · 次世代体验',fallback:'Babylon 暂不可用 · 已回退 Three.js；可重新选择重试'};
+ const labels={three:'Three.js · 经典模式',standby:'Three.js · 仅滨海/雨林/雪山自由驾驶、10款适配座驾、经典骑手及追尾视角启用 Babylon',loading:'正在准备 Babylon · 当前使用 Three.js',babylon:'Babylon.js · 次世代体验',fallback:'Babylon 暂不可用 · 已回退 Three.js；可重新选择重试'};
  engineAccess=createEngineAccess({open:async()=>{const [contract,source,adapter]=await Promise.all([import('./render-frame.js'),import('./babylon-source.js'),import('./babylon-lab.js')]);publicRenderSource=source;publicRenderContract=contract;const lab=await adapter.createBabylonLab(renderer.domElement);lab.setEvolution(true);return lab;},restore:()=>{renderer.domElement.style.visibility='';},status:state=>{if(info.dataset.state!==state){info.dataset.state=state;info.textContent=labels[state];hud.dataset.state=state;hud.textContent=state==='babylon'?'Babylon.js · 体验':state==='loading'?'Three.js · 新引擎准备中':state==='fallback'?'Three.js · 已回退':'Three.js · 经典';}hud.hidden=select.value!=='babylon';}});
  select.value=retained.renderEngine==='babylon'?'babylon':'three';engineAccess.setPreference(select.value);select.addEventListener('change',()=>{retain({renderEngine:select.value});engineAccess.setPreference(select.value);});window.roadRefreshChoices?.();
  addEventListener('pagehide',()=>engineAccess.stop());document.addEventListener('visibilitychange',()=>{if(document.hidden)engineAccess.stop();});
@@ -1696,7 +1696,7 @@ if(qaMode&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
  if(new URLSearchParams(location.search).get('babylon')==='1'){
   const b=document.createElement('button');b.id='babylonExperimentStatus';b.type='button';
   Object.assign(b.style,{position:'absolute',top:'8px',left:'50%',transform:'translateX(-50%)',zIndex:'8',fontSize:'11px',padding:'6px',maxWidth:'60%'});
-  b.textContent='BABYLON LAB · 点击启用 / 滨海 / 雨林 / 雪山自由驾驶 · 摩托/鸭子/小马/幼龙';
+  b.textContent='BABYLON LAB · 点击启用 / 滨海 / 雨林 / 雪山自由驾驶 · 10款适配座驾';
   b.onclick=async()=>{if(babylonExperiment){closeBabylonExperiment();b.textContent='THREE.JS · 点击启用 Babylon';return;}b.disabled=true;try{await openBabylonExperiment();if(new URLSearchParams(location.search).get('native')==='1')babylonExperiment.lab.setNative('high');if(new URLSearchParams(location.search).get('world')==='1')babylonExperiment.lab.setWorld(true);if(new URLSearchParams(location.search).get('light')==='1')babylonExperiment.lab.setLighting(renderSettings.q==='high'?'high':renderSettings.q==='low'?'low':'mid');if(new URLSearchParams(location.search).get('motion')==='1')babylonExperiment.lab.setMotion(renderSettings.q==='high'?'high':renderSettings.q==='low'?'low':'mid');if(new URLSearchParams(location.search).get('perf')==='1')babylonExperiment.lab.setOptimization(true);b.textContent='BABYLON LAB · 滨海 / 雨林 / 雪山自由驾驶 / 点击回退';}catch(e){b.textContent='实验未启动：'+e.message;}finally{b.disabled=false;}};
   document.body.append(b);
  }

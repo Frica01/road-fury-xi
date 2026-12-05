@@ -1,5 +1,6 @@
 // REBIRTH V: deterministic, presentation-only derived effects. No physics authority,
 // RNG, wall clock, input mutation, collision, or persistence. SI units; Y up, -Z forward.
+import {FLIGHT_EVOLUTION_MOUNTS} from './native-race-matrix.js';
 export const MOTION_TIERS=Object.freeze({low:Object.freeze({smoke:4,flame:2,fov:0}),mid:Object.freeze({smoke:8,flame:4,fov:.012}),high:Object.freeze({smoke:12,flame:6,fov:.021})});
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:0));
 export function motionProfile(state,tier,weather={}){
@@ -7,9 +8,10 @@ export function motionProfile(state,tier,weather={}){
  const active=!!state.active&&!state.down&&!state.online&&!state.reduced;
  const speed=clamp(Math.abs(state.v)/85),air=state.jumpY>.15,boost=active&&!!state.boost&&state.v>0;
  // Read the original lateral curve slip (m/s); steering only shapes the cue.
- const drift=active&&!air&&state.v>12?clamp(Math.abs(state.slip)/1.25):0;
+ const flying=FLIGHT_EVOLUTION_MOUNTS.includes(state.mount);
+ const drift=active&&!air&&!flying&&state.v>12?clamp(Math.abs(state.slip)/1.25):0;
  const wet=clamp(weather.wet),smoke=drift*(.35+.65*speed);
- return {tier,active,air,boost,drift,speed,wet,smokeCount:Math.min(budget.smoke,Math.ceil(smoke*budget.smoke)),flameCount:boost?budget.flame:0,fovDelta:boost?budget.fov*speed:0,
+ return {tier,active,air,boost,drift,speed,wet,smokeCount:Math.min(budget.smoke,Math.ceil(smoke*budget.smoke)),flameCount:boost&&!flying?budget.flame:0,fovDelta:boost?budget.fov*speed:0,
   pitch:active&&air?clamp(state.jumpV/35,-1,1):0,steer:active?clamp(state.steer,-1,1):0};
 }
 const lerp=(a,b,t)=>a+(b-a)*t;

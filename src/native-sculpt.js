@@ -1,5 +1,6 @@
 // Original procedural sculpt source, independent of Three/Babylon/DOM.
 import {EXTRA_ART_IDS,appendGarageArt} from './native-garage-art.js';
+import {nativeRaceMount} from './native-race-matrix.js';
 export const SCULPT_IDS=Object.freeze(['rider','sport','duck','dragon']);
 export const NATIVE_ASSET_IDS=Object.freeze([...SCULPT_IDS,...EXTRA_ART_IDS]);
 export const SCULPT_LOD=Object.freeze({low:[10,8],mid:[18,14],high:[28,22]});
@@ -46,7 +47,7 @@ export function sculpt(id,tier='high',evolution=false){
  const shell=(name,parent,at,stations,mat,rot=[0,0,0,1])=>add(name,parent,at,loft(stations,tier),mat,rot);
  const limb=(name,parent,a,b,r1,r2,mat)=>{const center=a.map((v,i)=>(v+b[i])/2),len=Math.hypot(...a.map((v,i)=>v-b[i]));return ball(name,parent,center,[r1,r2,len/2+Math.min(r1,r2)*.5],mat,alignZ(a,b));};
  const root=joint(id,-1,[0,0,0]);
- const evolved=!!evolution&&['sport','duck','horse','dragon'].includes(id);
+ const evolved=!!evolution&&nativeRaceMount(id);
  function rider(parent,seat,animal=false,standalone=false,posture=null){
   const rider=joint('rider-root',parent,[0,seat,0]),head=joint('helmet-joint',rider,[0,.81,-.12],'head');
   shell('tailored-jacket',rider,[0,.36,.05],evolved?[[-.36,0,.04,0,0],[-.25,0,.10,.21,.27],[-.12,0,.04,.31,.39],[.05,0,.015,.34,.41],[.19,0,-.015,.31,.35],[.29,0,-.055,.23,.26],[.37,0,-.09,0,0]]:[[-.33,0,.06,0,0],[-.21,0,.09,.23,.28],[.02,0,.02,.34,.42],[.25,0,-.035,.29,.34],[.36,0,-.09,0,0]],'ink',qaxis([1,0,0],-.32));
@@ -114,11 +115,12 @@ export function sculpt(id,tier='high',evolution=false){
 export function sculptPose(node,state){const d=state.d||0,t=state.raceSeconds||0,v=Math.abs(state.v||0),stride=d*TAU/.92,walk=Math.min(1,v/8);let at=[...node.at],rotation=node.rotation;
  const phase=node.evolutionPhase??(node.motion==='legR'||node.motion==='footR'?Math.PI:0);
  switch(node.motion){case 'wheel':rotation=qaxis([1,0,0],-d/.425);break;case 'head':rotation=qaxis([0,1,0],clamp(state.steer||0,-1,1)*.08);break;
- case 'bob':at[1]+=.035*Math.abs(Math.sin(stride))*walk;break;case 'float':at[1]+=.045*Math.sin(t*5);break;
+ case 'bob':at[1]+=.035*Math.abs(Math.sin(stride))*walk;break;case 'float':{const f=node.evolutionFloat;at[1]+=(f?.amplitude??.045)*Math.sin(t*(f?.frequency??5));break;}
  case 'look':rotation=qaxis([0,1,0],.08*Math.sin(t*2));break;
  case 'legL':case 'legR':rotation=qaxis([1,0,0],.46*Math.sin(stride+phase)*walk);break;
  case 'footL':case 'footR':rotation=qaxis([1,0,0],-.24*Math.sin(stride+phase)*walk);break;
- case 'wingL':case 'wingR':rotation=qaxis([0,0,1],(node.motion==='wingL'?-1:1)*(.12+.22*Math.sin(t*6)));break;
+ case 'wingL':case 'wingR':{const f=node.evolutionWing;rotation=qaxis([0,0,1],(node.motion==='wingL'?-1:1)*((f?.rest??.12)+(f?.amplitude??.22)*Math.sin(t*(f?.frequency??6))));break;}
+ case 'flight-tassel':rotation=qaxis([1,0,0],.18*Math.sin(t*4.4+(node.evolutionPhase??0))*walk);break;
  case 'tail':rotation=qaxis([0,1,0],.15*Math.sin(t*5));break;
  case 'swivel':rotation=qaxis([0,1,0],.07*Math.sin(d*.9)*walk);break;case 'pedal':rotation=qaxis([1,0,0],-d/.27);break;}
  return {at,rotation};

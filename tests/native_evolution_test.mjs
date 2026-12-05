@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {sculpt,sculptPose,SCULPT_LOD,PALETTE} from '../src/native-sculpt.js';
-import {NATIVE_RACE_MATRIX,EVOLUTION_MOUNTS} from '../src/native-race-matrix.js';
+import {NATIVE_RACE_MATRIX,EVOLUTION_I_MOUNTS} from '../src/native-race-matrix.js';
 import {mountProfiles} from '../src/vehiclefx.js';
 assert.deepEqual(NATIVE_RACE_MATRIX.map(x=>x.id),mountProfiles.map(x=>x.id));
-assert.equal(NATIVE_RACE_MATRIX.filter(x=>!x.raceCandidate).length,16);
+assert.equal(NATIVE_RACE_MATRIX.filter(x=>x.stage===1).length,4);
 const worldAt=(nodes,n)=>{let out=[...n.at];for(let p=n.parent;p>=0;p=nodes[p].parent){const parent=nodes[p];assert.deepEqual(parent.rotation,[0,0,0,1]);out=out.map((v,i)=>v+parent.at[i]);}return out;};
-for(const id of EVOLUTION_MOUNTS){
+for(const id of EVOLUTION_I_MOUNTS){
  let prior=0;
  for(const tier of Object.keys(SCULPT_LOD)){
   const a=sculpt(id,tier),b=sculpt(id,tier,true),a2=sculpt(id,tier);
