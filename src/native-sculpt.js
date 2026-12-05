@@ -1,5 +1,7 @@
 // Original procedural sculpt source, independent of Three/Babylon/DOM.
+import {EXTRA_ART_IDS,appendGarageArt} from './native-garage-art.js';
 export const SCULPT_IDS=Object.freeze(['rider','sport','duck','dragon']);
+export const NATIVE_ASSET_IDS=Object.freeze([...SCULPT_IDS,...EXTRA_ART_IDS]);
 export const SCULPT_LOD=Object.freeze({low:[10,8],mid:[18,14],high:[28,22]});
 export const PALETTE=Object.freeze({
  scarlet:{c:[.78,.025,.045],metal:.28,rough:.28},ink:{c:[.025,.036,.055],metal:.05,rough:.59},
@@ -36,7 +38,7 @@ function oval(rx,ry,rz,tier){const s=[];for(let k=0;k<=12;k++){const a=Math.PI*k
 function tire(R,r,tier){const [n,m0]=SCULPT_LOD[tier],m=Math.max(8,Math.floor(m0*.6)),p=[],i=[];for(let j=0;j<n;j++)for(let k=0;k<m;k++){const a=TAU*j/n,b=TAU*k/m;p.push(r*Math.sin(b),(R+r*Math.cos(b))*Math.cos(a),(R+r*Math.cos(b))*Math.sin(a));}
  for(let j=0;j<n;j++)for(let k=0;k<m;k++){const a=j*m+k,b=((j+1)%n)*m+k,c=j*m+(k+1)%m,d=((j+1)%n)*m+(k+1)%m;i.push(a,b,c,b,d,c);}return result(p,i);}
 export function sculpt(id,tier='high'){
- if(!SCULPT_IDS.includes(id)||!SCULPT_LOD[tier])throw Error('Unknown sculpt/LOD');
+ if(!NATIVE_ASSET_IDS.includes(id)||!SCULPT_LOD[tier])throw Error('Unknown sculpt/LOD');
  const nodes=[];
  const add=(name,parent,at=[0,0,0],geometry=null,material=null,rotation=[0,0,0,1],motion=null)=>{if(nodes.some(n=>n.name===name))throw Error('Duplicate joint');const index=nodes.length;nodes.push({name,parent,at,geometry,material,rotation,motion});return index;};
  const joint=(name,parent,at,motion=null)=>add(name,parent,at,null,null,[0,0,0,1],motion);
@@ -44,7 +46,7 @@ export function sculpt(id,tier='high'){
  const shell=(name,parent,at,stations,mat,rot=[0,0,0,1])=>add(name,parent,at,loft(stations,tier),mat,rot);
  const limb=(name,parent,a,b,r1,r2,mat)=>{const center=a.map((v,i)=>(v+b[i])/2),len=Math.hypot(...a.map((v,i)=>v-b[i]));return ball(name,parent,center,[r1,r2,len/2+Math.min(r1,r2)*.5],mat,alignZ(a,b));};
  const root=joint(id,-1,[0,0,0]);
- function rider(parent,seat,animal=false,standalone=false){
+ function rider(parent,seat,animal=false,standalone=false,posture=null){
   const rider=joint('rider-root',parent,[0,seat,0]),head=joint('helmet-joint',rider,[0,.81,-.12],'head');
   shell('tailored-jacket',rider,[0,.36,.05],[[-.33,0,.06,0,0],[-.21,0,.09,.23,.28],[.02,0,.02,.34,.42],[.25,0,-.035,.29,.34],[.36,0,-.09,0,0]],'ink',qaxis([1,0,0],-.32));
   ball('back-protector',rider,[0,.40,.29],[.24,.26,.07],'scarlet');
@@ -54,10 +56,12 @@ export function sculpt(id,tier='high'){
   for(const side of [-1,1]){const k=side<0?'L':'R',x=side*.25;
    const shoulder=joint('shoulder-'+k,rider,[x,.53,-.03]);
    ball('shoulder-pad-'+k,shoulder,[0,0,0],[.14,.15,.17],'scarlet');
-   limb('sleeve-'+k,shoulder,[0,0,0],[side*.10,-.19,-.26],.113,.113,'ink');
-   const elbow=joint('elbow-'+k,shoulder,[side*.10,-.19,-.26]);
-   limb('forearm-'+k,elbow,[0,0,0],[side*.055,-.09,-.25],.086,.086,'carbon');
-   ball('glove-'+k,elbow,[side*.055,-.09,-.26],[.095,.08,.11],'ink');
+   const upper=posture==='hanging'?[side*.09,.28,.02]:posture==='standing'?[side*.25,-.11,-.10]:[side*.10,-.19,-.26];
+   const lower=posture==='hanging'?[0,.23,.07]:posture==='standing'?[side*.22,-.04,-.07]:[side*.055,-.09,-.25];
+   limb('sleeve-'+k,shoulder,[0,0,0],upper,.113,.113,'ink');
+   const elbow=joint('elbow-'+k,shoulder,upper);
+   limb('forearm-'+k,elbow,[0,0,0],lower,.086,.086,'carbon');
+   ball('glove-'+k,elbow,posture?lower:[side*.055,-.09,-.26],[.095,.08,.11],'ink');
    const hip=joint('hip-'+k,rider,[side*.20,.02,.15]);
    const kneeAt=[side*.16,-(standalone?.47:animal?.32:.36),standalone?0:-.27];
    limb('trouser-'+k,hip,[0,0,0],kneeAt,.125,.13,'ink');
@@ -102,6 +106,7 @@ export function sculpt(id,tier='high'){
   shell('tail-sculpt',tail,[0,0,0],[[-.08,0,0,0,0],[.16,0,.015,.30,.22],[duck?.41:.65,0,.10,.19,.12],[duck?.60:1.02,0,.25,0,0]],main);
   ball('rider-saddle',body,[0,1.15,.25],[.34,.10,.35],'carbon');rider(body,1.22,true);
  }
+ if(EXTRA_ART_IDS.includes(id))appendGarageArt(id,{root,joint,ball,shell,limb,add,tire,tier,qaxis,rider,nodes});
  return {id,tier,nodes,triangles:nodes.reduce((n,x)=>n+(x.geometry?.indices.length||0)/3,0),joints:nodes.filter(x=>!x.geometry).length};
 }
 // Rigid joint motion. Source distance/time controls visuals only; no root motion.
@@ -112,6 +117,7 @@ export function sculptPose(node,state){const d=state.d||0,t=state.raceSeconds||0
  case 'legL':case 'legR':rotation=qaxis([1,0,0],.46*Math.sin(stride+(node.motion==='legR'?Math.PI:0))*walk);break;
  case 'footL':case 'footR':rotation=qaxis([1,0,0],-.24*Math.sin(stride+(node.motion==='footR'?Math.PI:0))*walk);break;
  case 'wingL':case 'wingR':rotation=qaxis([0,0,1],(node.motion==='wingL'?-1:1)*(.12+.22*Math.sin(t*6)));break;
- case 'tail':rotation=qaxis([0,1,0],.15*Math.sin(t*5));break;}
+ case 'tail':rotation=qaxis([0,1,0],.15*Math.sin(t*5));break;
+ case 'swivel':rotation=qaxis([0,1,0],.07*Math.sin(d*.9)*walk);break;case 'pedal':rotation=qaxis([1,0,0],-d/.27);break;}
  return {at,rotation};
 }

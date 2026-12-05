@@ -1,0 +1,104 @@
+// VI: original mount-specific silhouettes, SI metres, Y-up, -Z forward.
+// No gameplay catalogue, unlock data or collider changes.
+export const EXTRA_ART_IDS=Object.freeze(['cruiser','cloud','hover','trike','shuttle','sword','owl','chair','fish','horse','broom','carpet','toilet','banana','eagle','cart','bath']);
+export const ART_POSTURES=Object.freeze({sport:'seated',cruiser:'seated',cloud:'seated',hover:'seated',trike:'seated',shuttle:'cockpit',sword:'standing',owl:'hanging',duck:'cockpit',dragon:'cockpit',chair:'cockpit',fish:'standing',horse:'cockpit',broom:'cockpit',carpet:'standing',toilet:'cockpit',banana:'cockpit',eagle:'hanging',cart:'standing',bath:'cockpit'});
+// Shape recipes are authored independently of runtime geometry. Helpers are injected
+// by sculpt(), avoiding an engine dependency or circular import.
+export function appendGarageArt(id,h){
+ const {root,joint,ball,shell,limb,add,tire,tier,qaxis,rider}=h;
+ const rx=a=>qaxis([1,0,0],a),ry=a=>qaxis([0,1,0],a),rz=a=>qaxis([0,0,1],a);
+ const capsule=(name,p,a,b,rad,mat)=>limb(name,p,a,b,rad,rad,mat);
+ const ell=(name,p,x,y,z,a,b,c,mat,q)=>ball(name,p,[x,y,z],[a,b,c],mat,q);
+ // Main loft with authored station silhouettes, not recolored shared bike.
+ const body=(name,p,y,length,width,height,mat,shape=0)=>shell(name,p,[0,y,0],[[-length,0,.03,0,0],[-length*.75,0,shape*.09,width*.67,height*.72],[-length*.20,0,shape*.04,width,height],[length*.34,0,-shape*.06,width*.96,height*.87],[length*.78,0,shape*.08,width*.60,height*.60],[length,0,.07,0,0]],mat);
+ const wheel=(name,p,x,y,z,R=.31,r=.07)=>{const w=joint(name+'-axle',p,[x,y,z],'wheel');add(name+'-tread',w,[0,0,0],tire(R,r,tier),'tire');ell(name+'-hub',w,0,0,0,r*1.3,R*.82,R*.82,'alloy');return w;};
+ const grips=(p,y,z=-.54)=>{capsule('handlebar',p,[-.43,y,z],[.43,y,z],.034,'alloy');for(const side of [-1,1])ell('grip'+side,p,side*.405,y,z,.09,.045,.045,'ink');};
+ const seated=(p,y,animal=false)=>{rider(p,y,animal);grips(p,y+.25);};
+ const standing=(p,deck)=>rider(p,deck+.99,false,true,'standing');
+ const hanging=(p,seat)=>rider(p,seat,false,true,'hanging');
+ const float=()=>joint('levitation',root,[0,0,0],'float');
+ if(id==='cruiser'){
+  body('long-teardrop-tank',root,.93,.86,.36,.25,'violet',1);body('rear-fender',root,.76,1.19,.26,.13,'ink');
+  ell('v-twin-block',root,0,.60,-.04,.26,.22,.31,'alloy');wheel('front',root,0,.40,-1.03,.31,.09);wheel('rear',root,0,.43,.98,.32,.11);
+  for(const side of [-1,1]){capsule('raked-fork'+side,root,[side*.18,.40,-1.03],[side*.25,1.13,-.54],.052,'alloy');capsule('chrome-exhaust'+side,root,[side*.32,.42,-.23],[side*.33,.49,1.10],.073,'alloy');}
+  ell('low-saddle',root,0,.92,.32,.27,.08,.40,'ink');ell('rear-round-lamp',root,0,.87,1.12,.13,.085,.06,'scarlet');seated(root,.99);
+ }else if(id==='cloud'){
+  const p=float();body('sculpted-cloud',p,.43,1.15,.76,.34,'ivory',1);
+  for(let i=0;i<5;i++)ell('cloud-curl-'+i,p,Math.sin(i*1.35)*.45,.53+Math.sin(i*2)*.1,-.69+i*.33,.29,.24,.34,'ivory');
+  shell('golden-cloud-tail',p,[0,.49,.65],[[0,0,0,0,0],[.25,0,.08,.40,.19],[.53,.17,.18,.26,.15],[.91,.31,.24,0,0]],'amber');
+  ell('cloud-seat',p,0,.79,.17,.32,.07,.35,'gold');seated(p,.87,true);
+ }else if(id==='hover'){
+  const p=float();body('hover-fuselage',p,.65,1.15,.31,.25,'visor',1);body('hover-tail-spine',p,.88,1.05,.18,.12,'alloy');
+  for(const side of [-1,1]){body('maglev-pod'+side,p,.34,1.03,.18,.13,'violet'); /* offset separate rigid pod */ const n=h.nodes.at(-1);n.at[0]=side*.56;ell('rear-emitter'+side,p,side*.56,.36,.93,.13,.13,.10,'mint');}
+  ell('hover-seat',p,0,.90,.21,.26,.07,.33,'ink');seated(p,.98);
+ }else if(id==='trike'){
+  body('three-wheel-shell',root,.60,1.07,.52,.22,'mint',1);wheel('front',root,0,.35,-.87,.27,.08);
+  for(const side of [-1,1]){wheel('rear'+side,root,side*.62,.33,.70,.24,.09);capsule('rear-axle'+side,root,[0,.33,.70],[side*.62,.33,.70],.055,'alloy');}
+  ell('wide-seat',root,0,.84,.32,.35,.08,.35,'ink');ell('rear-lamp',root,0,.72,1.02,.30,.08,.06,'gold');seated(root,.93);
+ }else if(id==='shuttle'){
+  const p=float();body('dart-fuselage',p,.66,1.38,.57,.27,'alloy',-1);body('cockpit-canopy',p,.90,.64,.36,.18,'visor');
+  for(const side of [-1,1]){shell('swept-wing'+side,p,[side*.55,.57,.15],[[-.55,0,0,0,0],[-.30,side*.14,0,.49,.09],[.32,side*.29,0,.43,.08],[.85,side*.42,.02,0,0]],'scarlet');ell('thruster'+side,p,side*.45,.62,1.12,.22,.19,.26,'carbon');}
+  ell('cockpit-seat',p,0,.91,.20,.31,.07,.33,'ink');seated(p,.99,true);
+ }else if(id==='sword'){
+  const p=float();shell('tempered-blade',p,[0,.36,0],[[-1.60,0,0,0,0],[-1.12,0,0,.20,.052],[-.30,0,0,.24,.052],[.68,0,0,.19,.05],[.92,0,0,0,0]],'alloy');
+  ell('jade-guard',p,0,.38,.94,.49,.085,.13,'jade');capsule('bound-hilt',p,[0,.39,.95],[0,.39,1.48],.10,'ink');ell('gold-pommel',p,0,.39,1.49,.15,.11,.13,'amber');
+  ell('standing-footplate',p,0,.43,.05,.43,.055,.46,'carbon');standing(p,.49);
+ }else if(id==='owl'||id==='eagle'){
+  const owl=id==='owl',p=joint('bird-flight',root,[0,0,0],'float'),mat=owl?'carbon':'gold';
+  body('aerial-body',p,2.54,.85,.48,.40,mat,1);ell('bird-head',p,0,2.94,-.44,owl?.41:.30,.36,.36,owl?'ivory':'amber');
+  ell('hook-beak',p,0,2.80,-.75,.13,.16,.20,'gold',rx(.35));
+  for(const side of [-1,1]){
+   ell('eye-disc'+side,p,side*.19,3.03,-.71,.15,.16,.08,'ivory');ell('pupil'+side,p,side*.19,3.03,-.77,.055,.07,.035,'ink');
+   if(owl)ell('ear-tuft'+side,p,side*.28,3.25,-.35,.12,.21,.12,'carbon',rz(side*-.24));
+   const wing=joint('wing-'+(side<0?'L':'R'),p,[side*.35,2.64,.03],side<0?'wingL':'wingR');
+   shell('feather-fan'+side,wing,[side*.62,0,.1],[[-.72,0,0,0,0],[-.42,side*.09,.015,.69,.12],[.25,side*.24,.02,.68,.11],[.80,side*.55,.03,0,0]],mat);
+   for(let j=0;j<3;j++)ell('flight-feather'+side+'-'+j,wing,side*(.6+j*.31),-.025,.53+j*.06,.19,.06,.48,owl?'ivory':'ink',ry(side*.25));
+   capsule('talon-shank'+side,p,[side*.30,2.34,.15],[side*.33,2.12,.10],.095,'gold');ell('talon'+side,p,side*.33,2.03,.03,.17,.10,.20,'gold');
+  }
+  shell('tail-fan',p,[0,2.49,.49],[[0,0,0,0,0],[.32,0,0,.40,.08],[.63,0,0,.46,.06],[.93,0,0,0,0]],mat);
+  hanging(p,1.00);
+ }else if(id==='chair'){
+  const p=root,spin=joint('chair-swivel',p,[0,0,0],'swivel');
+  ell('five-star-hub',p,0,.23,0,.18,.13,.18,'alloy');for(let j=0;j<5;j++){const a=j*Math.PI*2/5,x=.64*Math.cos(a),z=.64*Math.sin(a);capsule('star-leg'+j,p,[0,.22,0],[x,.15,z],.055,'alloy');ell('caster'+j,p,x,.12,z,.105,.10,.105,'tire');}
+  capsule('gas-lift',p,[0,.24,0],[0,.79,0],.075,'alloy');ell('seat-cushion',spin,0,.83,0,.47,.15,.42,'violet');ell('ergonomic-back',spin,0,1.19,.42,.45,.48,.14,'violet',rx(-.10));
+  for(const side of [-1,1]){capsule('armrest-post'+side,spin,[side*.42,.84,0],[side*.43,1.11,0],.045,'alloy');ell('armrest'+side,spin,side*.43,1.12,-.06,.10,.055,.30,'ink');}seated(spin,.99,true);
+ }else if(id==='fish'){
+  const p=float();body('streamlined-fish',p,.62,1.12,.45,.37,'visor',1);ell('dorsal-fin',p,0,.96,.25,.07,.28,.37,'mint');
+  for(const side of [-1,1]){ell('fish-eye'+side,p,side*.30,.74,-.65,.10,.12,.10,'ivory');ell('fish-pupil'+side,p,side*.35,.74,-.70,.05,.06,.045,'ink');ell('side-fin'+side,p,side*.43,.55,.22,.28,.055,.29,'mint',rz(side*.3));}
+  const tail=joint('tail-pivot',p,[0,.62,.88],'tail');ell('tail-upper',tail,0,.22,.38,.07,.30,.34,'mint',rx(.6));ell('tail-lower',tail,0,-.22,.38,.07,.30,.34,'mint',rx(-.6));ell('surf-footplate',p,0,1.00,0,.42,.065,.48,'carbon');standing(p,1.07);
+ }else if(id==='horse'){
+  const p=joint('gallop-body',root,[0,0,0],'bob');body('horse-barrel',p,.92,.96,.37,.39,'gold',1);
+  capsule('arched-neck',p,[0,1.03,-.50],[0,1.61,-.73],.25,'gold');ell('horse-muzzle',p,0,1.63,-.97,.22,.24,.40,'gold',rx(-.17));ell('mane',p,0,1.49,-.46,.11,.48,.22,'ink',rx(.4));
+  for(const side of [-1,1]){ell('ear'+side,p,side*.17,1.93,-.77,.065,.19,.08,'gold',rz(side*.18));ell('eye'+side,p,side*.19,1.74,-.94,.065,.07,.07,'ink');
+   for(const z of [-.54,.56]){const k=side<0?'L':'R',front=z<0,leg=joint((front?'fore':'hind')+'-leg-'+k,p,[side*.24,.70,z],(front?side<0:side>0)?'legL':'legR');capsule('upper-'+k+z,leg,[0,0,0],[0,-.34,.02],.10,'gold');const foot=joint('fetlock-'+k+z,leg,[0,-.34,.02],side<0?'footL':'footR');capsule('cannon-'+k+z,foot,[0,0,0],[0,-.25,-.04],.066,'gold');ell('hoof-'+k+z,foot,0,-.29,-.075,.105,.08,.13,'ink');}
+  }
+  const tail=joint('tail-pivot',p,[0,1.11,.79],'tail');shell('flowing-mane-tail',tail,[0,0,0],[[0,0,0,0,0],[.18,0,-.05,.16,.18],[.45,0,-.20,.13,.17],[.77,0,-.34,0,0]],'ink');ell('saddle',p,0,1.32,.12,.36,.09,.36,'carbon');seated(p,1.43,true);
+ }else if(id==='broom'){
+  const p=float();capsule('polished-broomshaft',p,[0,.57,-1.24],[0,.60,.82],.075,'gold');shell('bundled-bristles',p,[0,.57,.56],[[0,0,0,0,0],[.20,0,0,.16,.16],[.49,0,-.04,.34,.26],[.91,0,-.06,.29,.22],[1.10,0,-.08,0,0]],'amber');
+  ell('binding',p,0,.57,.80,.19,.18,.09,'violet');ell('broom-seat',p,0,.69,.05,.22,.09,.30,'carbon');seated(p,.78,true);
+ }else if(id==='carpet'){
+  const p=float();shell('woven-carpet-surface',p,[0,.37,0],[[-1.35,0,.13,0,0],[-1.05,0,.05,.65,.045],[-.35,0,0,.70,.045],[.48,0,.025,.70,.045],[1.05,0,.14,.65,.045],[1.35,0,.20,0,0]],'violet');
+  for(const side of [-1,1]){capsule('woven-edge'+side,p,[side*.62,.43,-1.0],[side*.62,.50,1.0],.037,'amber');for(let j=0;j<3;j++)ell('tassel'+side+j,p,side*(.28+.16*j),.47,1.21,.055,.05,.13,'gold');}
+  ell('woven-medallion',p,0,.43,.12,.33,.022,.48,'gold');standing(p,.47);
+ }else if(id==='toilet'){
+  const p=root;body('porcelain-pedestal',p,.39,.63,.38,.27,'ivory');body('porcelain-bowl',p,.68,.82,.49,.26,'ivory');
+  ell('dark-bowl-opening',p,0,.905,-.13,.36,.035,.45,'visor');ell('seat-ring-back',p,0,.96,.43,.48,.07,.22,'ivory');
+  ell('cistern',p,0,1.18,.66,.44,.44,.20,'ivory');ell('flush-button',p,.23,1.58,.63,.08,.03,.06,'alloy');seated(p,1.00,true);
+ }else if(id==='banana'){
+  const p=root;wheel('front',p,0,.43,-.92,.39,.04);wheel('rear',p,0,.43,.92,.39,.04);
+  for(const [name,a,b] of [['top',[0,.94,.39],[0,.94,-.54]],['down',[0,.47,.02],[0,.94,-.54]],['seat',[0,.47,.02],[0,.94,.39]],['stay',[0,.47,.02],[0,.43,.92]],['fork',[0,.94,-.54],[0,.43,-.92]]])capsule(name+'-tube',p,a,b,.04,'amber');
+  ell('banana-seat',p,0,1.08,.34,.19,.055,.26,'ink');const crank=joint('pedal-crank',p,[0,.48,.02],'pedal');for(const side of [-1,1]){capsule('pedal-arm'+side,crank,[0,0,0],[side*.24,side*.15,0],.028,'alloy');ell('pedal'+side,crank,side*.24,side*.15,0,.10,.035,.07,'ink');}
+  shell('banana-cargo',p,[0,1.10,.72],[[-.26,0,0,0,0],[-.10,0,.05,.13,.13],[.12,.03,.13,.12,.12],[.40,.09,.24,0,0]],'amber');seated(p,1.14);
+ }else if(id==='cart'){
+  const p=root;for(const side of [-1,1])for(const z of [-.72,.76])ell('cart-wheel'+side+z,p,side*.51,.15,z,.11,.13,.11,'tire');
+  ell('cargo-floor',p,0,.36,.02,.56,.08,.91,'alloy');
+  for(const side of [-1,1]){for(const z of [-.78,.80])capsule('basket-post'+side+z,p,[side*.53,.35,z],[side*.59,.98,z],.035,'alloy');for(let j=0;j<3;j++)capsule('basket-rail'+side+j,p,[side*.56,.52+j*.18,-.79],[side*.56,.52+j*.18,.82],.027,'alloy');}
+  for(const z of [-.79,.82])for(let j=0;j<2;j++)capsule('basket-cross'+z+j,p,[-.55,.60+j*.26,z],[.55,.60+j*.26,z],.03,'alloy');
+  capsule('shopping-handle',p,[-.54,1.09,.91],[.54,1.09,.91],.055,'scarlet');ell('cargo-bag',p,.33,.60,-.42,.18,.25,.24,'amber');standing(p,.45);
+ }else if(id==='bath'){
+  const p=root;body('enameled-tub-shell',p,.49,1.16,.61,.36,'ivory',1);ell('tub-interior',p,0,.82,-.05,.48,.075,.90,'visor');ell('tub-water',p,0,.86,-.10,.45,.035,.83,'mint');
+  for(const side of [-1,1])for(const z of [-.68,.68])ell('claw-foot'+side+z,p,side*.43,.14,z,.14,.14,.15,'alloy');
+  capsule('curved-faucet',p,[0,.86,-.94],[0,1.16,-.94],.055,'alloy');capsule('faucet-spout',p,[0,1.16,-.94],[0,1.16,-.74],.05,'alloy');
+  const bubbles=joint('bubble-cluster',p,[0,.90,.65],'float');for(let j=0;j<4;j++)ell('bubble-'+j,bubbles,Math.sin(j*2.3)*.31,.06+j*.055,Math.cos(j)*.15,.11+j*.018,.11+j*.018,.11+j*.018,'ivory');seated(p,.96,true);
+ }
+}
