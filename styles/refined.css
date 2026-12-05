@@ -823,11 +823,27 @@ body.landscape-ui #wardrobe[data-garage-view=vehicle] .preview-heading{margin-bo
  #wardrobe[open][data-garage-view=vehicle] .garage-tabs{margin-top:4px;gap:5px}
  #wardrobe[open][data-garage-view=vehicle] .garage-tab{min-height:38px;padding:4px}
  #wardrobe[open][data-garage-view=vehicle] .wardrobe-layout{margin-top:6px;gap:8px}
- #wardrobe[open][data-garage-view=vehicle] .garage-stage{padding:6px}
+ #wardrobe[open][data-garage-view=vehicle] .garage-stage{padding:4px;gap:2px}
+ body:not(.landscape-ui) #wardrobe[open][data-garage-view=vehicle]{height:min(650px,92dvh)}
  #wardrobe[open][data-garage-view=vehicle] .preview-heading{margin-bottom:3px}
  #wardrobe[open][data-garage-view=vehicle] #mountPerformance{font-size:10px}
 }
 body.landscape-ui #wardrobe[open][data-garage-view=vehicle] .garage-stage #skinPreview{height:0;max-height:240px}
+
+/* MOUNT FINAL: share the bottom row without sacrificing readable stats or a 44px action.
+   Preserve the device safe-area dialog sizing, full-width preview, and separate scroll list. */
+@media(orientation:landscape) and (max-height:520px){
+ body:not(.landscape-ui) #wardrobe[open][data-garage-view=vehicle]{height:min(650px,calc(100dvh - 12px));max-height:calc(100dvh - 12px)}
+}
+@media(orientation:landscape) and (max-height:520px), (orientation:portrait) and (max-width:520px){
+ :is(body.landscape-ui,body.desktop) #wardrobe[open][data-garage-view=vehicle] .garage-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,.40fr);grid-template-rows:auto minmax(60px,1fr) auto auto;align-items:stretch;align-content:stretch;gap:2px;padding:4px}
+ :is(body.landscape-ui,body.desktop) #wardrobe[open][data-garage-view=vehicle] .preview-heading{grid-area:1/1/2/3}
+ :is(body.landscape-ui,body.desktop) #wardrobe[open][data-garage-view=vehicle] .garage-stage #skinPreview{grid-area:2/1/3/3;min-height:0;height:100%}
+ :is(body.landscape-ui,body.desktop) #wardrobe[open][data-garage-view=vehicle] .garage-preview-tip{grid-area:3/1/4/3}
+ :is(body.landscape-ui,body.desktop) #wardrobe[open][data-garage-view=vehicle] #mountPerformance{grid-area:4/1/5/2;margin:0;align-self:center;min-width:0}
+ :is(body.landscape-ui,body.desktop) #wardrobe[open][data-garage-view=vehicle] #mountPurchase{grid-area:4/2/5/3;margin:0;align-self:center;min-width:0;padding:5px;white-space:normal;overflow-wrap:anywhere}
+}
+
 
 
 /* MOBILE UX PATCH: vertical race menu inside the logical landscape frame. */

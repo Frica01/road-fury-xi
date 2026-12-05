@@ -418,36 +418,86 @@ with sync_playwright() as p:
     assert not state['down'] and {'approach','brace','mount'}<=phases, (state,phases)
     print('PASS actual crash recovery', sorted(phases),flush=True)
     page.evaluate('roadQA.menu();roadQA.step(1)')
+    # Manual QA steps update simulation but do not submit a render. Capture actual WebGL.
+    def mount_frame(name):
+        ux_evidence.mkdir(parents=True,exist_ok=True)
+        result=page.evaluate('roadQA.renderEvidence(0)')
+        assert result['colors']>=16 and result['triangles']>100 and result['chunks']>0,result
+        (ux_evidence/name).write_bytes(base64.b64decode(result['png'].split(',',1)[1]))
+    def mount_garage_frame(name):
+        # Keep the actual frame even when a layout assertion fails.
+        page.screenshot(path=str(ux_evidence/name),timeout=90000)
+        if page.viewport_size=={'width':640,'height':360}:
+            boxes=page.evaluate("""()=>{const stage=document.querySelector('.garage-stage'),s=stage.getBoundingClientRect(),preview=document.querySelector('#skinPreview'),stats=document.querySelector('#mountPerformance'),action=document.querySelector('#mountPurchase');const within=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=s.top-2&&r.bottom<=s.bottom+2&&r.left>=s.left-2&&r.right<=s.right+2};return {height:preview.getBoundingClientRect().height,preview:within(preview),stats:within(stats),purchase:action.hidden||within(action),actionHeight:action.getBoundingClientRect().height,scroll:stage.scrollTop,overflow:stage.scrollHeight-stage.clientHeight,layout:getComputedStyle(stage).display}}""")
+            assert boxes['height']>=60 and boxes['preview'] and boxes['stats'] and boxes['purchase'] and boxes['actionHeight']>=44 and boxes['scroll']==0 and boxes['overflow']<=2,boxes
+    comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
         info=page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));return roadQA.diagnostic().mount;}""",mount)
         assert info=={'id':mount,'posture':'seated','recovery':'righting'},info
-    for mount,posture in (('shuttle','cockpit'),('sword','standing'),('owl','hanging'),('duck','cockpit'),('dragon','cockpit'),('chair','cockpit'),('fish','standing'),('horse','cockpit'),('broom','cockpit'),('carpet','standing'),('toilet','cockpit'),('banana','cockpit'),('eagle','hanging'),('cart','standing'),('bath','cockpit')):
+    for mount,posture in (('cloud','seated'),('shuttle','cockpit'),('sword','standing'),('owl','hanging'),('duck','cockpit'),('dragon','cockpit'),('chair','cockpit'),('fish','standing'),('horse','cockpit'),('broom','cockpit'),('carpet','standing'),('toilet','cockpit'),('banana','cockpit'),('eagle','hanging'),('cart','standing'),('bath','cockpit')):
         page.evaluate("""id=>{const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));}""",mount)
         audit=page.evaluate('roadQA.mountAudit()')
         assert audit['id']==mount and audit['posture']==posture and audit['custom'] and audit['finite'] and audit['meshes']>=8 and audit['triangles']>0 and not audit['shellVisible'] and not audit['wheelVisible'],audit
         page.evaluate("""()=>{document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""")
         audit=page.evaluate('roadQA.mountAudit()')
-        assert audit['riderY']>0 and audit['attached'] and audit['standingLegs']==(posture!='cockpit' or mount=='banana'),audit
+        assert audit['riderY']>0 and audit['attached'] and audit['standingLegs']==(posture in ('standing','hanging') or mount=='banana'),audit
         head=page.evaluate('roadQA.artAudit().showHead.rotation')
         assert all(abs(x)<=.31 for x in head),head
         page.emulate_media(reduced_motion='reduce')
         page.evaluate('roadQA.step(2)')
         assert page.evaluate('roadQA.artAudit().showHead.rotation')==[0,0,0]
         page.emulate_media(reduced_motion='no-preference')
-        if mount in ('shuttle','duck','dragon','chair','owl','horse','broom','toilet','banana','eagle','cart','bath'):
+        if mount in ('cloud','shuttle','duck','dragon','chair','owl','horse','broom','toilet','banana','eagle','cart','bath'):
             assert all(g is not None and g<.001 for g in audit['grips']),audit
-        if mount in ('owl','duck','dragon','eagle'):
+        if mount in ('owl','duck','dragon','eagle','fish'):
             assert len(audit['wings'])==2 and abs(sum(audit['wings']))<1e-6,audit
         if mount in ('dragon','fish'):
             assert len(audit['tails'])==1 and abs(audit['tails'][0])<=.341,audit
         if mount in ('banana','cart'):
             assert len(audit['rollers'])==(3 if mount=='banana' else 4) and any(abs(x)>.01 for x in audit['rollers']),audit
-        if mount=='horse':
-            assert len(audit['legs'])==4 and any(abs(x)>.01 for x in audit['legs']),audit
+        if mount in ('duck','horse','dragon'):
+            assert len(audit['legs'])==(2 if mount=='duck' else 4) and len(audit['strideFeet'])==len(audit['legs']) and not audit['nativeJets'],audit
+            assert all(0.05<=p[1]<=.36 for p in audit['strideFeet']),audit
+        if mount=='banana':
+            assert len(audit['pedalError'])==2 and max(audit['pedalError'])<.002 and not audit['nativeJets'],audit
+        if mount in ('cloud','sword','owl','eagle','broom','carpet'):
+            assert not audit['nativeJets'],audit
+            if mount=='carpet': assert len(audit['cloth'])==7 and any(abs(p[1])>.001 for p in audit['cloth']),audit
+            ux_evidence.mkdir(parents=True,exist_ok=True)
+            mount_frame(f'mount-revolution-ii-{mount}-rear-a.png')
+            page.evaluate('roadQA.step(5)')
+            second=page.evaluate('roadQA.mountAudit()')
+            if mount=='carpet': assert second['cloth']!=audit['cloth'],second
+            if mount in ('owl','eagle'): assert second['wings']!=audit['wings'],second
+            mount_frame(f'mount-revolution-ii-{mount}-rear-b.png')
+        if mount in ('duck','banana','horse','dragon'):
+            ux_evidence.mkdir(parents=True,exist_ok=True)
+            mount_frame(f'mount-revolution-i-{mount}-rear-a.png')
+            page.evaluate('roadQA.step(5)')
+            second=page.evaluate('roadQA.mountAudit()')
+            if mount=='banana': assert max(second['pedalError'])<.002,second
+            else: assert second['strideFeet']!=audit['strideFeet'],second
+            mount_frame(f'mount-revolution-i-{mount}-rear-b.png')
+        if mount in comedy:
+            assert not audit['nativeJets'],audit
+            if mount=='chair': assert len(audit['rollers'])==5 and any(abs(x)>.01 for x in audit['rollers']),audit
+            else: assert len(audit['tails'])==1,audit
+            mount_frame(f'mount-revolution-iii-{mount}-rear-a.png')
+            page.evaluate('roadQA.step(5)')
+            second=page.evaluate('roadQA.mountAudit()')
+            if mount=='chair': assert second['rollers']!=audit['rollers'],second
+            else: assert second['tails']!=audit['tails'],second
+            mount_frame(f'mount-revolution-iii-{mount}-rear-b.png')
         assert audit['triangles']<18000,audit
         assert audit['spirit']=={'id':mount,'count':0,'visible':False,'finite':True},audit
         page.evaluate("roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(8)")
+        if mount in ('duck','banana','horse','dragon'):
+            mount_frame(f'mount-revolution-i-{mount}-boost.png')
+        if mount in ('cloud','sword','owl','eagle','broom','carpet'):
+            mount_frame(f'mount-revolution-ii-{mount}-boost.png')
+        if mount in comedy:
+            mount_frame(f'mount-revolution-iii-{mount}-boost.png')
         spirit=page.evaluate('roadQA.mountAudit().spirit')
         assert spirit=={'id':mount,'count':8,'visible':True,'finite':True},spirit
         page.emulate_media(reduced_motion='reduce')
@@ -467,6 +517,18 @@ with sync_playwright() as p:
             if not state['down']: break
         assert not state['down'] and page.evaluate('roadQA.mountAudit().attached'),state
         page.evaluate('roadQA.menu()')
+        if mount in ('duck','banana','horse','dragon'):
+            page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            mount_garage_frame(f'mount-revolution-i-{mount}-garage.png')
+            page.locator('#wardrobeClose').click()
+        if mount in ('cloud','sword','owl','eagle','broom','carpet'):
+            page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            mount_garage_frame(f'mount-revolution-ii-{mount}-garage.png')
+            page.locator('#wardrobeClose').click()
+        if mount in comedy:
+            page.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            mount_garage_frame(f'mount-revolution-iii-{mount}-garage.png')
+            page.locator('#wardrobeClose').click()
         print(f'PASS independent mount, movement, crash and return: {mount}',flush=True)
     page.evaluate("""()=>{const el=document.querySelector('#vehicleChoice');el.value='shuttle';el.dispatchEvent(new Event('change'));}""")
     assert not page.evaluate('roadQA.mountAudit().standingLegs')
@@ -606,6 +668,8 @@ with sync_playwright() as p:
         assert after['id']==mount and after['finite'] and after['nodes']>=2 and after['time']>before['time'] and after['pixelRatio']<=1,after
         assert before['liveHead']==after['liveHead'] and before['liveTail']==after['liveTail'],(before,after)
         assert after['pose']!=before['pose'],(before,after)
+        if mount in ('fish','toilet','bath'):
+            assert after['nodePose']!=before['nodePose'],(before,after)
         page.emulate_media(reduced_motion='reduce')
         page.evaluate('roadQA.garageTick(2)')
         quiet=page.evaluate('roadQA.garageAudit()')
