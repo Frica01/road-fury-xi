@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {labAllowed,labRace,raceFrame,bufferDescriptor,frameContract,LAB_VERSION} from '../src/render-frame.js';
+assert.equal(LAB_VERSION,'9.38.1');
+for(const host of ['localhost','127.0.0.1','[::1]','road.frica01.cn'])for(const q of ['?qa=1','?qa=0','?babylon=1','?qa=1&babylon=1'])assert.equal(labAllowed({hostname:host,search:q}),host!=='road.frica01.cn'&&q.includes('qa=1'));
+const state={d:100,x:1,v:40,jumpY:0,down:0,contacts:0,mount:'sport',map:'road',raceType:'free',running:true,online:false,nitro:100,steer:0,raceSeconds:2};
+const snap=raceFrame(state);assert(Object.isFrozen(snap));state.d=110;assert.equal(snap.d,100);
+for(const mount of ['sport','duck','dragon'])for(const map of ['road','jungle','tibet','moon'])for(const raceType of ['free','classic'])for(const online of [true,false])assert.equal(labRace({...snap,mount,map,raceType,online}),!online&&['road','jungle','tibet'].includes(map)&&raceType==='free'&&mount!=='dragon');
+assert.throws(()=>raceFrame({...state,v:Infinity}));
+const positions=new Float32Array([0,0,0,1,0,0,0,1,0]);const attr={array:positions,itemSize:3,count:3,version:0};
+const geometry={uuid:'triangle',getAttribute:n=>n==='position'?attr:undefined,index:null,drawRange:{start:0,count:Infinity}};
+const uv={array:new Float32Array([0,0,1,0,0,1]),itemSize:2,count:3,version:0};const oldGet=geometry.getAttribute;geometry.getAttribute=n=>n==='uv'?uv:oldGet(n);
+const g=bufferDescriptor(geometry);assert.equal(g.uvs,uv.array);uv.version++;assert.notEqual(bufferDescriptor(geometry).id,g.id);uv.version--;assert.equal(g.triangles,1);assert.equal(g.positions,positions);
+assert.throws(()=>frameContract({state:snap,pixels:[640,360],camera:{},meshes:[]}));
+assert.equal(frameContract({state:snap,pixels:[640,360],camera:{},meshes:[g]}).state.d,100);
+attr.version++;assert.notEqual(bufferDescriptor(geometry).id,g.id);geometry.drawRange.start=1;assert.equal(bufferDescriptor(geometry),null);
+console.log('PASS Babylon renderer-neutral state, loopback isolation, eligible modes and buffer identity');

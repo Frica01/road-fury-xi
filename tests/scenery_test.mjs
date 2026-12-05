@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {sceneryThemes,sceneryData,roadDetailData,fineSceneryWanted,fineSceneryData} from '../src/scenery.js';
+import {sceneryThemes,sceneryData,roadDetailData,fineSceneryWanted,fineSceneryData,landscapeThemes} from '../src/scenery.js';
 import {roadCenter} from '../src/roadshape.js';
 import {roadBounds} from '../src/routes.js';
 import {elevation,terrainProfile} from '../src/terrain.js';
@@ -44,4 +44,18 @@ test('GRAPHICS III chunk ownership, explicit visual-only flags and original gate
  assert(src.includes("p.remove(old);old.geometry.dispose();delete p.userData.fineMesh"));
  assert(src.includes("if(old||budget<=0)continue"));
  assert(src.includes("crossingAt(raceTerrain.id,at)||landmarkAt(raceTerrain.id,at)||padNear"));
+});
+
+// NEXT GEN II: replacement of broad background geometry, not a new layer.
+test('NEXT GEN II exact topology, original low/mid, landmarks and all other worlds',()=>{
+ for(const theme of themes)for(const q of qualities)for(const d of [0,60,120,240,720,2440,4340,5940]){
+  const a=sceneryData(theme,d,q,false),b=sceneryData(theme,d,q,true);
+  valid(b.solid);valid(b.light);assert.equal(count(a.solid),count(b.solid));assert.equal(JSON.stringify(a.light),JSON.stringify(b.light));
+  if(!b.landscape)assert.equal(JSON.stringify(a),JSON.stringify(b));else{assert(landscapeThemes.includes(theme)&&q==='high'&&!b.landmark);assert.notDeepEqual(a.solid.positions,b.solid.positions);assert.equal(JSON.stringify(b),JSON.stringify(sceneryData(theme,d,q,true)));}
+ }
+});
+test('NEXT GEN II boot budget exists before initial outfit/vehicle refresh',()=>{
+ const declaration=src.indexOf('visualBudget=null;'),outfit=src.indexOf("setOutfit(pendingOutfit||save.outfit||'classic')");
+ assert(declaration>=0&&outfit>declaration);
+ assert.equal((src.match(/visualBudget=null/g)||[]).length,1);
 });

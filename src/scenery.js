@@ -29,9 +29,19 @@ function batch(){const positions=[],colors=[];
   quad([a,u,f],[a,u,k],[b,u,k],[b,u,f],c,1.17);quad([a,l,k],[a,l,f],[b,l,f],[b,l,k],c,.62);
  }
  // Uneven ring mesh with a different outline at every level. Bottom at y.
- function rock(x,y,z,rx,h,rz,c,seed,n=10,levels=5){const rings=[];for(let j=0;j<=levels;j++){const t=j/levels,r=Math.pow(Math.max(.03,1-t),.62);const ring=[];for(let i=0;i<n;i++){const a=i*2*Math.PI/n,noise=.78+.40*random(seed+i*7.1+j*13.2);ring.push([x+Math.cos(a)*rx*r*noise+rx*.18*t*Math.sin(seed),y+h*t+(j===0||j===levels?0:h*.055*(random(seed+i+j*31)-.5)),z+Math.sin(a)*rz*r*noise+rz*.16*t*Math.cos(seed)]);}rings.push(ring);}
-  for(let j=0;j<levels;j++)for(let i=0;i<n;i++){const k=(i+1)%n,t=.72+.36*random(seed+i*2+j*17);quad(rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k],c,t);}
-  for(let i=0;i<n;i++)tri(rings[levels][i],[x+rx*.18*Math.sin(seed),y+h,z+rz*.16*Math.cos(seed)],rings[levels][(i+1)%n],c,1.15);
+ function rock(x,y,z,rx,h,rz,c,seed,n=10,levels=5,style=''){const rings=[];for(let j=0;j<=levels;j++){const t=j/levels,r=Math.pow(Math.max(.03,1-t),.62);const ring=[];for(let i=0;i<n;i++){const a=i*2*Math.PI/n,noise=.78+.40*random(seed+i*7.1+j*13.2);
+   if(!style){ring.push([x+Math.cos(a)*rx*r*noise+rx*.18*t*Math.sin(seed),y+h*t+(j===0||j===levels?0:h*.055*(random(seed+i+j*31)-.5)),z+Math.sin(a)*rz*r*noise+rz*.16*t*Math.cos(seed)]);continue;}
+   // Broad coherent flanks, rather than independent random faceting at every ring.
+   const phase=random(seed+91)*Math.PI*2,crest=.5+.5*Math.cos(a*2+phase),spur=.5+.5*Math.cos(a*3-phase);
+   const shoulder=style==='desert'?.90+.08*Math.sin(t*Math.PI*2):style==='tibet'?.82+.13*crest:.86+.10*spur;
+   const spread=Math.min(1.03,shoulder*(.92+.12*crest))*(.96+.04*Math.cos(t*Math.PI));
+   const ridgeHeight=j===0||j===levels?t:clamp(t+Math.sin(t*Math.PI)*(.055*(crest-.5)+.035*(spur-.5)),0,1);
+   ring.push([x+Math.cos(a)*rx*r*spread+rx*.12*t*Math.sin(seed),y+h*ridgeHeight,z+Math.sin(a)*rz*r*spread+rz*.10*t*Math.cos(seed)]);}rings.push(ring);}
+  for(let j=0;j<levels;j++)for(let i=0;i<n;i++){const k=(i+1)%n,t=.72+.36*random(seed+i*2+j*17);
+   const band=j/levels,face=.88+.14*Math.cos(i*2*Math.PI/n-.6),shade=style?face*(.83+.25*band+(style==='desert'&&j%2===0?.09:0)):t;
+   const color=style==='tibet'&&band>=.6?0xdce7e9:style==='jungle'&&band<.4?0x526b54:style==='lava'&&band<.4?0x3c343b:style==='alien'&&band>=.6?0xa6a0c5:style==='road'&&band<.4?0x777f73:c;
+   quad(rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k],color,shade);}
+  for(let i=0;i<n;i++)tri(rings[levels][i],[x+rx*(style?.12:.18)*Math.sin(seed),y+h,z+rz*(style?.10:.16)*Math.cos(seed)],rings[levels][(i+1)%n],style==='tibet'?0xe8f0f2:style==='alien'?0xa6a0c5:c,1.15);
  }
  function lathe(x,y,z,profile,c,n=16){const rings=profile.map(([h,r])=>Array.from({length:n},(_,i)=>{let a=i*2*Math.PI/n;return[x+Math.cos(a)*r,y+h,z+Math.sin(a)*r]}));for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){let k=(i+1)%n;quad(rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k],c,.85+.18*Math.sin(i*2*Math.PI/n));}}
  return {positions,colors,tri,quad,box,rock,lathe};
@@ -92,14 +102,14 @@ function landmark(s,e,t,x,y,z,seed){const B=(a,b,c,w,h,d,col=t.stone)=>s.box(x+a
 }
 // Staggered layers: inland escarpments, sea stacks and small coastal structures.
 // Keep large meshes well beyond every possible race-layout envelope.
-function coastalScenery(s,e,d,q){
- const low=q==='low',hi=q==='high',seed=d+37;
+function coastalScenery(s,e,d,q,landscape=false){
+ const low=q==='low',hi=q==='high',seed=d+37,style=landscape?'road':'';
  const ridge=14+random(seed)*18;
- s.rock(-78,-4,0,19,ridge,21,0x758b7d,seed,low?7:12,low?3:5);
- s.rock(-120,-5,-7,24,ridge+17,28,0x819a9b,seed+6,low?7:12,low?3:5);
- if(!low)s.rock(-57,-3,5,9,6+random(seed+9)*7,12,0x9d9c85,seed+9,9,4);
+ s.rock(-78,-4,0,19,ridge,21,0x758b7d,seed,low?7:12,low?3:5,style);
+ s.rock(-120,-5,-7,24,ridge+17,28,0x819a9b,seed+6,low?7:12,low?3:5,style);
+ if(!low)s.rock(-57,-3,5,9,6+random(seed+9)*7,12,0x9d9c85,seed+9,9,4,style);
  // Sparse offshore stacks give a clear sea horizon, not a repeated wall of rocks.
- if(d%240===0){s.rock(111,-3,-5,18,9+random(seed+5)*11,22,0x8b9e98,seed+1,low?7:11,low?3:5);if(hi)s.rock(154,-4,8,22,16,24,0x93a8ae,seed+3,10,4);}
+ if(d%240===0){s.rock(111,-3,-5,18,9+random(seed+5)*11,22,0x8b9e98,seed+1,low?7:11,low?3:5,style);if(hi)s.rock(154,-4,8,22,16,24,0x93a8ae,seed+3,10,4,style);}
  // Rest facilities, service buildings and navigation boards, outside all drivable paths.
  if(d%480===0){const x=-55;s.box(x,1.7,1,8,3.4,8,0xd2c7b5);s.box(x,3.6,1,9,.4,9,0x485e63);s.box(x+4.05,1.8,1,.10,1.65,4.8,0x3e5a64);e.box(x+4.13,1.8,1,.04,.11,4.4,0xd7c7a0);}
  if(d%240===0){const x=40;s.box(x,1.7,0,.18,3.4,.18,COASTAL_SURFACE.rail);s.box(x,3.1,0,2.6,1.25,.16,0x285d6a);s.box(x,3.1,.09,2.34,.07,.04,0xe2e6d9);s.box(x-.72,3.43,.09,.65,.07,.04,0xe2e6d9);}
@@ -164,12 +174,13 @@ export function cyberTrackData(d,position,quality='high',local=d){const s=batch(
  }
  return s;
 }
-export function sceneryData(mode,d,quality='high'){
+export const landscapeThemes=Object.freeze(['road','jungle','tibet','desert','lava','alien']);
+export function sceneryData(mode,d,quality='high',nextGen=true){
  const t=sceneryThemes[mode]||sceneryThemes.road,s=batch(),e=batch();
  if(d<0||d>6000)return {solid:s,light:e,landmark:false};
  const newWorld=['sakura','egypt','moon','giant','tropical','carnival'].includes(mode);
  const interval=newWorld?(quality==='low'?80:quality==='mid'?60:40):(quality==='low'?120:quality==='mid'?80:60);
- const special=[720,2440,4340].includes(d);
+ const special=[720,2440,4340].includes(d),landscape=nextGen&&quality==='high'&&!special&&landscapeThemes.includes(mode);
  if(!special&&d%interval!==0)return {solid:s,light:e,landmark:false};
  // World-space alignment can bend by several metres over the length of a model.
  // Keep decoration outside all locked road envelopes, including portal layouts; new-world silhouettes use the closer audited offset.
@@ -183,11 +194,11 @@ export function sceneryData(mode,d,quality='high'){
   else if(mode==='tropical'){s.lathe(x,0,0,[[0,.6],[8,.35],[10,.2]],0x996c49,7);for(let i=0;i<7;i++){const a=i*Math.PI*2/7,dx=Math.cos(a),dz=Math.sin(a);s.tri([x,10,0],[x+dx*6-dz,7.8,dz*6+dx],[x+dx*6+dz,7.8,dz*6-dx],0x3b9d70);}s.box(x+side*9,.8,-10,8,1.6,5,t.stone);}
   else {for(let i=0;i<3;i++){s.box(x+side*i*5,1.4,-i*5,3,2.8,3,[0xffa26f,0x82c7e8,0xd5a4ee][i]);s.lathe(x+side*i*5,2.8,-i*5,[[0,2.6],[2,0]],t.trim,8);}for(let i=0;i<4;i++){s.box(x+side*(10+i*4),3+i*.5,-10,.3,6+i,.3,t.trim);s.box(x+side*(10+i*4),6+i,-10,4.4,.5,2.1,t.stone);}}
  }
- else if(mode==='road'){coastalScenery(s,e,d,quality);}
+ else if(mode==='road'){coastalScenery(s,e,d,quality,landscape);}
  else if(mode==='cyber'){cyberScenery(s,e,d,quality);}
  else if(mode==='india'){const side=Math.floor(d/interval)%2?1:-1;facade(s,e,side*50,0,0,10,10+random(d)*12,12,t,d);}
- else {for(const side of [-1,1]){const h=8+random(d+side)*17;s.rock(side*60,-2,0,12,h,15,t.stone,d+side,quality==='low'?7:11,quality==='low'?3:5);if(quality!=='low')s.rock(side*74,-3,-12,15,h*.76,17,t.trim,d+side*7,9,4);}}
- return {solid:s,light:e,landmark:special};
+ else {for(const side of [-1,1]){const h=8+random(d+side)*17;s.rock(side*60,-2,0,12,h,15,t.stone,d+side,quality==='low'?7:11,quality==='low'?3:5,landscape?mode:'');if(quality!=='low')s.rock(side*74,-3,-12,15,h*.76,17,t.trim,d+side*7,9,4,landscape?mode:'');}}
+ return {solid:s,light:e,landmark:special,landscape};
 }
 // A single thin mesh of surface-conforming details, no collision or elevated geometry.
 export function roadDetailData(d,position,quality='high'){

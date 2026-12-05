@@ -30,7 +30,11 @@ with sync_playwright() as p:
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' and ('Shader Error' in m.text or 'VALIDATE_STATUS' in m.text) else None)
     page.on('response',lambda r:bad.append(f'{r.status} {r.url}') if r.status>=400 and r.url.startswith(base+'/') else None)
     page.goto(base+'/?qa=1',wait_until='domcontentloaded',timeout=120000)
-    page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+    try:
+        page.wait_for_function('window.roadEngineReady === true && !!window.roadQA',timeout=120000)
+    except Exception:
+        print('Engine startup page errors:',errors,flush=True)
+        raise
     page.evaluate("""()=>{document.querySelector('#quality').value='low';document.querySelector('#quality').dispatchEvent(new Event('change'));document.querySelector('#raceDistance').value='3000';}""")
     assert [page.locator('#'+key).input_value() for key in ('musicVolume','engineVolume','effectsVolume')]==['65','65','80']
     assert not page.evaluate('roadQA.artAudit().preview'), 'garage must not allocate a second WebGL renderer on startup'
@@ -603,6 +607,108 @@ with sync_playwright() as p:
     page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
     assert page.evaluate('roadQA.effectsAudit().ground.live')==0
     print('PASS optional FX reduced-motion, low tier and menu pool cleanup',flush=True)
+
+    # NEXT GEN I: same existing mesh nodes and transform, authored surface replacement.
+    # The normal camera is untouched; close-up and garage are separate QA evidence.
+    ng_report=[]
+    def ng_pair(label,view):
+        frames=[]
+        for suffix,tier in (('a-original',0),('b-nextgen',2),('a-restored',0)):
+            out=page.evaluate("args=>roadQA.nextGenEvidence(args[0],args[1])",[tier,view])
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'nextgen-i-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'],(a,b,a2)
+        assert a['calls']==b['calls']==a2['calls'] and a['triangles']==a2['triangles'],(a,b,a2)
+        assert len(a['parts'])==len(b['parts'])==len(a2['parts'])>0 and all(x['finite'] for x in b['parts']),b
+        assert all(x['tier']==0 for x in a['parts']+a2['parts']) and any(x['tier']>0 for x in b['parts']),b
+        assert [x['transform'] for x in a['parts']]==[x['transform'] for x in b['parts']]==[x['transform'] for x in a2['parts']],b
+        assert b['triangles']-a['triangles']<=16000 and frames[0][0]!=frames[1][0],(label,a,b)
+        ng_report.append({'case':label,'view':view,'legacy':a,'nextgen':b,'restored':a2})
+        (ux_evidence/'nextgen-i-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not GPU/FPS','cases':ng_report},indent=2))
+        print('PASS nextgen surface A/B/A',label,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+        return b
+    page.evaluate("""()=>{roadQA.menu();const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('[data-outfit=classic]').click();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    for mount in ('sport','duck','dragon'):
+        page.evaluate("""id=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""",mount)
+        for view in ('normal','close'):
+            b=ng_pair(mount+'-'+view,view)
+            assert any(x['family']==mount and x['tier']>0 for x in b['parts']) and any(x['family']=='rider' and x['tier']>0 for x in b['parts']),b
+        page.evaluate("""()=>{roadQA.menu();document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)}""")
+        ng_pair(mount+'-garage','garage')
+        page.locator('#wardrobeClose').click()
+    page.evaluate("""()=>{document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=rider]').click();roadQA.garageTick(12)}""")
+    ng_pair('classic-rider-garage','garage')
+    page.locator('#wardrobeClose').click()
+    for q in ('mid','low'):
+        page.evaluate("""q=>{const el=document.querySelector('#quality');el.value=q;el.dispatchEvent(new Event('change'))}""",q)
+        assert all(x['tier']==0 and x['triangles']==x['base'] for x in page.evaluate('roadQA.nextGenAudit()'))
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    print('PASS nextgen old meshes restored at medium/low; geometry owners preserved',flush=True)
+    # NEXT GEN II: compare original and sculpted environment at the same actual frame.
+    landscape_report=[]
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    for world in ('road','jungle','tibet','desert','lava','alien'):
+        page.evaluate("""world=>{roadQA.menu();const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(5);}""",world)
+        # Original chase comparison retained for Tibet even if subpixel changes are occluded.
+        # The strict visible-change gate runs on a fixed closer inspection of the same meshes.
+        chase=None
+        if world=='tibet':
+            chase=[]
+            for suffix,on in (('a-original',False),('b-landscape',True),('a-restored',False)):
+                out=page.evaluate("on=>roadQA.landscapeEvidence(on)",on)
+                png=base64.b64decode(out.pop('png').split(',',1)[1])
+                (ux_evidence/f'nextgen-ii-tibet-chase-{suffix}.png').write_bytes(png)
+                chase.append((png,out))
+            assert chase[0][0]==chase[2][0]
+            assert chase[0][1]['state']==chase[1][1]['state']==chase[2][1]['state']
+            assert chase[0][1]['camera']==chase[1][1]['camera']==chase[2][1]['camera']
+        frames=[]
+        for suffix,on in (('a-original',False),('b-landscape',True),('a-restored',False)):
+            out=page.evaluate("args=>roadQA.landscapeEvidence(...args)",[on,world=='tibet'])
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'nextgen-ii-{world}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'] and a['chunks']==b['chunks']==a2['chunks'],(a,b,a2)
+        assert a['batches']==b['batches']==a2['batches']>0 and a['changedTriangles']==b['changedTriangles']==a2['changedTriangles']>0,(a,b,a2)
+        assert a['calls']==a2['calls'] and a['triangles']==a2['triangles'] and a['textures']==b['textures']==a2['textures'],(a,b,a2)
+        # Same topology and mesh count; frustum culling may differ with the new silhouette.
+        assert abs(b['calls']-a['calls'])<=b['batches'] and abs(b['triangles']-a['triangles'])<=b['changedTriangles'],(a,b)
+        assert frames[0][0]!=frames[1][0],world
+        assert frames[0][0]==frames[2][0] and a['camera']==b['camera']==a2['camera'],world
+        landscape_report.append({'case':world,'legacy':a,'landscape':b,'restored':a2,'chaseChanged':None if chase is None else chase[0][0]!=chase[1][0]})
+        (ux_evidence/'nextgen-ii-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not hardware FPS','cases':landscape_report},indent=2))
+        print('PASS landscape replacement A/B/A',world,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    # NEXT GEN III: normal chase camera, unchanged world/vehicle/lighting pass count.
+    grade_report=[]
+    for world,mount,weather in (('road','sport','day'),('jungle','duck','storm'),('tibet','dragon','dawn'),('cyber','sport','night'),('desert','sport','dusk'),('alien','dragon','day')):
+        page.evaluate("""([world,mount,weather])=>{roadQA.menu();const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value=weather;document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(5);}""",[world,mount,weather])
+        label=world+'-'+mount+'-'+weather
+        frames=[]
+        for suffix,on in (('a-original',False),('b-grade',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.gradeEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'nextgen-iii-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'] and a['chunks']==b['chunks']==a2['chunks'],(a,b,a2)
+        for key in ('calls','triangles','textures'):
+            assert a[key]==b[key]==a2[key],(key,a,b,a2)
+        assert a['grade']==a2['grade'] and a['grade']['exposure']==b['grade']['exposure'],(a,b,a2)
+        assert not a['grade']['materials']['enabled'] and b['grade']['materials']['enabled'] and a['grade']['materials']['values']!=b['grade']['materials']['values'],(a,b)
+        if weather in ('storm','night'): assert a['grade']['fog']==b['grade']['fog'],(a,b)
+        assert frames[0][0]!=frames[1][0],label
+        grade_report.append({'case':label,'legacy':a,'grade':b,'restored':a2})
+        (ux_evidence/'nextgen-iii-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not hardware FPS','cases':grade_report},indent=2))
+        print('PASS nextgen grade A/B/A',label,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    for q in ('mid','low'):
+        page.evaluate("""q=>{const el=document.querySelector('#quality');el.value=q;el.dispatchEvent(new Event('change'));roadQA.step(1)}""",q)
+        assert not page.evaluate('roadQA.nextGenGradeAudit().materials.enabled')
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    print('PASS nextgen grade low/mid restoration',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
@@ -1144,4 +1250,349 @@ with sync_playwright() as p:
         print('PASS real collection purchase, idempotence, trial isolation, pending claim and reload',flush=True)
     finally:
         collection.close()
+
+    # Genuine native Babylon draw from the same authoritative game frame.
+    # Comparison uses identical camera/state/pixels; material/effect parity is not claimed.
+    lab=browser.new_page(viewport={'width':640,'height':360},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36')
+    try:
+        lab.set_default_timeout(30000)
+        lab.add_init_script("localStorage.setItem('roadfury8',JSON.stringify({cash:300,level:0,stage:0,vehicle:'sport'}))")
+        lab.goto(base+'/?qa=1&babylon=1',wait_until='domcontentloaded',timeout=120000)
+        lab.wait_for_function('window.roadEngineReady===true && !!roadQA.babylonOpen',timeout=120000)
+        stored=lab.evaluate("JSON.stringify({...localStorage})")
+        lab.evaluate("""()=>{for(const [id,value] of Object.entries({quality:'low',raceType:'free',climateMode:'day'})){const e=document.getElementById(id);e.value=value;e.dispatchEvent(new Event('change'));}document.querySelector('#autoGas').checked=false;}""")
+
+
+        # VI: independent native showroom evidence, before road-dependent comparisons.
+        lab.evaluate("roadQA.menu();roadQA.start('road');roadQA.step(2)")
+        lab.evaluate('roadQA.babylonOpen()')
+        garage_ids=('sport','cruiser','cloud','hover','trike','shuttle','sword','owl','duck','dragon','chair','fish','horse','broom','carpet','toilet','banana','eagle','cart','bath')
+        garage_report=[]
+        for mount in garage_ids:
+            samples=[]
+            for tier,angle,label in ([('mid',0,'rear'),('high',2.45,'front'),('low',0,'low')] if mount in ('banana','horse','owl','cart') else [('mid',0,'rear')]):
+                out=lab.evaluate("args=>roadQA.babylonStudio(...args)",[mount,tier,angle,.35])
+                assert out['audit']['id']==mount and out['audit']['tier']==tier and out['activeIndices']>0
+                png=base64.b64decode(out.pop('png').split(',',1)[1])
+                assert png[:8]==b'\x89PNG\r\n\x1a\n'
+                (ux_evidence/f'babylon-vi-{mount}-{label}.png').write_bytes(png)
+                samples.append(out)
+            garage_report.append({'mount':mount,'samples':samples})
+        lab.evaluate('roadQA.babylonClose();roadQA.menu()')
+        (ux_evidence/'babylon-vi-garage-report.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2; native studio; no race replacement expansion','cases':garage_report},indent=2))
+        # Separate QA page: actual read-only garage dialog, all options, no equip/unlock.
+        garage=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block')
+        try:
+            garage.goto(base+'/?qa=1&babylon=1&garageNative=1',wait_until='domcontentloaded',timeout=120000)
+            garage.wait_for_function('window.roadEngineReady===true && !!document.querySelector("#babylonGarageOpen")',timeout=120000)
+            garage.evaluate("document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click()")
+            original=garage.evaluate('roadQA.collectionAudit()')
+            garage.locator('#babylonGarageOpen').click(timeout=90000)
+            garage.wait_for_function("document.querySelector('#babylonGarageImage').naturalWidth>0",timeout=120000)
+            assert garage.locator('#babylonGarageMount option').count()==20
+            # The source selects are deliberately hidden in landscape mode.
+            # Exercise the real touch-visible proxy, not forced hidden selection.
+            for field,value in (('babylonGarageMount','owl'),('babylonGarageTier','high'),('babylonGarageAngle','2.45')):
+                garage.locator(f'button.landscape-choice-trigger[data-select-id="{field}"]').click()
+                garage.locator(f'#landscapeChoiceOptions button[data-value="{value}"]').click()
+                assert garage.locator('#'+field).input_value()==value
+            garage.locator('#babylonGarageRender').click()
+            garage.wait_for_function("document.querySelector('#babylonGarageImage').dataset.mount==='owl' && document.querySelector('#babylonGarageImage').complete",timeout=120000)
+            garage.screenshot(path=str(ux_evidence/'babylon-vi-garage-owl.png'),timeout=90000)
+            garage.locator('#babylonGarageClose').click()
+            assert garage.evaluate('roadQA.collectionAudit()')==original
+            assert garage.evaluate('roadQA.babylonReport()') is None
+        finally:
+            garage.close()
+        print('PASS all 20 native showroom models and real read-only garage UI',flush=True)
+
+        # II: actual native studio draws independent of the original scene conversion.
+        lab.evaluate("roadQA.start('road');roadQA.step(2)")
+        lab.evaluate('roadQA.babylonOpen()')
+        native_report=[]
+        for asset in ('rider','sport','duck','dragon'):
+            tiers=[]
+            for tier in ('low','mid','high'):
+                out=lab.evaluate("args=>roadQA.babylonStudio(...args)",[asset,tier,0,0])
+                assert out['activeIndices']>0 and out['audit']['triangles']>0,(asset,tier,out['audit'])
+                png=base64.b64decode(out.pop('png').split(',',1)[1])
+                assert png[:8]==b'\x89PNG\r\n\x1a\n'
+                (ux_evidence/f'babylon-ii-{asset}-{tier}-rear.png').write_bytes(png)
+                tiers.append(out)
+            assert tiers[0]['audit']['triangles']<tiers[1]['audit']['triangles']<tiers[2]['audit']['triangles']
+            front=lab.evaluate("args=>roadQA.babylonStudio(...args)",[asset,'high',2.45,.35])
+            (ux_evidence/f'babylon-ii-{asset}-high-front.png').write_bytes(base64.b64decode(front.pop('png').split(',',1)[1]))
+            native_report.append({'id':asset,'tiers':tiers,'front':front})
+        lab.evaluate('roadQA.babylonClose()')
+        (ux_evidence/'babylon-ii-native-studio.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2, native rigid rig; not hardware FPS','cases':native_report},indent=2))
+        print('PASS Babylon native sculpt actual studio draws, four models, three LODs',flush=True)
+        results=[]
+        for mount in ('sport','duck'):
+            lab.evaluate("""mount=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=mount;el.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:30,clearTraffic:true,shield:0});roadQA.step(4);}""",mount)
+            assert lab.evaluate('roadQA.babylonState().mount')==mount
+            lab.evaluate('roadQA.babylonOpen()')
+            pair=lab.evaluate('roadQA.babylonEvidence()')
+            assert pair['state']==pair['after'] and pair['state']['mount']==mount
+            assert pair['three']['pixels']==pair['babylon']['pixels'] and pair['babylon']['activeIndices']>0 and pair['babylon']['version']=='9.38.1' and pair['babylon']['colors']>8,pair['babylon']
+            for name in ('three','babylon'):
+                png=base64.b64decode(pair[name].pop('png').split(',',1)[1])
+                assert png[:8]==b'\x89PNG\r\n\x1a\n'
+                (ux_evidence/f'babylon-i-{mount}-{name}.png').write_bytes(png)
+
+            # Native replacement uses the identical original game state and chase camera.
+            lab.evaluate("roadQA.babylonNative('high')")
+            native=lab.evaluate('roadQA.babylonEvidence()')
+            assert native['state']==native['after']==pair['state'] and native['babylon']['native']['id']==mount,native['babylon']
+            (ux_evidence/f'babylon-ii-{mount}-native-race.png').write_bytes(base64.b64decode(native['babylon'].pop('png').split(',',1)[1]))
+            native['three'].pop('png')
+            lab.evaluate("roadQA.babylonNative(null)")
+            restore=lab.evaluate('roadQA.babylonEvidence()')
+            assert restore['state']==pair['state'] and restore['babylon']['native'] is None
+            (ux_evidence/f'babylon-ii-{mount}-restored-race.png').write_bytes(base64.b64decode(restore['babylon'].pop('png').split(',',1)[1]))
+            restore['three'].pop('png')
+            (ux_evidence/f'babylon-ii-{mount}-race.json').write_text(json.dumps({'original':pair,'native':native,'restored':restore},indent=2))
+            before=lab.evaluate('roadQA.babylonState()')
+            lab.evaluate("roadQA.keys('w',true);roadQA.keys('d',true);roadQA.step(18);roadQA.keys('d',false);roadQA.step(18);roadQA.keys('w',false)")
+            driven=lab.evaluate('roadQA.babylonState()')
+            assert driven['d']>before['d'] and driven['x']>before['x'],(before,driven)
+            lab.evaluate("roadQA.scenario({d:250,x:7.5,v:35,shield:0});roadQA.keys('d',true);roadQA.step(45);roadQA.keys('d',false)")
+            contact=lab.evaluate('roadQA.babylonState()')
+            assert abs(contact['x'])<=8.1 and contact['contacts']>driven['contacts'],(driven,contact)
+            lab.evaluate("roadQA.scenario({d:250,x:0,v:30,shield:0});roadQA.step(4)")
+            assert lab.evaluate('roadQA.babylonDraw()')
+            assert lab.evaluate('roadQA.babylonReport().shown')
+            lab.screenshot(path=str(ux_evidence/f'babylon-i-{mount}-mobile-hud.png'),timeout=90000)
+            close=lab.evaluate('roadQA.babylonClose()')
+            assert close['closed'] and close['meshes']==close['geometries']==close['materials']==0
+            results.append({'mount':mount,'pair':pair,'driven':driven,'contact':contact,'dispose':close})
+        # Actual Chromium touch events drive the original floating joystick, not a copied input system.
+        lab.evaluate("roadQA.menu();roadQA.start('road');roadQA.scenario({d:250,x:0,v:30});roadQA.step(4)")
+        lab.evaluate('roadQA.babylonOpen()')
+        assert lab.evaluate('roadQA.babylonDraw()')
+        z=lab.locator('#joystickZone').bounding_box()
+        assert z and z['width']>0 and z['height']>0
+        cdp=lab.context.new_cdp_session(lab)
+        point={'x':z['x']+z['width']*.5,'y':z['y']+z['height']*.5,'id':1}
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[point]})
+        point['x']+=20
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[point]})
+        assert lab.evaluate('roadQA.touchAudit().joyX')>0
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        assert lab.evaluate('roadQA.touchAudit().joyX')==0
+        cdp.detach()
+        lab.evaluate('roadQA.babylonClose()')
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        (ux_evidence/'babylon-i-report.json').write_text(json.dumps({'schema':1,'renderer':'SwiftShader WebGL2, fixed camera and source state; materials/effects NOT equivalent','cases':results,'storageUnchanged':True,'realChromiumTouch':True},indent=2))
+        print('PASS Babylon actual paired renders, source driving/contact, touch, zero resource owners, save isolation',flush=True)
+
+        # III: same authoritative state, native roads, ridges and thin-instance batches.
+        world_report=[]
+        for world in ('road','jungle','tibet'):
+            lab.evaluate("""world=>{roadQA.menu();document.querySelector('#raceType').value='free';roadQA.start(world);roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",world)
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate('roadQA.babylonWorld(false)')
+            before=lab.evaluate('roadQA.babylonEvidence()')
+            lab.evaluate('roadQA.babylonWorld(true)')
+            after=lab.evaluate('roadQA.babylonEvidence()')
+            assert before['state']==after['state']==after['after']
+            w=after['babylon']['world']
+            assert w['theme']==world and w['chunks']==9 and w['roadMeshes']>0 and w['thinInstances']>0,w
+            for label,out in (('bridge',before),('native',after)):
+                (ux_evidence/f'babylon-iii-{world}-{label}.png').write_bytes(base64.b64decode(out['babylon'].pop('png').split(',',1)[1]))
+                out['three'].pop('png')
+            for distance in (650,2100,4200,300):
+                lab.evaluate("d=>{roadQA.scenario({d,x:0,v:30,clearTraffic:true});roadQA.step(2);if(!roadQA.babylonDraw())throw Error('native world draw failed');}",distance)
+                audit=lab.evaluate('roadQA.babylonReport().world')
+                assert audit['chunks']==9 and audit['created']-audit['retired']==9 and audit['ownedMeshes']<=80,audit
+            lab.evaluate('roadQA.babylonWorld(false)')
+            cleared=lab.evaluate('roadQA.babylonReport().world')
+            assert cleared['chunks']==cleared['roadMeshes']==cleared['ownedMeshes']==cleared['materials']==0 and cleared['created']==cleared['retired']
+            lab.evaluate('roadQA.babylonClose()')
+            world_report.append({'world':world,'bridge':before,'native':after,'disposed':cleared})
+        (ux_evidence/'babylon-iii-world-report.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2; equal camera/state/pixels, not hardware FPS','cases':world_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS Babylon native worlds, exact road strip ownership, thin instances, teleport cleanup and fallback',flush=True)
+
+
+
+        # FINAL: regression of the actually observed white asphalt in bridge-only mode.
+        lab.evaluate("""()=>{roadQA.menu();document.querySelector('#raceType').value='free';document.querySelector('#climateMode').value='day';const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""")
+        lab.evaluate('roadQA.babylonOpen()')
+        lab.evaluate("roadQA.babylonWorld(false);roadQA.babylonLight(null);roadQA.babylonNative(null);roadQA.babylonOptimize(false)")
+        asphalt=lab.evaluate('roadQA.babylonEvidence()')
+        audit=asphalt['babylon']['asphalt']
+        assert asphalt['state']==asphalt['after'] and audit['meshes']>0 and audit['textures']>0 and audit['ready']==audit['textures'],audit
+        assert sum(v<210 for v in asphalt['babylon']['roadLuma'])>=3,asphalt['babylon']['roadLuma']
+        assert sum(v>25 for v in asphalt['babylon']['roadContrast'])>=3
+        for label in ('three','babylon'):
+            (ux_evidence/f'babylon-final-asphalt-{label}.png').write_bytes(base64.b64decode(asphalt[label].pop('png').split(',',1)[1]))
+        lab.evaluate("roadQA.menu();roadQA.babylonDraw()")
+        assert lab.evaluate('roadQA.babylonReport().asphaltTextures')==0
+        closed=lab.evaluate('roadQA.babylonClose()')
+        assert closed['asphaltTextures']==0
+        (ux_evidence/'babylon-final-asphalt.json').write_text(json.dumps(asphalt,indent=2))
+        print('PASS bridge asphalt original texture and UV, visible nonwhite road and texture cleanup',flush=True)
+
+        # VII: independent bridge optimization at fixed LOD/light; no reduced visual budget.
+        # Actual draw calls + wall time breakdown. Eight measured draws per A/B/A pass.
+        perf_report=[]
+        # Persist each scene before any gate can discard the failed frames/measurements.
+        perf_path=ux_evidence/'babylon-vii-bridge-report.json'
+        def write_perf(cases,complete=False):
+            perf_path.write_text(json.dumps({'schema':1,'backend':'SwiftShader WebGL2, fixed LOD and state, capture/submit/readback wall time, not hardware FPS','complete':complete,'cases':cases},indent=2))
+        for world,mount in (('road','sport'),('jungle','duck'),('tibet','sport')):
+            lab.evaluate("""([world,mount])=>{roadQA.menu();document.querySelector('#raceType').value='free';document.querySelector('#climateMode').value='day';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",[world,mount])
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('mid');roadQA.babylonWorld(true);roadQA.babylonLight(null);roadQA.babylonMotion(null)")
+            out=lab.evaluate('roadQA.babylonPerfEvidence()')
+            assert out['state']==out['after'] and len(out['runs'])==3
+            a,b,c=out['runs']
+            for label,row in zip(('before','optimized','restore'),out['runs']):
+                (ux_evidence/f'babylon-vii-{world}-{label}.png').write_bytes(base64.b64decode(row.pop('png').split(',',1)[1]))
+            current={'world':world,'mount':mount,'comparison':out,'stream':None,'release':None,'diagnostics':{},'complete':False}
+            perf_report.append(current)
+            write_perf(perf_report)
+            assert [x['enabled'] for x in out['runs']]==[False,True,False]
+            for row in out['runs']:
+                s=row['stats'];p=s['performance']
+                assert s['native']['tier']=='mid' and s['native']['id']==mount and s['world']['roadMeshes']>0 and s['world']['chunks']==9
+                assert p['drawCalls']>0 and row['total']['samples']==8
+                assert s['submittedTriangles']==a['stats']['submittedTriangles'] and p['sourceMeshes']==a['stats']['performance']['sourceMeshes']
+                assert s['pixels']==a['stats']['pixels'] and s['cameraFov']==a['stats']['cameraFov']
+                assert s['world']['thinInstances']==a['stats']['world']['thinInstances']
+                flags=p['prayerFlags']
+                assert flags['source']==a['stats']['performance']['prayerFlags']['source'] and flags['source']==flags['individual'] and flags['batched']==0,flags
+                if world=='tibet': assert flags['source']>0,flags
+            assert b['stats']['geometries']<=a['stats']['geometries'] and b['stats']['meshes']<=a['stats']['meshes']
+            assert b['stats']['performance']['materialWrites']<=a['stats']['performance']['materialWrites']
+            assert b['stats']['performance']['drawCalls']<=max(a['stats']['performance']['drawCalls'],c['stats']['performance']['drawCalls'])
+            assert c['delta']['max']==0,c['delta']
+            if b['delta']['fractionOver3']>.002 or b['delta']['meanAbs']>.15:
+                # Original full-policy gate remains mandatory. These alternate A/B/A samples only locate the cause.
+                for policy in ('no-batch','no-alias','no-cache'):
+                    diagnostic=lab.evaluate('policy=>roadQA.babylonPerfEvidence(policy)',policy)
+                    for label,row in zip(('before','optimized','restore'),diagnostic['runs']):
+                        (ux_evidence/f'babylon-vii-{world}-{policy}-{label}.png').write_bytes(base64.b64decode(row.pop('png').split(',',1)[1]))
+                    current['diagnostics'][policy]=diagnostic
+                    write_perf(perf_report)
+            assert b['delta']['fractionOver3']<=.002 and b['delta']['meanAbs']<=.15,b['delta']
+            lab.evaluate('roadQA.babylonOptimize(true)')
+            stream=[]
+            for distance in (650,2100,4200,300):
+                lab.evaluate("d=>{roadQA.scenario({d,x:0,v:30,clearTraffic:true});roadQA.step(2);if(!roadQA.babylonDraw())throw Error('perf draw failed');}",distance)
+                p=lab.evaluate('roadQA.babylonReport().stats.performance')
+                assert p['uniqueGeometries']<=p['sourceGeometries']<=p['sourceMeshes']
+                assert p['prayerFlags']['source']==p['prayerFlags']['individual'] and p['prayerFlags']['batched']==0,p['prayerFlags']
+                stream.append(p)
+            lab.evaluate("roadQA.menu();roadQA.babylonDraw()")
+            released=lab.evaluate('roadQA.babylonReport()')
+            assert released['meshes']==released['geometries']==released['materials']==released['aliases']['sourceGeometries']==released['world']['ownedMeshes']==released['motion']['ownedMeshes']==0,released
+            close=lab.evaluate('roadQA.babylonClose()')
+            assert close['closed'] and close['aliases']['sourceGeometries']==0
+            current.update({'stream':stream,'release':released,'complete':True})
+            write_perf(perf_report)
+        write_perf(perf_report,complete=True)
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS exact bridge geometry/instance A/B/A, pixel fidelity, draw calls, bounded streaming and menu cleanup',flush=True)
+
+        # IV: explicitly test visible road (prior images showed sky through the deck),
+        # native rig + world, same state, phase, tiers, budget and restore.
+        light_report=[]
+        for world,mount,weather in (('road','sport','day'),('jungle','duck','storm'),('tibet','sport','night')):
+            lab.evaluate("""([world,mount,weather])=>{roadQA.menu();document.querySelector('#raceType').value='free';document.querySelector('#climateMode').value=weather;const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:35,clearTraffic:true,shield:0});roadQA.step(4);}""",[world,mount,weather])
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('mid');roadQA.babylonWorld(true);roadQA.babylonLight(null)")
+            state=lab.evaluate('roadQA.babylonState()')
+            rows=[]
+            for tier in (None,'low','mid','high',None):
+                lab.evaluate("tier=>roadQA.babylonLight(tier)",tier)
+                out=lab.evaluate('roadQA.babylonEvidence()')
+                assert out['state']==state==out['after'],out['state']
+                b=out['babylon'];audit=b['lighting']
+                assert b['native']['id']==mount and b['world']['roadMeshes']>0
+                if tier:
+                    assert audit['tier']==tier and audit['grade']['phase']==weather,audit
+                    if tier=='low':
+                        assert audit['cubeSize']==audit['shadowSize']==audit['casters']==0,audit
+                    else:
+                        assert audit['cubeSize']==(16 if tier=='mid' else 32) and audit['shadowSize']==(256 if tier=='mid' else 512) and 0<audit['casters']<=(32 if tier=='mid' else 56) and audit['receivers']>0,audit
+                else:
+                    assert audit['tier'] is None and audit['cubeSize']==audit['shadowSize']==audit['casters']==audit['receivers']==0,audit
+                if weather=='day':
+                    assert sum(v>25 for v in b['roadContrast'])>=3,b['roadContrast']
+                label=('before' if not rows else 'restore') if tier is None else tier
+                (ux_evidence/f'babylon-iv-{world}-{weather}-{label}.png').write_bytes(base64.b64decode(b.pop('png').split(',',1)[1]))
+                out['three'].pop('png')
+                rows.append({'tier':label,'render':out})
+            close=lab.evaluate('roadQA.babylonClose()')
+            assert close['lighting']['cubeSize']==close['lighting']['shadowSize']==close['world']['ownedMeshes']==0
+            light_report.append({'map':world,'mount':mount,'weather':weather,'rows':rows,'close':close})
+        (ux_evidence/'babylon-iv-light-report.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2; render + PNG readback, not mobile hardware FPS','cases':light_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS native lighting budgets, actual frames, road visibility, phase, native rig, restore and ownership',flush=True)
+
+        # V: actual original driving state, same fixed tick with native motion off/on/off.
+        # Keep light/world off here to isolate independent motion resource and camera changes.
+        motion_report=[]
+        lab.emulate_media(reduced_motion='no-preference')
+        for mount in ('sport','duck'):
+            lab.evaluate("""mount=>{roadQA.menu();document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true,shield:0});roadQA.step(4);}""",mount)
+            lab.evaluate('roadQA.babylonOpen()')
+            lab.evaluate("roadQA.babylonNative('mid');roadQA.babylonWorld(false);roadQA.babylonLight(null)")
+            for effect in ('drift','boost','flight'):
+                lab.evaluate("roadQA.keys('shift',false);roadQA.keys('w',false);roadQA.keys('d',false);roadQA.babylonMotion(null)")
+                if effect=='drift':
+                    # Find a curve where the authoritative game's slip calculation is nonzero.
+                    found=lab.evaluate("""()=>{for(let d=180;d<1800;d+=10){roadQA.scenario({d,x:0,v:65,nitro:100,clearTraffic:true});if(Math.abs(roadQA.babylonState().slip)>.65)return d;}return null;}""")
+                    assert found is not None
+                    lab.evaluate("roadQA.keys('w',true);roadQA.step(2)")
+                    assert abs(lab.evaluate('roadQA.babylonState().slip'))>.2
+                elif effect=='boost':
+                    lab.evaluate("roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true);roadQA.step(12)")
+                    assert lab.evaluate('roadQA.babylonState().boost')
+                else:
+                    # Actual existing terrain flight on sport; an existing QA air fixture
+                    # for duck (not a claim of natural duck terrain flight).
+                    if mount=='sport':
+                        lab.evaluate("""()=>{const [c,w]=roadQA.flightHills()[2];roadQA.scenario({d:c-w-12,x:0,v:80,nitro:100,clearTraffic:true});roadQA.keys('w',true);roadQA.keys('shift',true);}""")
+                        flight=lab.evaluate("""()=>{for(let i=0;i<240;i++){roadQA.step(1);const s=roadQA.state();if(s.jumpY>.6)return s;}return roadQA.state();}""")
+                        assert flight['jumpY']>.6 and flight['naturalFlights']>0 and not flight['down'],flight
+                    else:
+                        lab.evaluate("roadQA.scenario({d:250,x:0,v:35,clearTraffic:true});roadQA.landingProbe(2,8);roadQA.step(2)")
+                        assert lab.evaluate('roadQA.babylonState().jumpY')>.15
+                state=lab.evaluate('roadQA.babylonState()')
+                rows=[]
+                for tier,label in ((None,'before'),('mid','motion'),(None,'restore')):
+                    lab.evaluate("tier=>roadQA.babylonMotion(tier)",tier)
+                    out=lab.evaluate('roadQA.babylonEvidence()')
+                    b=out['babylon'];a=b['motion']
+                    assert out['state']==state==out['after'] and b['native']['id']==mount
+                    if tier:
+                        assert a['ownedMeshes']==2 and a['smoke']<=8 and a['flame']<=4 and a['fovDelta']<=.012,a
+                        if effect=='drift': assert a['smoke']>0 and not a['flame'],a
+                        if effect=='boost': assert a['flame']>0 and a['fovDelta']>0,a
+                        if effect=='flight': assert a['profile']['air'] and a['smoke']==0,a
+                    else:
+                        assert a['ownedMeshes']==a['smoke']==a['flame']==a['fovDelta']==0,a
+                    (ux_evidence/f'babylon-v-{mount}-{effect}-{label}.png').write_bytes(base64.b64decode(b.pop('png').split(',',1)[1]))
+                    out['three'].pop('png')
+                    rows.append({'label':label,'render':out})
+                assert abs(rows[0]['render']['babylon']['cameraFov']-rows[2]['render']['babylon']['cameraFov'])<1e-8
+                motion_report.append({'mount':mount,'effect':effect,'state':state,'rows':rows})
+            lab.evaluate("roadQA.babylonMotion('high')")
+            lab.emulate_media(reduced_motion='reduce')
+            reduced=lab.evaluate('roadQA.babylonEvidence()')
+            assert reduced['state']['reduced'] and reduced['babylon']['motion']['ownedMeshes']==0
+            lab.emulate_media(reduced_motion='no-preference')
+            lab.evaluate("roadQA.keys('shift',false);roadQA.keys('w',false);roadQA.keys('d',false);roadQA.babylonMotion(null)")
+            closed=lab.evaluate('roadQA.babylonClose()')
+            assert closed['motion']['ownedMeshes']==closed['motion']['smoke']==closed['motion']['flame']==0
+        (ux_evidence/'babylon-v-motion-report.json').write_text(json.dumps({'schema':1,'backend':'software WebGL2; fixed-tick A/B/A; render + PNG readback, not mobile GPU FPS','cases':motion_report},indent=2))
+        assert lab.evaluate("JSON.stringify({...localStorage})")==stored
+        print('PASS native motion same authoritative state, curve slip, actual sport flight, duck air fixture, boost, reduced motion and owner cleanup',flush=True)
+
+
+
+    finally:
+        lab.close()
     browser.close()

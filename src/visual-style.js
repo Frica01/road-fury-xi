@@ -62,3 +62,26 @@ export function cinematicJetScale(base,t,index,enabled){
  const pulse=.5+.5*Math.sin(t*16+index*1.8);
  return [base[0]*(.82+.07*pulse),base[1]*(.82+.07*pulse),base[2]*(1.12+.15*pulse)];
 }
+
+// NEXT GEN III: bounded, theme-specific grading on the existing fog and lights.
+// No extra pass, fog volume or shadow source. Severe weather keeps its original visibility.
+const nextGenGrades=Object.freeze({
+ road:[0xffe9d1,0xc3d9e9,.09,.08,.07],rift:[0xffe1c2,0xbdd2e6,.08,.06,.06],
+ jungle:[0xffe3b7,0xb5d1c9,.09,.07,.04],india:[0xffe2bd,0xd7c6b5,.08,.06,.03],
+ tibet:[0xfff1d7,0xd1e5f7,.07,.10,.08],desert:[0xffdbad,0xe9cdb2,.10,.07,.04],
+ cyber:[0xcbdcf7,0x8fa9ce,.08,.08,.03],heaven:[0xffefca,0xcce1f7,.07,.07,.05],
+ lava:[0xffbd8e,0x9c93ad,.08,.08,0],alien:[0xbecaff,0xb5a7d6,.08,.09,.05],
+ candy:[0xffecd8,0xd9cbe5,.07,.07,.03],ocean:[0xc0e7ff,0x88b9d5,.08,.07,0],
+ sakura:[0xffe8d7,0xd6cbe8,.08,.08,.04],egypt:[0xffdfa8,0xdcc8ad,.09,.06,.04],
+ moon:[0xd4deff,0xaab2db,.08,.07,.02],giant:[0xf2efbd,0x9bc2b0,.08,.07,.04],
+ tropical:[0xffedc8,0xbde2ee,.09,.08,.05],carnival:[0xffe0cf,0xc4cce9,.08,.08,.03]
+});
+export function nextGenGrade(theme,q,level,v={},baseFog=0,override=null){
+ const enabled=q==='high'&&level<2&&override!==false,raw=Number.isFinite(baseFog)?clamp(baseFog,0,.009):0;
+ const [key,fill,km,fm,depth]=nextGenGrades[theme]||nextGenGrades.road;
+ const unit=x=>Number.isFinite(x)?clamp(x,0,1):0;
+ const night=unit(v.night),wet=Math.max(unit(v.rain),unit(v.wet)),clear=(1-night)*(1-wet);
+ const safeDepth=(!['storm','fog','night'].includes(v.phase)&&raw<=.0045)?depth*clear:0;
+ return {enabled,key,fill,keyMix:enabled?km*(.45+.55*clear):0,fillMix:enabled?fm*(.60+.40*clear):0,
+  fog:enabled?Math.min(.009,raw*(1+safeDepth)):raw};
+}
