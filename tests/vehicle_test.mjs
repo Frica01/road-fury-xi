@@ -102,3 +102,15 @@ test('MOUNT REVOLUTION III comedy motions are deterministic and reduced-motion s
 
 // FINAL: the replacement non-mechanical parts must actually move in the showroom.
 test('FINAL fish fins and toilet lever react without jet nodes',()=>{const fish=V.mountIdlePose('fish',2.5),toilet=V.mountIdlePose('toilet',.5);assert(Math.abs(fish.wing)>.005&&Math.abs(toilet.tail)>.005);assert.equal(V.mountIdlePose('fish',2.5,true).wing,0);assert.equal(V.mountIdlePose('toilet',.5,true).tail,0);const reaction=V.mountGreetingPose('fish',fish,.3);assert.notEqual(reaction.wing,fish.wing);});
+
+
+test('GRAPHICS IV 20 distinct bounded curved surface layers and quality exclusion',()=>{
+ const seen=new Set();
+ for(const {id} of V.mountProfiles){
+  const a=V.modelSculptData(id);assert.equal(a.indices.length/3,320,id);assert(a.positions.every(Number.isFinite)&&a.normals.every(Number.isFinite)&&a.colors.every(c=>c>=0&&c<=1));assert.equal(a.positions.length,a.normals.length);assert.equal(a.positions.length,a.colors.length);assert(a.indices.every(i=>i>=0&&i<a.positions.length/3));assert.deepEqual(a,V.modelSculptData(id));seen.add(JSON.stringify(a.positions));
+  for(let i=0;i<a.normals.length;i+=3)assert(Math.abs(Math.hypot(...a.normals.slice(i,i+3))-1)<1e-7);
+ }assert.equal(seen.size,20);
+ for(const q of ['low','mid','high'])for(let l=0;l<4;l++){assert.equal(V.modelSculptEnabled(q,l),q==='high'&&l<2);assert.equal(V.modelSculptEnabled(q,l,true),q==='high');}
+ for(const outfit of [{accent:0xe94b42},{accent:0x4578e4,female:true,torso:.24}])assert.equal(V.modelSculptData('rider',outfit).indices.length/3,320);
+ assert(src.includes("playerFineMount=makeModelSculpt(creativeMount?.root||vehicleDecor,k)"));assert(src.includes("makeModelSculpt(costume,'rider',f)"));
+});

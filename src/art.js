@@ -19,6 +19,87 @@ export function surfacePack(renderer,scene){
  pack.environment.mapping=T.EquirectangularReflectionMapping;pack.environment.colorSpace=T.SRGBColorSpace;return pack;
 }
 export function surface(mat,map,bump=null,strength=.025){mat.map=map;if(bump){mat.bumpMap=bump;mat.bumpScale=strength;}mat.needsUpdate=true;return mat;}
+
+// GRAPHICS I: original finish families, high quality only. Shared linear
+// 64x64 scalar textures; no external requests, geometry, lights or render passes.
+const finishProfiles=Object.freeze({
+ paint:{r:.78,e:1.30,m:.06,map:'grain',b:.003,coat:.88},
+ vinyl:{r:.79,e:1.16,m:0,map:'grain',b:.005},
+ metal:{r:.72,e:1.25,m:.13,map:'brush',b:.005},
+ ceramic:{r:.68,e:1.22,m:0,map:'grain',b:0},
+ glass:{r:.78,e:1.18,m:0,map:null,b:0},
+ rubber:{r:1.15,e:.60,m:0,map:'rubber',b:.012},
+ cloth:{r:1.22,e:.65,m:0,map:'weave',b:.010},
+ feather:{r:1.23,e:.72,m:0,map:'brush',b:.012},
+ scale:{r:.80,e:1.22,m:.08,map:'scale',b:.012},
+ foam:{r:1.20,e:.65,m:0,map:'grain',b:.005},
+ wood:{r:1.06,e:.70,m:0,map:'brush',b:.013},
+ water:{r:.82,e:1.20,m:0,map:null,b:0},
+ road:{r:1,e:1.02,m:0,map:'grit',b:0,dynamic:true},
+ ground:{r:1,e:.80,m:0,map:'grit',b:0},
+ mark:{r:.94,e:.85,m:0,map:'grit',b:0},
+ stoneFlat:{r:.91,e:.84,m:0,map:null,b:0},
+ leafFlat:{r:.92,e:.72,m:0,map:null,b:0},
+ railFlat:{r:.78,e:1.17,m:.09,map:null,b:0}
+});
+const finishEntries=new Map(),finishTextures=new Map();
+let finishHD=false;
+const clampFinish=(v,min,max)=>Math.max(min,Math.min(max,v));
+function microSurface(kind){
+ if(finishTextures.has(kind))return finishTextures.get(kind);
+ const size=64,data=new Uint8Array(size*size*4),tau=Math.PI*2;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=(x+.5)*tau/size,v=(y+.5)*tau/size;
+  // Integer harmonics make each tile periodic and safe to mipmap.
+  let p=0;
+  if(kind==='weave')p=.55*Math.cos(12*u)*Math.cos(12*v)+.23*Math.cos(24*u+12*v);
+  else if(kind==='brush')p=.66*Math.sin(16*v+Math.sin(2*u))+.20*Math.cos(6*v+2*u);
+  else if(kind==='scale')p=.56*Math.cos(8*u+1.5*Math.sin(8*v))+.28*Math.cos(8*v);
+  else if(kind==='rubber')p=.48*Math.cos(8*u+8*v)+.30*Math.sin(12*u-4*v);
+  else if(kind==='grit')p=.42*Math.sin(11*u+17*v)+.32*Math.cos(19*u-13*v)+.16*Math.sin(5*u-7*v);
+  else p=.42*Math.sin(9*u+7*v)+.26*Math.cos(15*u-11*v)+.17*Math.cos(4*u+4*v);
+  const value=Math.round(clampFinish(.86+p*(kind==='grit'?.16:.13),.63,1)*255),i=(y*size+x)*4;
+  data[i]=data[i+1]=data[i+2]=value;data[i+3]=255;
+ }
+ const t=new T.DataTexture(data,size,size,T.RGBAFormat);
+ t.name='rf-finish:'+kind;t.wrapS=t.wrapT=T.RepeatWrapping;
+ t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;
+ t.colorSpace=T.NoColorSpace;t.needsUpdate=true;finishTextures.set(kind,t);return t;
+}
+function applyFinish(mat,entry){
+ const {p,base}=entry,hd=finishHD;
+ if(!p.dynamic){mat.roughness=hd?clampFinish(base.roughness*p.r,.12,1):base.roughness;mat.metalness=hd?clampFinish(base.metalness+p.m,0,.95):base.metalness;}
+ mat.envMapIntensity=hd?base.envMapIntensity*p.e:base.envMapIntensity;
+ const nextR=hd&&p.map&&!base.roughnessMap?microSurface(p.map):base.roughnessMap;
+ let changed=mat.roughnessMap!==nextR;mat.roughnessMap=nextR;
+ // Weather owns road/jungle roughness and the original map-specific bump.
+ if(!p.dynamic&&p.b>0&&!base.bumpMap){
+  const nextB=hd&&p.map?microSurface(p.map):base.bumpMap;
+  changed=changed||mat.bumpMap!==nextB;mat.bumpMap=nextB;mat.bumpScale=hd?p.b:base.bumpScale;
+ }
+ if(p.coat&&base.clearcoat!==undefined){
+  mat.clearcoat=hd?Math.max(base.clearcoat,p.coat):base.clearcoat;
+  mat.clearcoatRoughness=hd?Math.max(.12,base.clearcoatRoughness*.72):base.clearcoatRoughness;
+ }
+ if(changed)mat.needsUpdate=true;
+}
+export function finishMaterial(mat,kind){
+ const p=finishProfiles[kind];if(!p||!mat?.isMeshStandardMaterial||finishEntries.has(mat))return mat;
+ const base={roughness:mat.roughness,metalness:mat.metalness,envMapIntensity:mat.envMapIntensity,roughnessMap:mat.roughnessMap,bumpMap:mat.bumpMap,bumpScale:mat.bumpScale,clearcoat:mat.clearcoat,clearcoatRoughness:mat.clearcoatRoughness};
+ const entry={kind,p,base};finishEntries.set(mat,entry);
+ const remove=()=>{finishEntries.delete(mat);mat.removeEventListener('dispose',remove);};
+ mat.addEventListener('dispose',remove);applyFinish(mat,entry);return mat;
+}
+export function setMaterialDetail(enabled){
+ enabled=!!enabled;if(enabled===finishHD)return;finishHD=enabled;
+ for(const [mat,entry] of finishEntries)applyFinish(mat,entry);
+}
+export function materialFinishAudit(){
+ const kinds={},maps=new Set();let activeMaps=0;
+ for(const [m,{kind,p,base}] of finishEntries){kinds[kind]=(kinds[kind]||0)+1;if(m.roughnessMap&&m.roughnessMap!==base.roughnessMap){activeMaps++;maps.add(m.roughnessMap.name);}if(m.bumpMap&&m.bumpMap!==base.bumpMap&&!p.dynamic)maps.add(m.bumpMap.name);}
+ return {enabled:finishHD,registered:finishEntries.size,kinds,activeMaps,maps:[...maps].sort(),sharedTextures:finishTextures.size,baseBytes:finishTextures.size*64*64*4};
+}
+
 // Merge only static pieces within one coordinate space. Animated joints remain separate.
 function sculpt(parent,hero=true,cartoon=false){const batches=new Map(),headBatches=new Map(),show=hero&&cartoon;
  function add(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,centerY=y){const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.updateMatrix();g.applyMatrix4(o.matrix);if(!g.index)g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));const dest=show&&centerY>=1.86?headBatches:batches;if(!dest.has(m))dest.set(m,[]);dest.get(m).push(g);}

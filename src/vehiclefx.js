@@ -466,3 +466,51 @@ export function mountAccess(save,id,trial=false,blocked=false){
  const progress=id==='dragon'?Math.min(6,save.progress?.medals?.length||0)+'/6':id==='carpet'?Math.min(6,save.progress?.maps?.length||0)+'/6':id==='bath'?Math.min(5,save.progress?.glory?.clean||0)+'/5':ready?'已达成':'未达成';
  return {condition:entry.condition+' · '+progress,label:ready?'领取并装备':'条件未达成 · 解锁',enabled:!blocked&&ready};
 }
+
+
+// GRAPHICS IV: hand-authored convex surface layers, metres in the existing
+// model's local space. Rear +Z is the race view. No contact/animation inputs.
+const sculptDesigns=Object.freeze({
+ sport:{parts:[[0,.94,.88,.24,.10,.15,0xc82e26],[-.23,.64,1.03,.065,.075,.10,0xb5c5d5],[.23,.64,1.03,.065,.075,.10,0xb5c5d5],[0,.97,1.06,.16,.035,.025,0xffb4a0]]},
+ cruiser:{parts:[[-.43,.79,.91,.14,.135,.045,0xd5b477],[.43,.79,.91,.14,.135,.045,0xd5b477],[-.43,.87,.94,.12,.035,.025,0x635344],[.43,.87,.94,.12,.035,.025,0x635344]]},
+ trike:{parts:[[-.54,.48,.95,.11,.075,.06,0xb3c9d0],[.54,.48,.95,.11,.075,.06,0xb3c9d0],[0,.64,1.03,.23,.055,.09,0x536c7a],[0,.68,1.10,.09,.038,.025,0xffc16c]]},
+ hover:{parts:[[-.43,.50,.87,.13,.085,.045,0x6f92aa],[.43,.50,.87,.13,.085,.045,0x6f92aa],[-.43,.38,.70,.095,.029,.14,0x8ce9ed],[.43,.38,.70,.095,.029,.14,0x8ce9ed]]},
+ shuttle:{parts:[[-.56,.79,.75,.155,.065,.19,0x8ca8b3],[.56,.79,.75,.155,.065,.19,0x8ca8b3],[-.56,.67,1.14,.095,.09,.018,0xc8dfdf],[.56,.67,1.14,.095,.09,.018,0xc8dfdf]]},
+ cloud:{parent:'mountIdleTail0',parts:[[-.17,.10,.31,.19,.075,.21,0xffdf8a],[.17,.10,.31,.19,.075,.21,0xfff5d5],[0,.15,.70,.13,.055,.20,0xc6c5f4],[0,.07,.95,.065,.052,.095,0xb9eee5]]},
+ sword:{parts:[[-.17,.28,.68,.045,.022,.20,0xc8f8ed],[.17,.28,.68,.045,.022,.20,0xc8f8ed],[0,.33,1.17,.075,.042,.13,0xffcf75],[0,.29,.92,.095,.032,.046,0xfff1c5]]},
+ owl:{parts:[[-.25,3.17,.55,.115,.14,.075,0xbda5ef],[.25,3.17,.55,.115,.14,.075,0xbda5ef],[0,3.23,.64,.17,.115,.045,0x87ddd1],[0,3.06,.60,.10,.075,.04,0xc8afea]]},
+ duck:{parent:'mountIdleTail0',parts:[[-.15,.09,.35,.085,.13,.12,0xffe889],[0,.15,.38,.095,.12,.14,0xfff0ac],[.15,.09,.35,.085,.13,.12,0xffe889],[0,.02,.45,.10,.06,.075,0xf4b62a]]},
+ dragon:{parent:'mountIdleTail0',parts:[[0,.22,.26,.095,.06,.105,0xb3f5bd],[-.13,.10,.35,.06,.085,.105,0x46af99],[.13,.10,.35,.06,.085,.105,0x46af99],[0,.24,.59,.066,.052,.11,0xffb36e]]},
+ chair:{parts:[[-.245,1.68,.93,.065,.26,.037,0x43cabc],[.245,1.68,.93,.065,.26,.037,0x43cabc],[0,1.42,.95,.18,.043,.034,0xb8a2e6],[0,1.81,.94,.17,.045,.035,0xe1d5f1]]},
+ fish:{parent:'mountIdleTail0',parts:[[0,.16,.50,.072,.11,.17,0xa7a5e0],[0,-.16,.50,.072,.11,.17,0xa7a5e0],[0,.08,.67,.07,.06,.09,0x90ded9],[0,-.08,.67,.07,.06,.09,0x90ded9]]},
+ horse:{parent:'mountIdleTail0',parts:[[-.07,-.13,.34,.075,.14,.23,0xbba3ed],[.07,-.16,.36,.075,.13,.20,0xa16de1],[0,-.25,.52,.085,.065,.13,0xff9bc3],[0,-.10,.13,.065,.085,.12,0xdac4f5]]},
+ broom:{parent:'mountIdleTail0',parts:[[-.12,.05,.80,.065,.07,.31,0xffe39a],[.12,.05,.80,.065,.07,.31,0xffe39a],[0,.11,.73,.08,.06,.36,0xffd47b],[0,-.09,.73,.08,.045,.29,0xd69545]]},
+ carpet:{parent:'mountIdleCloth6',parts:[[-.58,.038,.08,.072,.023,.14,0xffdc82],[.58,.038,.08,.072,.023,.14,0xffdc82],[-.29,.043,.11,.105,.022,.065,0xff8fae],[.29,.043,.11,.105,.022,.065,0xff8fae]]},
+ toilet:{parts:[[-.27,1.41,.965,.067,.045,.025,0xbddde0],[.27,1.41,.965,.067,.045,.025,0xbddde0],[0,1.09,.985,.19,.028,.022,0xc2efed],[0,.91,.70,.16,.035,.052,0xdde7e8]]},
+ banana:{parts:[[-.29,.91,1.36,.055,.16,.027,0xe5f6ce],[.29,.91,1.36,.055,.16,.027,0xe5f6ce],[0,.83,1.38,.17,.035,.02,0xf4d47b],[0,1.14,1.38,.19,.024,.026,0xffa0af]]},
+ eagle:{parent:'mountIdleTail0',parts:[[-.16,.055,.35,.085,.045,.22,0xffba6b],[0,.065,.35,.09,.043,.25,0xfff0c4],[.16,.055,.35,.085,.045,.22,0xffba6b],[0,.04,.58,.065,.036,.10,0xe4c7a3]]},
+ cart:{parts:[[-.50,.79,.94,.075,.12,.032,0xf5d67d],[.50,.79,.94,.075,.12,.032,0xf5d67d],[-.30,1.17,.94,.12,.033,.027,0xff8797],[.30,1.17,.94,.12,.033,.027,0xff8797]]},
+ bath:{parts:[[-.31,.70,1.00,.095,.055,.048,0xf0b4d2],[.31,.70,1.00,.095,.055,.048,0xf0b4d2],[0,.75,1.085,.14,.07,.027,0xf5c8db],[0,.57,1.04,.18,.025,.028,0xc7a8bc]]}
+});
+export function modelSculptDesign(id,outfit=null){
+ if(id!=='rider')return sculptDesigns[id]||null;
+ // Follow the original upper-body pivot. No detail on face, hands or joints.
+ const c=outfit?.accent??0xffac56,w=outfit?.female?Math.min(.115,(outfit.torso||.22)*.44):.15,z=outfit?.female?.48:.545;
+ return {parts:[[-w,1.54,z,.045,.15,.028,c],[w,1.54,z,.045,.15,.028,c],[0,1.61,z+.018,w*.62,.047,.022,0xe4d7bc],[0,1.42,z+.006,w*.8,.031,.025,0x53616b]]};
+}
+export function modelSculptData(id,outfit=null){
+ const spec=modelSculptDesign(id,outfit),positions=[],normals=[],colors=[],indices=[];
+ if(!spec)return {positions,normals,colors,indices,parent:null};
+ const linear=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;};
+ const n=10,m=5;
+ for(const [x,y,z,a,b,c,col] of spec.parts){
+  const start=positions.length/3,rgb=[16,8,0].map(s=>linear((col>>s)&255));
+  for(let j=0;j<=m;j++){const theta=j*Math.PI/m,st=Math.sin(theta),ct=Math.cos(theta);
+   for(let i=0;i<=n;i++){const phi=i*2*Math.PI/n,u=st*Math.cos(phi),v=ct,w=st*Math.sin(phi),nx=u/a,ny=v/b,nz=w/c,len=Math.hypot(nx,ny,nz);
+    positions.push(x+a*u,y+b*v,z+c*w);normals.push(nx/len,ny/len,nz/len);colors.push(...rgb);
+   }}
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=start+j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;if(j>0)indices.push(a,b,c);if(j<m-1)indices.push(b,d,c);}
+ }
+ return {positions,normals,colors,indices,parent:spec.parent||null};
+}
+export function modelSculptEnabled(quality,level=0,garage=false){return quality==='high'&&(garage||level<2);}

@@ -21,3 +21,23 @@ for(const longneck of [false,true]){const materials=Object.fromEntries(['skin','
 console.log(`${passed} CPU construction checks passed (Three.js doubles, not GPU)`);
 
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');const revised={tiga:'筑基不及格',tinky:'芋圆大仙',dipsy:'摸鱼宗主',lala:'脆皮大学生',po:'干饭战神',moon:'月下剑客',wukong:'御风散修',spider:'键盘侠',iron:'牛马机甲'};for(const [id,name] of Object.entries(revised)){assert.equal(outfits.find(f=>f.id===id).name,name);assert(html.includes('<span class="avatarName">'+name+'</span>'));const svg=fs.readFileSync(path.join(root,'assets/portraits',id+'.svg'),'utf8');assert(svg.includes('aria-label="'+name+'"')&&svg.includes('<text'));}assert(!/迪迦|天线宝宝|美少女战士|蜘蛛侠|钢铁侠/.test(html));console.log('PASS nine redesigned characters and portraits; legacy IDs preserved');
+
+{
+
+ T.DataTexture=class{constructor(data,w,h){this.image={data,width:w,height:h}}};
+ Object.assign(T,{RGBAFormat:1,RepeatWrapping:2,LinearMipmapLinearFilter:3,LinearFilter:4,NoColorSpace:''});
+ const fakeMat=()=>({isMeshStandardMaterial:true,roughness:.5,metalness:.15,envMapIntensity:1,roughnessMap:null,bumpMap:null,bumpScale:.02,clearcoat:.4,clearcoatRoughness:.3,handlers:new Set(),addEventListener(n,fn){this.handlers.add(fn)},removeEventListener(n,fn){this.handlers.delete(fn)},dispose(){for(const h of [...this.handlers])h()}});
+ const paint=fakeMat(),fabric=fakeMat(),road=fakeMat(),oldBump={name:'existing-height'},mirror=fakeMat();
+ fabric.bumpMap=oldBump;road.bumpMap=oldBump;
+ ctx.finishMaterial(paint,'paint');ctx.finishMaterial(fabric,'cloth');ctx.finishMaterial(road,'road');ctx.finishMaterial(mirror,'paint');
+ assert.equal(ctx.materialFinishAudit().sharedTextures,0);
+ ctx.setMaterialDetail(true);assert(paint.roughness<.5&&paint.clearcoat>.4&&paint.envMapIntensity>1&&paint.roughnessMap===mirror.roughnessMap);assert(fabric.roughness>.5&&fabric.bumpMap===oldBump&&fabric.roughnessMap!==null);assert.equal(road.roughness,.5);assert.equal(road.bumpMap,oldBump);assert.equal(ctx.materialFinishAudit().sharedTextures,3);
+ for(const m of [paint,fabric,road]){const d=m.roughnessMap.image;assert.equal(d.data.length,64*64*4);assert(d.data.every(Number.isFinite));assert(d.data.some((x,i)=>i%4===0&&x!==d.data[0]));}
+ road.roughness=.37;road.bumpMap={name:'weather-height'};const weather=road.bumpMap;
+ ctx.setMaterialDetail(false);assert.equal(paint.roughness,.5);assert.equal(paint.clearcoat,.4);assert.equal(paint.envMapIntensity,1);assert.equal(paint.bumpMap,null);assert.equal(paint.bumpScale,.02);assert.equal(paint.roughnessMap,null);assert.equal(fabric.bumpMap,oldBump);assert.equal(road.roughness,.37);assert.equal(road.bumpMap,weather);assert.equal(ctx.materialFinishAudit().activeMaps,0);
+ for(let i=0;i<100;i++){const m=fakeMat();ctx.finishMaterial(m,'scale');ctx.setMaterialDetail(true);ctx.setMaterialDetail(false);m.dispose();}
+ assert.equal(ctx.materialFinishAudit().registered,4);assert.equal(ctx.materialFinishAudit().sharedTextures,4);
+ for(const m of [paint,fabric,road,mirror])m.dispose();assert.equal(ctx.materialFinishAudit().registered,0);
+ console.log('PASS HD material families, shared periodic textures, legacy restoration and disposal (CPU doubles)');
+
+}

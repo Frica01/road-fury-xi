@@ -3,7 +3,7 @@
 Real Three.js and WebGL via Chromium SwiftShader; not a real phone/GPU benchmark.
 Use a fresh browser context and QA mode. Never run against production.
 """
-import sys, os, base64, re
+import sys, os, base64, re, json
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -430,6 +430,179 @@ with sync_playwright() as p:
         if page.viewport_size=={'width':640,'height':360}:
             boxes=page.evaluate("""()=>{const stage=document.querySelector('.garage-stage'),s=stage.getBoundingClientRect(),preview=document.querySelector('#skinPreview'),stats=document.querySelector('#mountPerformance'),action=document.querySelector('#mountPurchase');const within=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=s.top-2&&r.bottom<=s.bottom+2&&r.left>=s.left-2&&r.right<=s.right+2};return {height:preview.getBoundingClientRect().height,preview:within(preview),stats:within(stats),purchase:action.hidden||within(action),actionHeight:action.getBoundingClientRect().height,scroll:stage.scrollTop,overflow:stage.scrollHeight-stage.clientHeight,layout:getComputedStyle(stage).display}}""")
             assert boxes['height']>=60 and boxes['preview'] and boxes['stats'] and boxes['purchase'] and boxes['actionHeight']>=44 and boxes['scroll']==0 and boxes['overflow']<=2,boxes
+    # GRAPHICS I: true A/B/A render/readback on the same frozen high-quality scene.
+    # Timings include PNG readback/encoding, not GPU time or hardware FPS.
+    finish_report=[]
+    old_climate=page.locator('#climateMode').input_value()
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    def finish_pair(label,garage=False):
+        frames=[]
+        for suffix,on in (('a-legacy',False),('b-hd',True),('a-restored',False)):
+            out=page.evaluate("([on,garage])=>roadQA.materialEvidence(on,garage)",[on,garage])
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-i-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'],(a,b,a2)
+        assert a['calls']==b['calls']==a2['calls'] and a['triangles']==b['triangles']==a2['triangles'] and a['triangles']>100,(a,b,a2)
+        assert a['chunks']==b['chunks']==a2['chunks'] and not a['materials']['enabled'] and b['materials']['enabled'] and not a2['materials']['enabled'],(a,b,a2)
+        assert a['materials']['activeMaps']==a2['materials']['activeMaps']==0 and b['materials']['activeMaps']>0 and b['materials']['sharedTextures']<=6 and b['materials']['baseBytes']<=98304,(a,b,a2)
+        assert a['materials']['registered']==b['materials']['registered']==a2['materials']['registered'],(a,b,a2)
+        assert frames[0][0]!=frames[1][0],label
+        finish_report.append({'case':label,'garage':garage,'legacy':a,'hd':b,'restored':a2})
+        (ux_evidence/'graphics-i-material-report.json').write_text(json.dumps({'schema':1,'mode':'software-swiftshader','timing':'render plus PNG readback; not GPU or FPS','cases':finish_report},indent=2))
+        print('PASS real fixed-frame material A/B/A',label,a['calls'],b['calls'],a['triangles'],b['triangles'],b['materials']['maps'],flush=True)
+    for world,mount in (('road','sport'),('candy','duck'),('jungle','dragon'),('cyber','sword'),('tropical','carpet'),('ocean','fish'),('road','toilet')):
+        page.evaluate("""([world,mount])=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=mount;el.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""",[world,mount])
+        page.evaluate('roadQA.renderEvidence(0)')
+        finish_pair(world+'-'+mount)
+        if mount in ('carpet','toilet'):
+            page.evaluate("roadQA.menu();document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            finish_pair('garage-'+mount,True)
+            page.locator('#wardrobeClose').click()
+    page.evaluate("""climate=>{roadQA.menu();const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value=climate;}""",old_climate)
+    assert not page.evaluate('roadQA.materialAudit().enabled') and page.evaluate('roadQA.materialAudit().activeMaps')==0
+    print('PASS low quality restores original finish and all fixed material A/B/A pairs',flush=True)
+    # GRAPHICS II: isolate lighting on the verified legacy-material baseline.
+    # Keep the cumulative I A/B/A tests above intact; inspect a combined HD frame too.
+    light_report=[]
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#raceType').value='free';}""")
+    def light_pair(label,garage=False):
+        frames=[]
+        for suffix,on,hdmat in (('a-original',False,False),('b-light',True,False),('a-restored',False,False),('combined',True,True)):
+            out=page.evaluate("([on,garage,hdmat])=>roadQA.lightEvidence(on,garage,hdmat)",[on,garage,hdmat])
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-ii-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2,combined=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state']==combined['state'] and a['pixels']==b['pixels']==a2['pixels']==combined['pixels'],(a,b,a2,combined)
+        assert a['light']['rim']==a2['light']['rim']==0 and b['light']['rim']>0 and a['light']['hemi']==a2['light']['hemi'] and a['light']['garage']==a2['light']['garage'],(a,b,a2)
+        assert a['light']['shadowSize']==b['light']['shadowSize']==a2['light']['shadowSize'] and a['light']['shadowBias']==b['light']['shadowBias'],(a,b)
+        assert a['calls']==a2['calls'] and a['triangles']==a2['triangles'] and a['triangles']>100 and b['calls']<=a['calls']+1 and b['triangles']<=a['triangles']+32,(a,b,a2)
+        assert not a['light']['contact']['visible'] and not a2['light']['contact']['visible'] and b['light']['contact']['finite'] and b['light']['contact']['textureBytes']<=4096,(a,b,a2)
+        if not garage: assert b['light']['contact']['visible'],b
+        assert not a['materials'] and not b['materials'] and not a2['materials'] and combined['materials']
+        assert frames[0][0]!=frames[1][0],label
+        light_report.append({'case':label,'legacy':a,'light':b,'restored':a2,'combined':combined})
+        (ux_evidence/'graphics-ii-lighting-report.json').write_text(json.dumps({'schema':1,'backend':'SwiftShader software','timing':'render and PNG readback, not hardware FPS','cases':light_report},indent=2))
+        print('PASS lighting A/B/A + combined',label,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    for world,mount,weather in (('road','sport','day'),('jungle','duck','storm'),('cyber','owl','night')):
+        page.evaluate("""([world,mount,weather])=>{roadQA.menu();document.querySelector('#climateMode').value=weather;const v=document.querySelector('#vehicleChoice');v.value=mount;v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""",[world,mount,weather])
+        light_pair(world+'-'+mount+'-'+weather)
+    page.evaluate("roadQA.menu();document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+    light_pair('garage-owl',True)
+    page.locator('#wardrobeClose').click()
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#climateMode').value='day';roadQA.start('road');roadQA.scenario({d:942,x:0,v:0,clearTraffic:true});roadQA.step(1);}""")
+    assert not page.evaluate('roadQA.hdLightingAudit().contact.visible')
+    page.evaluate("""()=>{roadQA.scenario({d:250,x:0,v:0,clearTraffic:true});roadQA.step(2);const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));roadQA.step(1);}""")
+    assert not page.evaluate('roadQA.hdLightingAudit().contact.visible') and page.evaluate('roadQA.hdLightingAudit().rim')==0
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    print('PASS contact shadow gap and low quality guards',flush=True)
+
+    # GRAPHICS III: same frozen camera and unchanged I/II presentation.
+    # Hide only the new fine meshes for A/B/A; preserve legacy environment.
+    fine_report=[]
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    for world in ('road','jungle','cyber','desert','sakura','carnival'):
+        page.evaluate("""world=>{roadQA.menu();const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:240,x:0,v:25,clearTraffic:true});roadQA.step(5);}""",world)
+        frames=[]
+        for suffix,on in (('a-original',False),('b-detail',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.sceneryEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-iii-{world}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'] and a['chunks']==b['chunks']==a2['chunks'],(a,b,a2)
+        assert a['detail']['visible']==a2['detail']['visible']==0 and 0<b['detail']['visible']<=9 and b['detail']['batches']==b['detail']['visible'],b
+        assert b['detail']['finite'] and b['detail']['collisionEntries']==0 and all(x['visualOnly'] and x['triangles']<=320 for x in b['detail']['rows']),b
+        assert a['calls']==a2['calls'] and a['triangles']==a2['triangles'] and a['triangles']>100,(a,b,a2)
+        assert a['calls']<=b['calls']<=a['calls']+b['detail']['batches'] and a['triangles']<=b['triangles']<=a['triangles']+b['detail']['triangles'],(a,b)
+        assert frames[0][0]!=frames[1][0],world
+        fine_report.append({'case':world,'legacy':a,'detail':b,'restored':a2})
+        (ux_evidence/'graphics-iii-scenery-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render and PNG readback, not GPU or FPS','cases':fine_report},indent=2))
+        print('PASS fine scenery A/B/A',world,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    page.evaluate("""()=>{roadQA.menu();roadQA.start('road');roadQA.scenario({d:942,x:5.5,v:0,clearTraffic:true});roadQA.step(8);}""")
+    assert all(x['local']!=940 for x in page.evaluate('roadQA.fineSceneryAudit().rows'))
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));roadQA.step(1);}""")
+    assert page.evaluate('roadQA.fineSceneryAudit().batches')==0
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    assert page.evaluate('roadQA.fineSceneryAudit().batches')==0
+    print('PASS fine scenery gap, low-quality release and return-to-menu',flush=True)
+
+    # GRAPHICS IV: fixed rear close-up camera (QA only); no gameplay camera or state edits.
+    sculpt_report=[]
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    for mount in ('sport','cruiser','trike','hover','shuttle','cloud','sword','owl','duck','dragon','chair','fish','horse','broom','carpet','toilet','banana','eagle','cart','bath'):
+        page.evaluate("""id=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=id;el.dispatchEvent(new Event('change'));roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""",mount)
+        frames=[]
+        for suffix,on in (('a-original',False),('b-sculpt',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.sculptEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-iv-{mount}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and b['state'][3]==mount and a['pixels']==b['pixels']==a2['pixels'],(a,b,a2)
+        assert a['detail']['count']==b['detail']['count']==2 and a['detail']['visible']==a2['detail']['visible']==0 and b['detail']['visible']==2,b
+        assert b['detail']['triangles']==640 and all(x['finite'] and not x['castShadow'] for x in b['detail']['parts']),b
+        assert a['calls']==a2['calls'] and a['triangles']==a2['triangles'] and a['triangles']>100 and a['calls']<=b['calls']<=a['calls']+2 and a['triangles']<=b['triangles']<=a['triangles']+640,(a,b,a2)
+        assert frames[0][0]!=frames[1][0],mount
+        sculpt_report.append({'case':mount,'legacy':a,'sculpt':b,'restored':a2})
+        (ux_evidence/'graphics-iv-model-report.json').write_text(json.dumps({'schema':1,'backend':'software','camera':'QA rear closeup, not live gameplay camera','timing':'render/PNG readback, not GPU or FPS','cases':sculpt_report},indent=2))
+        print('PASS model sculpture A/B/A',mount,a['calls'],b['calls'],a['triangles'],b['triangles'],flush=True)
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)}""")
+    assert page.evaluate('roadQA.modelSculptAudit(true).visible')>0
+    page.screenshot(path=str(ux_evidence/'graphics-iv-garage-bath.png'),timeout=90000)
+    page.locator('#wardrobeClose').click()
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));}""")
+    assert page.evaluate('roadQA.modelSculptAudit().visible')==0
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    print('PASS high-tier model layers and low-quality restoration',flush=True)
+
+    # GRAPHICS V: render actual unchanged state with optional FX only toggled.
+    # Dust is an explicit isolated particle fixture; rain/boost and impact use game paths.
+    fx_report=[]
+    def fx_pair(label):
+        frames=[]
+        for suffix,on in (('a-original',False),('b-fx',True),('a-restored',False)):
+            out=page.evaluate("on=>roadQA.fxEvidence(on)",on)
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-v-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'] and a['phase']==b['phase']==a2['phase'],(a,b,a2)
+        assert a['calls']==b['calls']==a2['calls'] and a['triangles']==b['triangles']==a2['triangles'] and a['points']==b['points']==a2['points'],(a,b,a2)
+        assert a['fx']['ground']['live']==b['fx']['ground']['live']==a2['fx']['ground']['live'] and b['fx']['ground']['live']<=96 and b['fx']['ground']['finite'],b
+        assert not a['fx']['ground']['enhanced'] and b['fx']['ground']['enhanced'] and not a2['fx']['ground']['enhanced'],(a,b,a2)
+        assert a['fx']['road']==a2['fx']['road'] and a['fx']['jungle']==a2['fx']['jungle'],(a,a2)
+        assert frames[0][0]!=frames[1][0],label
+        fx_report.append({'case':label,'legacy':a,'fx':b,'restored':a2})
+        (ux_evidence/'graphics-v-fx-report.json').write_text(json.dumps({'schema':1,'backend':'software','timing':'render/PNG readback, not GPU or FPS','cases':fx_report},indent=2))
+        print('PASS visual FX A/B/A',label,b['fx']['ground'],a['calls'],b['calls'],flush=True)
+        return b
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='storm';const v=document.querySelector('#vehicleChoice');v.value='sport';v.dispatchEvent(new Event('change'));document.querySelector('#raceType').value='free';roadQA.start('road');roadQA.scenario({d:250,x:0,v:35,nitro:100,clearTraffic:true});roadQA.keys('w',true);roadQA.step(24);}""")
+    assert page.evaluate("roadQA.effectsAudit().ground.kinds.water||0")>0
+    rain_fx=fx_pair('storm-spray')
+    assert rain_fx['fx']['road']<rain_fx['fx']['wetBase']['road']
+    page.evaluate("roadQA.keys('shift',true);roadQA.step(12)")
+    boost_fx=fx_pair('storm-nitro')
+    assert any(j['visible'] for j in boost_fx['fx']['jets'])
+    page.screenshot(path=str(ux_evidence/'graphics-v-nitro-hud.png'),timeout=90000)
+    page.evaluate("""()=>{roadQA.menu();document.querySelector('#climateMode').value='day';roadQA.start('road');roadQA.scenario({d:250,x:0,v:25,clearTraffic:true,shield:0});roadQA.step(4);roadQA.fxDustFixture();}""")
+    assert page.evaluate("roadQA.effectsAudit().ground.kinds.dust||0")>0
+    fx_pair('dust-fixture')
+    page.evaluate("roadQA.scenario({crash:true});roadQA.step(1)")
+    assert page.evaluate("roadQA.effectsAudit().ground.kinds.spark||0")>0
+    fx_pair('collision-sparks')
+    page.emulate_media(reduced_motion='reduce')
+    page.evaluate("roadQA.step(1)")
+    assert not page.evaluate('roadQA.effectsAudit().profile.enabled') and not page.evaluate('roadQA.effectsAudit().ground.enhanced')
+    assert page.evaluate("roadQA.effectsAudit().ground.kinds.spark||0")==0
+    page.emulate_media(reduced_motion='no-preference')
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));roadQA.step(1);}""")
+    assert not page.evaluate('roadQA.effectsAudit().ground.enhanced')
+    page.evaluate("""climate=>{roadQA.menu();document.querySelector('#climateMode').value=climate;}""",old_climate)
+    assert page.evaluate('roadQA.effectsAudit().ground.live')==0
+    print('PASS optional FX reduced-motion, low tier and menu pool cleanup',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):
