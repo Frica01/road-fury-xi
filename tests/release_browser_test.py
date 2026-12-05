@@ -3,7 +3,7 @@
 Real Three.js and WebGL via Chromium SwiftShader; not a real phone/GPU benchmark.
 Use a fresh browser context and QA mode. Never run against production.
 """
-import sys, os, base64, re
+import sys, os, base64, re, json
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -430,6 +430,39 @@ with sync_playwright() as p:
         if page.viewport_size=={'width':640,'height':360}:
             boxes=page.evaluate("""()=>{const stage=document.querySelector('.garage-stage'),s=stage.getBoundingClientRect(),preview=document.querySelector('#skinPreview'),stats=document.querySelector('#mountPerformance'),action=document.querySelector('#mountPurchase');const within=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=s.top-2&&r.bottom<=s.bottom+2&&r.left>=s.left-2&&r.right<=s.right+2};return {height:preview.getBoundingClientRect().height,preview:within(preview),stats:within(stats),purchase:action.hidden||within(action),actionHeight:action.getBoundingClientRect().height,scroll:stage.scrollTop,overflow:stage.scrollHeight-stage.clientHeight,layout:getComputedStyle(stage).display}}""")
             assert boxes['height']>=60 and boxes['preview'] and boxes['stats'] and boxes['purchase'] and boxes['actionHeight']>=44 and boxes['scroll']==0 and boxes['overflow']<=2,boxes
+    # GRAPHICS I: true A/B/A render/readback on the same frozen high-quality scene.
+    # Timings include PNG readback/encoding, not GPU time or hardware FPS.
+    finish_report=[]
+    old_climate=page.locator('#climateMode').input_value()
+    page.evaluate("""()=>{const q=document.querySelector('#quality');q.value='high';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value='day';document.querySelector('#raceType').value='free';}""")
+    def finish_pair(label,garage=False):
+        frames=[]
+        for suffix,on in (('a-legacy',False),('b-hd',True),('a-restored',False)):
+            out=page.evaluate("([on,garage])=>roadQA.materialEvidence(on,garage)",[on,garage])
+            png=base64.b64decode(out.pop('png').split(',',1)[1])
+            (ux_evidence/f'graphics-i-{label}-{suffix}.png').write_bytes(png)
+            frames.append((png,out))
+        a,b,a2=[v for _,v in frames]
+        assert a['state']==b['state']==a2['state'] and a['pixels']==b['pixels']==a2['pixels'],(a,b,a2)
+        assert a['calls']==b['calls']==a2['calls'] and a['triangles']==b['triangles']==a2['triangles'] and a['triangles']>100,(a,b,a2)
+        assert a['chunks']==b['chunks']==a2['chunks'] and not a['materials']['enabled'] and b['materials']['enabled'] and not a2['materials']['enabled'],(a,b,a2)
+        assert a['materials']['activeMaps']==a2['materials']['activeMaps']==0 and b['materials']['activeMaps']>0 and b['materials']['sharedTextures']<=6 and b['materials']['baseBytes']<=98304,(a,b,a2)
+        assert a['materials']['registered']==b['materials']['registered']==a2['materials']['registered'],(a,b,a2)
+        assert frames[0][0]!=frames[1][0],label
+        finish_report.append({'case':label,'garage':garage,'legacy':a,'hd':b,'restored':a2})
+        (ux_evidence/'graphics-i-material-report.json').write_text(json.dumps({'schema':1,'mode':'software-swiftshader','timing':'render plus PNG readback; not GPU or FPS','cases':finish_report},indent=2))
+        print('PASS real fixed-frame material A/B/A',label,a['calls'],b['calls'],a['triangles'],b['triangles'],b['materials']['maps'],flush=True)
+    for world,mount in (('road','sport'),('candy','duck'),('jungle','dragon'),('cyber','sword'),('tropical','carpet'),('ocean','fish'),('road','toilet')):
+        page.evaluate("""([world,mount])=>{roadQA.menu();const el=document.querySelector('#vehicleChoice');el.value=mount;el.dispatchEvent(new Event('change'));roadQA.start(world);roadQA.scenario({d:250,x:0,v:25,clearTraffic:true});roadQA.step(4);}""",[world,mount])
+        page.evaluate('roadQA.renderEvidence(0)')
+        finish_pair(world+'-'+mount)
+        if mount in ('carpet','toilet'):
+            page.evaluate("roadQA.menu();document.querySelector('#wardrobeOpen').click();document.querySelector('[data-view=vehicle]').click();roadQA.garageTick(12)")
+            finish_pair('garage-'+mount,True)
+            page.locator('#wardrobeClose').click()
+    page.evaluate("""climate=>{roadQA.menu();const q=document.querySelector('#quality');q.value='low';q.dispatchEvent(new Event('change'));document.querySelector('#climateMode').value=climate;}""",old_climate)
+    assert not page.evaluate('roadQA.materialAudit().enabled') and page.evaluate('roadQA.materialAudit().activeMaps')==0
+    print('PASS low quality restores original finish and all fixed material A/B/A pairs',flush=True)
     comedy=('chair','fish','toilet','cart','bath')
     # All existing mounts must switch safely, including resetting wheels when switching back.
     for mount in ('sport','cruiser','cloud','hover','trike','sport'):

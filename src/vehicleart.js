@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {finishMaterial} from './art.js';
 import {bodyMechanics,wheelMechanics,rideVisualState,rideVisualStep,lampLevels,detailNear,rotateRidePoint,mountSpiritProfile,mountSpiritCount,mountSpiritSample,mountIdlePose,mountGreetingPose,strideRigs,mountStride,mountStridePhase,carpetFabricPose} from './vehiclefx.js';
 const cache=new Map(),material=new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.48,side:T.DoubleSide});
 function mechMesh(parent,kind,hero){const key=kind+':'+hero;let g=cache.get(key);if(!g){const data=kind==='body'?bodyMechanics(hero):wheelMechanics(hero);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(data.positions,3));g.setAttribute('color',new T.Float32BufferAttribute(data.colors,3));g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);}const o=new T.Mesh(g,material);o.castShadow=false;o.receiveShadow=false;parent.add(o);return o;}
@@ -53,8 +54,8 @@ export function mountSpiritAudit(spirit){
 // Only paint is borrowed. The caller owns/disposes every created geometry and material.
 export function makeCreativeMount(id,paint,withSpirit=true){
  const root=new T.Group(),materials=[],wings=[],engines=[],tails=[],legs=[],rollers=[],cloth=[];let snack=null;root.name='mountIdleRoot:'+id;
- const mat=(color,metalness=0,emissive=0,roughness=.46)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.72:0});materials.push(m);return m;};
- const metal=mat(0x455464,.62,0,.30),dark=mat(0x202d37,.15,0,.72),glow=mat(0x67e6df,.2,0x36b8d6,.32),gold=mat(0xdab46a,.55,0,.32),cream=mat(0xf1ddba,0,0,.81),brown=mat(0x987047,0,0,.82),white=mat(0xfff7df,0,0,.28),black=mat(0x29252b,0,0,.22);
+ const mat=(color,metalness=0,emissive=0,roughness=.46,kind=metalness>=.28?'metal':'vinyl')=>{const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.72:0});if(!emissive)finishMaterial(m,kind);materials.push(m);return m;};
+ const metal=mat(0x455464,.62,0,.30,'metal'),dark=mat(0x202d37,.15,0,.72,'rubber'),glow=mat(0x67e6df,.2,0x36b8d6,.32),gold=mat(0xdab46a,.55,0,.32,'metal'),cream=mat(0xf1ddba,0,0,.81,'foam'),brown=mat(0x987047,0,0,.82,'wood'),white=mat(0xfff7df,0,0,.28,'ceramic'),black=mat(0x29252b,0,0,.22,'glass');
  function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
  const ell=(p,m,x,y,z,a,b,c)=>put(p,new T.SphereGeometry(1,18,12),m,x,y,z,a,b,c);
  const eye=(o,s)=>{o.userData.mountEye=s;return o;};
@@ -79,7 +80,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
  }
  if(id==='cloud'){
   // A complete cloud, no motorcycle chassis, wheels or mechanical jet pods.
-  const ivory=mat(0xfff3cc,0,0,.42),golden=mat(0xffd049,.05,0,.4),aqua=mat(0x8fe9e7,0,0,.48),lavender=mat(0x9a87ef,0,0,.55);
+  const ivory=mat(0xfff3cc,0,0,.42,'foam'),golden=mat(0xffd049,.05,0,.4,'vinyl'),aqua=mat(0x8fe9e7,0,0,.48,'vinyl'),lavender=mat(0x9a87ef,0,0,.55,'foam');
   ell(root,ivory,0,.80,.10,.73,.45,.98);ell(root,golden,0,.63,.34,.65,.26,.91);
   for(const s of [-1,1]){
    ell(root,ivory,s*.46,.89,-.34,.43,.35,.52);ell(root,ivory,s*.49,.80,.45,.43,.32,.53);
@@ -103,14 +104,14 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   }
  }else if(id==='sword'){
   // Wide faceted blade with a central luminous spine and compact guard.
-  const edge=mat(0x45e3d0,.32,0,.27),violet=mat(0x7451dc,.16,0,.38);const shape=new T.Shape();shape.moveTo(0,-1.64);shape.lineTo(.39,-1.0);shape.lineTo(.27,.86);shape.lineTo(0,1.10);shape.lineTo(-.27,.86);shape.lineTo(-.39,-1.0);shape.closePath();
+  const edge=mat(0x45e3d0,.32,0,.27,'metal'),violet=mat(0x7451dc,.16,0,.38,'vinyl');const shape=new T.Shape();shape.moveTo(0,-1.64);shape.lineTo(.39,-1.0);shape.lineTo(.27,.86);shape.lineTo(0,1.10);shape.lineTo(-.27,.86);shape.lineTo(-.39,-1.0);shape.closePath();
   const blade=put(root,new T.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelSize:.04,bevelThickness:.035,bevelSegments:1,steps:1}),edge,0,.18,0);blade.rotation.x=Math.PI/2;
   box(root,glow,0,.225,-.12,.095,.035,2.15).name='mountIdleGlow';for(const s of [-1,1]){rod(root,gold,[s*.35,.22,-.92],[s*.24,.22,.81],.026);ell(root,violet,s*.35,.25,.91,.19,.09,.13);}for(const s of [-1,1])box(root,dark,s*.17,.245,.38,.24,.07,.42);box(root,gold,0,.23,.92,.81,.14,.16);
   ell(root,gold,0,.22,1.31,.13,.10,.26);box(root,dark,0,.28,1.17,.16,.12,.44);
   for(const s of [-1,1]){ell(root,gold,s*.34,.23,.92,.11,.10,.12);engines.push(ell(root,glow,s*.12,.27,1.20,.055,.045,.18));}
  }else if(id==='owl'){
   // Soft rounded bird, independent flapping wing pivots and two visible harness straps.
-  const plum=mat(0x7352b8,0,0,.48),mint=mat(0x45cebd,0,0,.5),lilac=mat(0xc1a2ff,0,0,.48);
+  const plum=mat(0x7352b8,0,0,.48,'feather'),mint=mat(0x45cebd,0,0,.5,'feather'),lilac=mat(0xc1a2ff,0,0,.48,'feather');
   ell(root,plum,0,3.14,.09,.52,.40,.57);ell(root,cream,0,3.12,-.20,.37,.32,.26);
   ell(root,plum,0,3.48,-.27,.43,.37,.39);
   for(const s of [-1,1]){
@@ -132,7 +133,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
  }else if(id==='duck'){
   // A running duck, not a jet-powered rubber duck. Bright feet and tail stay
   // readable from the actual rear chase camera; grip points remain authored.
-  const yellow=mat(0xffd52d,.02,0,.30),orange=mat(0xff7928,0,0,.38),light=mat(0xffed87,0,0,.44),teal=mat(0x18bda9,.12,0,.34);
+  const yellow=mat(0xffd52d,.02,0,.30,'vinyl'),orange=mat(0xff7928,0,0,.38,'vinyl'),light=mat(0xffed87,0,0,.44,'feather'),teal=mat(0x18bda9,.12,0,.34,'vinyl');
   ell(root,yellow,0,.84,.10,.62,.49,.92);
   ell(root,light,0,.72,-.39,.48,.34,.44);
   ell(root,yellow,0,1.30,-.72,.43,.44,.44);
@@ -155,7 +156,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   for(const s of [-1,0,1])ell(tail,s===0?light:yellow,s*.15,.06,.22,.16,.23,.31).rotation.x=.44;
  }else if(id==='dragon'){
   // Rounded jade baby dragon: short horns, soft wings and an articulated tail.
-  const jade=mat(0x28cf9d,.08,0,.38),mint=mat(0xcaffd9,0,0,.48),teal=mat(0x197e90,0,0,.46),coral=mat(0xff7847,0,0,.42),horn=mat(0xffe0a0,0,0,.44);
+  const jade=mat(0x28cf9d,.08,0,.38,'scale'),mint=mat(0xcaffd9,0,0,.48,'vinyl'),teal=mat(0x197e90,0,0,.46,'scale'),coral=mat(0xff7847,0,0,.42,'vinyl'),horn=mat(0xffe0a0,0,0,.44,'ceramic');
   ell(root,jade,0,.80,.03,.53,.47,.83);
   ell(root,mint,0,.64,-.31,.36,.28,.47);
   ell(root,jade,0,1.30,-.79,.43,.41,.43);
@@ -183,7 +184,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   for(let j=0;j<3;j++){const spike=put(root,new T.ConeGeometry(.085,.17,6),coral,0,1.18-j*.06,.61+j*.15);spike.rotation.x=.18;}
  }else if(id==='chair'){
   // Office chair, five caster pairs, padded back and visible rocket hardware.
-  const fabric=mat(0x6555b6,0,0,.78),edge=mat(0x42d7be,.18,0,.45),rubber=mat(0x202330,0,0,.9);
+  const fabric=mat(0x6555b6,0,0,.78,'cloth'),edge=mat(0x42d7be,.18,0,.45,'vinyl'),rubber=mat(0x202330,0,0,.9,'rubber');
   box(root,fabric,0,1.24,.40,.68,.19,.70);
   ell(root,edge,0,1.30,.38,.34,.09,.34);
   const back=box(root,fabric,0,1.65,.82,.70,.73,.18);back.rotation.x=-.12;
@@ -206,7 +207,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
    ring(root,metal,s*.52,.67,.91,.145);engines.push(ell(root,glow,s*.52,.67,.91,.12,.12,.04));
   }
  }else if(id==='horse'){
-  const peach=mat(0xff9b42,0,0,.42),mane=mat(0x8955db,0,0,.46),pink=mat(0xff6e9f,0,0,.45),mint=mat(0x28d5b6,0,0,.38);
+  const peach=mat(0xff9b42,0,0,.42,'vinyl'),mane=mat(0x8955db,0,0,.46,'feather'),pink=mat(0xff6e9f,0,0,.45,'vinyl'),mint=mat(0x28d5b6,0,0,.38,'vinyl');
   ell(root,peach,0,.91,.11,.42,.39,.77);ell(root,cream,0,.86,-.36,.34,.34,.38);
   ell(root,peach,0,1.22,-.56,.27,.47,.37).rotation.x=-.3;
   ell(root,peach,0,1.64,-.83,.34,.33,.41);ell(root,cream,0,1.50,-1.13,.28,.20,.26);
@@ -221,7 +222,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   const tail=new T.Group();tail.position.set(0,1.03,.76);root.add(tail);tails.push(tail);ell(tail,mane,0,-.15,.28,.19,.24,.44).rotation.x=.45;ell(tail,pink,0,-.24,.48,.13,.15,.25).rotation.x=.48;
   ell(root,gold,0,1.63,-1.35,.045,.04,.02);
  }else if(id==='broom'){
-  const violet=mat(0x8650e8,0,0,.42),straw=mat(0xffc74a,0,0,.55),rose=mat(0xff659e,0,0,.44),spark=mat(0xffee80,.1,0xc78b30);
+  const violet=mat(0x8650e8,0,0,.42,'vinyl'),straw=mat(0xffc74a,0,0,.55,'wood'),rose=mat(0xff659e,0,0,.44,'wood'),spark=mat(0xffee80,.1,0xc78b30);
   rod(root,brown,[0,.88,-1.58],[0,.75,.88],.085);ell(root,violet,0,1.24,.31,.32,.12,.43);
   rod(root,brown,[-.25,1.30,-.50],[.25,1.30,-.50],.055);rod(root,gold,[0,.82,-.48],[0,1.30,-.50],.04);
   const brush=new T.Group();brush.position.set(0,.73,.65);root.add(brush);tails.push(brush);
@@ -230,7 +231,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   const star=put(root,new T.OctahedronGeometry(.17),spark,0,1.01,-1.49);engines.push(star);
   for(const side of [-1,1]){ell(brush,violet,side*.18,.02,.19,.12,.13,.12);ell(brush,gold,side*.19,.02,.32,.055,.07,.09);}
  }else if(id==='carpet'){
-  const ruby=mat(0xff527f,0,0,.54),indigo=mat(0x7448d6,0,0,.56),aqua=mat(0x28d9c5,0,0,.48),sun=mat(0xffda54,0,0,.46);
+  const ruby=mat(0xff527f,0,0,.54,'cloth'),indigo=mat(0x7448d6,0,0,.56,'cloth'),aqua=mat(0x28d9c5,0,0,.48,'cloth'),sun=mat(0xffda54,0,0,.46,'cloth');
   // Seven overlapping cloth panels with attached embroidery. The central deck
   // remains level under the rider; the ends form a continuous travelling wave.
   for(let i=0;i<7;i++){
@@ -248,7 +249,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   const tassel=new T.Group();tassel.position.set(0,.49,1.04);root.add(tassel);tails.push(tassel);
   for(let i=0;i<3;i++)ell(tassel,sun,(i-1)*.22,0,.15,.043,.039,.14);
  }else if(id==='toilet'){
-  const porcelain=mat(0xfffbf1,0,0,.25),aqua=mat(0x36d6dc,0,0,.32),ruby=mat(0xff5d82,0,0,.48);
+  const porcelain=mat(0xfffbf1,0,0,.25,'ceramic'),aqua=mat(0x36d6dc,0,0,.32,'vinyl'),ruby=mat(0xff5d82,0,0,.48,'vinyl');
   // Closed ceramic shell, hollow-looking seat, tank and a tiny golden flush lever.
   ell(root,porcelain,0,.34,.31,.34,.23,.48);cylinder(root,porcelain,0,.57,.21,.29,.23,.35);
   ell(root,porcelain,0,.92,.04,.53,.37,.69);ell(root,dark,0,1.17,-.04,.40,.10,.46);
@@ -257,7 +258,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   box(root,aqua,0,1.23,.975,.63,.27,.035);ell(root,ruby,0,1.23,1.005,.13,.10,.035).name='mountIdleGlow';const flush=new T.Group();flush.position.set(.36,1.38,.76);root.add(flush);tails.push(flush);rod(flush,gold,[0,0,0],[.13,.04,-.03],.035);ell(flush,gold,.13,.04,-.03,.06,.05,.05);
   rod(root,gold,[-.35,1.37,-.32],[-.35,1.2,-.04],.035);
  }else if(id==='banana'){
-  const yellow=mat(0xffcc29,.08,0,.37),green=mat(0x1fcba6,.12,0,.38),pink=mat(0xff588b,0,0,.42);
+  const yellow=mat(0xffcc29,.08,0,.37,'vinyl'),green=mat(0x1fcba6,.12,0,.38,'metal'),pink=mat(0xff588b,0,0,.42,'vinyl');
   for(const z of [-.96,.96]){const wheel=new T.Group();wheel.position.set(0,.46,z);root.add(wheel);rollers.push(wheel);const tire=put(wheel,new T.TorusGeometry(.39,.065,8,24),dark,0,0,0);tire.rotation.y=Math.PI/2;const rim=put(wheel,new T.TorusGeometry(.32,.035,6,20),green,0,0,0);rim.rotation.y=Math.PI/2;for(let i=0;i<6;i++){const a=i*Math.PI/3;rod(wheel,metal,[0,0,0],[0,.32*Math.cos(a),.32*Math.sin(a)],.012);}}
   for(const [a,b] of [[[0,.46,.96],[0,.73,.08]],[[0,.73,.08],[0,1.16,.42]],[[0,1.16,.42],[0,1.06,-.63]],[[0,1.06,-.63],[0,.73,.08]],[[0,1.06,-.63],[0,.46,-.96]]])rod(root,yellow,a,b,.075);
   ell(root,dark,0,1.25,.37,.26,.085,.31);rod(root,metal,[0,1.06,-.63],[0,1.30,-.57],.05);rod(root,green,[-.34,1.30,-.57],[.34,1.30,-.57],.045);
@@ -267,7 +268,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   snack=new T.Group();snack.name='mountBananaSnack';snack.visible=false;root.add(snack);ell(snack,yellow,0,0,.06,.055,.07,.14).rotation.x=-.3;ell(snack,cream,0,.035,-.05,.039,.05,.07);for(const s of [-1,1])ell(snack,yellow,s*.04,-.055,.12,.025,.07,.07).rotation.z=s*.7;
   box(root,pink,0,1.03,1.36,.35,.17,.035);engines.push(ell(root,glow,0,.51,1.32,.10,.08,.07));
  }else if(id==='eagle'){
-  const chest=mat(0xe29542,0,0,.48),wingMat=mat(0x673f5d,0,0,.53),ivory=mat(0xfff1d4,0,0,.45),beakMat=mat(0xffb229,0,0,.35),accent=mat(0xff714e,0,0,.44);
+  const chest=mat(0xe29542,0,0,.48,'feather'),wingMat=mat(0x673f5d,0,0,.53,'feather'),ivory=mat(0xfff1d4,0,0,.45,'feather'),beakMat=mat(0xffb229,0,0,.35,'vinyl'),accent=mat(0xff714e,0,0,.44,'feather');
   ell(root,chest,0,3.14,.09,.51,.38,.59);ell(root,ivory,0,3.44,-.40,.37,.33,.38);
   const beak=put(root,new T.ConeGeometry(.14,.25,8),beakMat,0,3.34,-.70);beak.rotation.x=-Math.PI/2;
   for(const s of [-1,1]){
@@ -282,7 +283,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   }
   const tail=new T.Group();tail.position.set(0,3.06,.53);root.add(tail);tails.push(tail);for(let i=0;i<3;i++)ell(tail,i===1?ivory:accent,(i-1)*.16,0,.27,.15,.08,.39);
  }else if(id==='cart'){
-  const red=mat(0xff526e,0,0,.43),aqua=mat(0x36c9bd,0,0,.48),yellow=mat(0xffd75c,0,0,.48),violet=mat(0x7960c8,0,0,.43);
+  const red=mat(0xff526e,0,0,.43,'vinyl'),aqua=mat(0x36c9bd,0,0,.48,'vinyl'),yellow=mat(0xffd75c,0,0,.48,'vinyl'),violet=mat(0x7960c8,0,0,.43,'vinyl');
   // Open cage: rider stands on the floor INSIDE the basket, never buried under groceries.
   box(root,metal,0,.47,.15,1.02,.09,1.54);box(root,red,0,1.08,-.72,.88,.28,.09);
   for(const s of [-1,1]){
@@ -295,8 +296,8 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   // A few groceries stay at the rear, leaving the standing area clear.
   for(const y of [.62,.90,1.17])rod(root,y===1.17?red:metal,[-.55,y,.91],[.55,y,.91],.027);for(const x of [-.43,.43])rod(root,metal,[x,.52,.91],[x,1.17,.91],.024);const groceries=new T.Group();groceries.position.set(0,.52,.75);root.add(groceries);tails.push(groceries);box(groceries,yellow,-.27,.20,0,.25,.38,.24);box(groceries,violet,.27,.21,.01,.26,.40,.24);box(groceries,cream,-.27,.22,.13,.20,.12,.025);box(groceries,cream,.27,.24,.14,.20,.14,.025);ell(groceries,red,0,.16,.03,.14,.14,.14);ell(groceries,aqua,0,.30,.02,.045,.07,.045);box(root,aqua,0,.79,.94,.34,.16,.035);
  }else if(id==='bath'){
-  const ceramic=mat(0xfff3f5,0,0,.32),pink=mat(0xff82bd,0,0,.44),foam=mat(0xffffff,0,0,.68),yellow=mat(0xffd631,0,0,.38);
-  ell(root,ceramic,0,.64,.16,.64,.36,.94);const rim=put(root,new T.TorusGeometry(.56,.092,8,24),pink,0,1.00,.16);rim.rotation.x=Math.PI/2;rim.scale.set(1,1.50,.75);ell(root,mat(0x60d8de,.05,0,.30),0,.96,.16,.52,.075,.81).name='mountIdleGlow';
+  const ceramic=mat(0xfff3f5,0,0,.32,'ceramic'),pink=mat(0xff82bd,0,0,.44,'vinyl'),foam=mat(0xffffff,0,0,.68,'foam'),yellow=mat(0xffd631,0,0,.38,'vinyl');
+  ell(root,ceramic,0,.64,.16,.64,.36,.94);const rim=put(root,new T.TorusGeometry(.56,.092,8,24),pink,0,1.00,.16);rim.rotation.x=Math.PI/2;rim.scale.set(1,1.50,.75);ell(root,mat(0x60d8de,.05,0,.30,'water'),0,.96,.16,.52,.075,.81).name='mountIdleGlow';
   for(const s of [-1,1]){
    for(const z of [-.55,.76]){ell(root,gold,s*.46,.28,z,.12,.16,.12);ell(root,gold,s*.47,.15,z,.17,.075,.15);}
    rod(root,gold,[s*.44,1.08,-.38],[s*.44,1.36,-.48],.034);
@@ -307,7 +308,7 @@ export function makeCreativeMount(id,paint,withSpirit=true){
   const duck=new T.Group();duck.position.set(-.36,1.13,-.53);root.add(duck);tails.push(duck);ell(duck,yellow,0,0,0,.15,.11,.20);ell(duck,yellow,0,.12,-.11,.11,.12,.11);ell(duck,gold,0,.10,-.22,.08,.04,.08);for(const s of [-1,1])ell(duck,black,s*.08,.15,-.15,.02,.025,.02);
  }else if(id==='fish'){
   // Deadpan salted fish: pale belly, silver scales, tiny fins and swaying fork tail.
-  const silver=mat(0x83bfc4,.16,0,.42),belly=mat(0xffe8bd,0,0,.72),fin=mat(0x6b59a9,.06,0,.56),scale=mat(0xc9efde,.12,0,.4);
+  const silver=mat(0x83bfc4,.16,0,.42,'scale'),belly=mat(0xffe8bd,0,0,.72,'vinyl'),fin=mat(0x6b59a9,.06,0,.56,'scale'),scale=mat(0xc9efde,.12,0,.4,'scale');
   ell(root,silver,0,.34,-.13,.43,.30,1.01);
   ell(root,belly,0,.22,-.14,.38,.19,.86);
   ell(root,silver,0,.37,-.95,.35,.27,.38);
