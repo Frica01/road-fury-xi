@@ -1,6 +1,10 @@
 # ROAD FURY XI · 当前开发上下文
 
-> 当前权威任务：ENGINE ACCESS FINAL · 随心切换（正式入口测试初始化补验，未冻结）
+> 当前权威任务：ENGINE ACCESS FINAL · 随心切换（移动暂停路径补验，未冻结）
+
+## ENGINE ACCESS FINAL · 移动暂停路径补验（2026-12-05，未冻结）
+PR99 8bd94f42cc5fae240797966bf53be062c89afbd3/tree 092884ecd704c14d4a2e5a812a4075a0e5a27b19，CI47535099559 attempt1 8/9，Container145720757431真实失败 release_browser_test.py:1636：首次Babylon ready已通过，截图已生成，键盘Escape后#raceExit存在但不可见、点击超时30s。实际UI15939706605 SHA256 e6dd4d39d1bf10868ef63cbae720cb99533d17684f34d803381c61e27104cb8a、checkout15938957824 SHA256 387b99872e0ab26d779962dc0719234c825b414d602b2072830d4071ec3e15b8，实际复算均一致，checkout tree匹配/full=true。目视844×390设置、首帧、失败现场三图：低画质、经典摩托、海岸夜间实际可见，HUD Babylon；fixture初始/reload实际road/free/low/chase/sport，设置持久化通过，qa undefined；首帧诊断一度loading/hidden，失败现场诊断babylon/visible/playing=true，不能将该间歇采样冒充稳定首帧。失败原因确定为菜单未保持打开，源码键盘Escape触发openRaceMenu且未preventDefault，可能被原生dialog默认关闭行为影响；底层键盘关闭原因未独立复现。手机验收只改为真实可见暂停按钮tap，等待dialog.open后tap退出/确认，原资源canvas=0断言保留并增加dialog关闭及菜单诊断；两次退出均一致。首帧截图在原ready断言后用120s上限检查截图前后状态均babylon/visible，保留原ready门禁，不放宽画质/性能/时限。原QA全部III/IV/V/VI/VII、三地图、柏油、经幡、原资源回收日志已通过；正式入口异常回退、重入、菜单释放、非支持模式和公网hostname隔离尚未执行。仅修改浏览器测试及文档，不修改游戏源码，不声称真机，保留原候选及累计FULL；不合并、不冻结、不升级、不重打APK、不部署、不使用Codex。
+
 
 ## ENGINE ACCESS FINAL · 正式入口测试初始化补验（2026-12-05，未冻结）
 PR98 b259d7934fd5a4fb8fe935e0e157d3f422affe62/tree a8ece42f562b572263922cab57a53259cdee3bdf，CI47532074704 attempt1 8/9（Regression已通过），Container145711375666失败；PR97 CI47531110842 Container145708376798同失败，均在release_browser_test.py:1618首次正式Babylon ready等待120s超时。两轮实际UI ZIP已下载并复算一致：15938184903 SHA256 06ebb8256ca987d93e8ff22067589d54db43a639c4234a8a6ee0b762e229286f、15937253620 SHA256 6ede00f087754ad44118a26db3231be0eb15c422dcd7d5539747e22a05f59739（各485条）。两张实际正式设置截图目视Babylon选项正确且画质为默认高，非预设低；选择持久化及reload断言已实际通过；后续正式比赛、回退、释放及公网隔离测试未执行，不冒称通过。原QA三图VII complete=true、雪山57 source/individual、0 batched、每图created=retired45且全资源清零；目视PR98九张VII、柏油双图和车库实际截图，原III/IV/V/VI/VII门禁均成功。正式入口首帧仍待验。checkout15938201106/15936979088实测SHA一致、tree匹配，baseRun47528830377已证主线基线，full=true。确认测试add_init_script字符串是未调用箭头函数：本地Node vm执行原表达式返回function、无写入；IIFE执行实际写入road/free/low等。仅修该测试预设并显式追尾；增加初始及reload真实DOM配置断言、正式首帧/回退及失败截图与DOM/控制台诊断，保留全部原ready/释放/回退/非支持模式/隔离断言和120s时限。不修改游戏源码、不放宽门禁、不擅自归因底层引擎，修复后的实际首帧仍须新CI验证。保留PR98/97精确HEAD及历史失败，独立候选保持累计FULL，未合并、未冻结、不升级、不重打APK、不部署、不使用Codex。

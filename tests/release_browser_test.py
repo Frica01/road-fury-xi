@@ -1601,7 +1601,7 @@ with sync_playwright() as p:
     access.on('pageerror',lambda e:access_errors.append(str(e)))
     access.on('console',lambda m:access_errors.append(m.text) if m.type in ('warning','error') else None)
     def access_snapshot(label):
-        record=access.evaluate("""()=>({url:location.href,settings:JSON.parse(localStorage.getItem('rf11settings')||'{}'),map:document.querySelector('[data-scene][aria-pressed=true]')?.dataset.scene,mode:document.querySelector('#raceType')?.value,quality:document.querySelector('#quality')?.value,camera:document.querySelector('#cameraMode')?.value,mount:document.querySelector('#vehicleChoice')?.value,engine:document.querySelector('#renderEngine')?.value,state:document.querySelector('#renderEngineHUD')?.dataset.state,info:document.querySelector('#renderEngineInfo')?.textContent,canvas:document.querySelector('#babylonLabCanvas')?.style.visibility??null,playing:document.body.classList.contains('playing'),hidden:document.hidden,qa:typeof window.roadQA})""")
+        record=access.evaluate("""()=>({url:location.href,settings:JSON.parse(localStorage.getItem('rf11settings')||'{}'),map:document.querySelector('[data-scene][aria-pressed=true]')?.dataset.scene,mode:document.querySelector('#raceType')?.value,quality:document.querySelector('#quality')?.value,camera:document.querySelector('#cameraMode')?.value,mount:document.querySelector('#vehicleChoice')?.value,engine:document.querySelector('#renderEngine')?.value,state:document.querySelector('#renderEngineHUD')?.dataset.state,info:document.querySelector('#renderEngineInfo')?.textContent,canvas:document.querySelector('#babylonLabCanvas')?.style.visibility??null,playing:document.body.classList.contains('playing'),hidden:document.hidden,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),qa:typeof window.roadQA})""")
         record['errors']=access_errors[-30:]
         (ux_evidence/f'engine-access-{label}.json').write_text(json.dumps(record,ensure_ascii=False,indent=2))
         return record
@@ -1629,13 +1629,31 @@ with sync_playwright() as p:
         access.locator('#start').click()
         ready="document.querySelector('#renderEngineHUD').dataset.state==='babylon' && getComputedStyle(document.querySelector('#babylonLabCanvas')).visibility==='visible'"
         access.wait_for_function(ready,timeout=120000)
-        access_snapshot('babylon')
-        access.screenshot(path=str(ux_evidence/'engine-access-babylon-mobile.png'),timeout=90000)
+        # The ready flag can change while a new scene shader is prepared. Capture
+        # only a visible Babylon frame with matching state before and after capture.
+        import time
+        deadline=time.monotonic()+120
+        while True:
+            remaining=deadline-time.monotonic()
+            assert remaining>0,'No consistent visible Babylon screenshot within 120s'
+            access.wait_for_function(ready,timeout=max(1,int(remaining*1000)))
+            before=access_snapshot('babylon-before')
+            if before['state']!='babylon' or before['canvas']!='visible':
+                continue
+            access.screenshot(path=str(ux_evidence/'engine-access-babylon-mobile.png'),timeout=min(90000,max(1,int((deadline-time.monotonic())*1000))))
+            after=access_snapshot('babylon')
+            if after['state']=='babylon' and after['canvas']=='visible':
+                break
         assert access.locator('#babylonLabCanvas').count()==1
-        access.keyboard.press('Escape')
-        access.locator('#raceExit').click()
-        access.locator('#raceConfirmAccept').click()
+        # Mobile path: the visible pause control emits a synthetic game key, without
+        # the browser's native Escape dialog-dismiss action.
+        access.locator('#touch button[data-key="escape"]').tap()
+        access.wait_for_function("document.querySelector('#racePause')?.open === true")
+        access.locator('#raceExit').tap()
+        access.locator('#raceConfirmAccept').tap()
         assert access.locator('#babylonLabCanvas').count()==0
+        assert not access.locator('#racePause').evaluate('e=>e.open')
+        access_snapshot('menu-release')
         access.locator('#start').click()
         access.wait_for_function(ready,timeout=120000)
         # Inject only a context-loss notification, not a game/QA state change.
@@ -1643,10 +1661,15 @@ with sync_playwright() as p:
         access.wait_for_function("document.querySelector('#renderEngineHUD').dataset.state==='fallback' && !document.querySelector('#babylonLabCanvas')")
         access_snapshot('fallback')
         access.screenshot(path=str(ux_evidence/'engine-access-fallback-mobile.png'),timeout=90000)
-        access.keyboard.press('Escape')
-        access.locator('#raceExit').click()
-        access.locator('#raceConfirmAccept').click()
+        # Mobile path: the visible pause control emits a synthetic game key, without
+        # the browser's native Escape dialog-dismiss action.
+        access.locator('#touch button[data-key="escape"]').tap()
+        access.wait_for_function("document.querySelector('#racePause')?.open === true")
+        access.locator('#raceExit').tap()
+        access.locator('#raceConfirmAccept').tap()
         assert access.locator('#babylonLabCanvas').count()==0
+        assert not access.locator('#racePause').evaluate('e=>e.open')
+        access_snapshot('fallback-menu-release')
         access.reload(wait_until='domcontentloaded',timeout=120000)
         access.wait_for_function('window.roadEngineReady===true',timeout=120000)
         access.locator('.rc2-choice button[data-value="classic"]').click()
