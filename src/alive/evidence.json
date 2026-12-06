@@ -1,0 +1,50 @@
+{
+  "sourceBlob": "b3fd79533fdb9fcedd077744f7e120920eb6cc97",
+  "byteLength": 741320,
+  "bindErrorM": 6.516170622136066e-7,
+  "weightError": 1.2293457984924316e-7,
+  "checks": [
+    {
+      "mode": "idle",
+      "maxJointErrorM": 0.11482343326905663,
+      "finite": true
+    },
+    {
+      "mode": "start",
+      "maxJointErrorM": 0.03068167588495549,
+      "finite": true
+    },
+    {
+      "mode": "boost",
+      "maxJointErrorM": 4.996003610813204e-16,
+      "finite": true
+    },
+    {
+      "mode": "left",
+      "maxJointErrorM": 0.15975464695822653,
+      "finite": true
+    },
+    {
+      "mode": "right",
+      "maxJointErrorM": 0.159754617155903,
+      "finite": true
+    },
+    {
+      "mode": "flight",
+      "maxJointErrorM": 0.230878570895482,
+      "finite": true
+    },
+    {
+      "mode": "land",
+      "maxJointErrorM": 0.00955370535092943,
+      "finite": true
+    },
+    {
+      "mode": "brake",
+      "maxJointErrorM": 0.2626878181046497,
+      "finite": true
+    }
+  ],
+  "rendered": false,
+  "limitations": "joint endpoints only; no surface collision or human visual acceptance"
+}
