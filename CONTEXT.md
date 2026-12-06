@@ -1,5 +1,10 @@
 # ROAD FURY XI · 当前开发上下文
 
+## ALIVE II · 专项启动补修
+ALIVE II 复验：精确f88ce25dc9e79e8ae977fc6db41ae865b5cf86c5/tree 2cfb7d6b4043cb3806e9099eb4b4b85a39cf7888，独立CI47650556521 attempt1 job146085384816 Set up job失败，Unable to resolve action actions/setup-python@a26af69be951a213d495a4e4022e16d87065；未checkout/未运行任何浏览器、无产物。官方actions/setup-python v5真实SHA a26af69be951a213d495a4c3e4e4022e16d87065，原误漏c3；仅修ALIVE独立workflow这一引用，四个action固定SHA均经各上游commit API核对。保持全部原断言/几何失败、24+72实际截图要求、游戏及人体资产不变，真实渲染待新独立CI。未合并/升级/重打APK/Codex/付费API/部署。
+
+# ROAD FURY XI · 当前开发上下文
+
 ## PROJECT ALIVE II · 形神兼备（表面接触反证）
 ALIVE II：精确78d80ef本地无Docker/Blender/Babylon固定包，DNS无法下载；真实GLB+原sport网格V8执行八姿势(.5s)顶点包含、边长、骨长：油箱最多654、座椅54、握把每侧最多108（所有人体顶点）、网格边长比最低0.0518最高7.519，腕踝目标通过但皮肤严重交叠；骨长误差2.22e-16m。27组抬高/后移髋、前倾及旋转手掌/四指屈曲试算均未闭合原10mm关节目标及表面问题，拒绝写入。仅独立实验增加实际足底支撑盒（x±.34,y.404,z.055，.28×.04×.11m）与真实网格支撑范围内足底顶点诊断，V8复算最大足底间隙0.000009601354599042544m、每足至少19个5mm内顶点。增独立surface.mjs与Node失败门禁（油箱、握持、座椅、边长未过）、实际浏览器测试24张三视角及72张连续过渡采样、公共控件与资源审计。未完成真实渲染，不称动作自然、不扩大游戏，不改变绑定/姿态/原车资源/冻结候选/main。不升级、不合并、不重打APK、不用Codex/付费API、不部署。
 
