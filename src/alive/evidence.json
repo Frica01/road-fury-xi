@@ -3,7 +3,9 @@
   "byteLength": 741320,
   "bindErrorM": 6.516170622136066e-7,
   "weightError": 1.2293457984924316e-7,
-  "checks": [
+  "rendered": false,
+  "limitations": "joint endpoints only; no surface collision or human visual acceptance",
+  "initialRejectedPresets": [
     {
       "mode": "idle",
       "maxJointErrorM": 0.11482343326905663,
@@ -45,6 +47,13 @@
       "finite": true
     }
   ],
-  "rendered": false,
-  "limitations": "joint endpoints only; no surface collision or human visual acceptance"
+  "calibrated": {
+    "poseSamples": 104,
+    "transitionSamples": 704,
+    "maxJointTargetErrorM": 7.32373872767076e-16,
+    "finite": true,
+    "headVerticalTravelM": 0.17894457860704516,
+    "thresholdM": 0.01,
+    "scope": "analytical joint targets only; surface contacts, arm twist, fingers, mesh intersection and browser still unverified"
+  }
 }
