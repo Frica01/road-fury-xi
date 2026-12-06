@@ -32,7 +32,7 @@ def exercise_soul(browser,base,out):
         assert first['meshes']==second['meshes'] and first['materials']==second['materials']
         assert initial['engine']>=2 and first['firstMs'] is not None and second['p95']>0
         assert first['activeChunks']<first['totalChunks'] and second['activeChunks']<second['totalChunks']
-        assert page.evaluate("typeof soulFixture==='undefined' && typeof soulPresentationQA==='undefined'")
+        assert page.evaluate("typeof soulFixture==='undefined' && typeof soulPresentationQA==='undefined' && typeof lifeQA==='undefined'")
         page.wait_for_function("soulMetrics().audio?.loaded.length===3",timeout=30000)
         assert first['audio']['loops']==6 and second['audio']['loops']==6
         assert first['audio']['played'].get('shift',0)>0
@@ -73,6 +73,23 @@ def exercise_soul(browser,base,out):
         mid=aba[1]['frames'];assert mid[0]['d']<mid[1]['d']<mid[2]['d'] and abs(mid[1]['d']-(mid[0]['d']+mid[2]['d'])/2)<1e-6
         (out/'soul-frame-aba.json').write_text(json.dumps({'fixture':True,'softwareWebGL':True,'cases':aba},indent=2))
         fixture.evaluate("soulPresentationQA('end')")
+        life=[]
+        for label,on in [('A',False),('B',True),('A-return',False)]:
+            poses=[]
+            for kind in ['cruise','boost','turn','brake','flight','land','strike']:
+                result=fixture.evaluate('([k,on])=>lifeQA(k,on)',[kind,on]);poses.append(result)
+                fixture.screenshot(path=str(out/f'life-{label}-{kind}.png'))
+                if on:
+                    skin=result['skin'];assert skin['bones']==15 and skin['parts']==13 and skin['skinError']<.0001,skin
+                    assert skin['maxMotion']>.015 and all(v==[0,0,0] for v in skin['feet']),skin
+                    if kind!='strike': assert all(v==[0,0,0] for v in skin['grips']),skin
+            fixture.evaluate('on=>lifeQA("turn",on)',on)
+            samples=fixture.evaluate('()=>lifeFrames(61)')[1:]
+            life.append({'label':label,'poses':poses,'raf':samples})
+        def p95(xs): return sorted(xs)[int((len(xs)-1)*.95)]
+        base95=max(p95(life[0]['raf']),p95(life[2]['raf']))
+        assert p95(life[1]['raf'])<=base95*1.30+12,life
+        (out/'life-aba.json').write_text(json.dumps({'injected':True,'softwareWebGL':True,'cases':life,'maxRatio':1.30,'allowanceMs':12},indent=2))
         (out/'soul-fixtures.json').write_text(json.dumps({'injected':True,'afterStrike':fixture.evaluate('soulMetrics()')},indent=2))
     finally: fixture.close()
     name='soul-ci-'+uuid.uuid4().hex[:10];image=name+':test'
