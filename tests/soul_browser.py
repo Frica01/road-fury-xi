@@ -32,7 +32,7 @@ def exercise_soul(browser,base,out):
         assert first['meshes']==second['meshes'] and first['materials']==second['materials']
         assert initial['engine']>=2 and first['firstMs'] is not None and second['p95']>0
         assert first['activeChunks']<first['totalChunks'] and second['activeChunks']<second['totalChunks']
-        assert page.evaluate("typeof soulFixture==='undefined' && typeof soulPresentationQA==='undefined'")
+        assert page.evaluate("typeof soulFixture==='undefined' && typeof soulPresentationQA==='undefined' && typeof worldQA==='undefined'")
         page.wait_for_function("soulMetrics().audio?.loaded.length===3",timeout=30000)
         assert first['audio']['loops']==6 and second['audio']['loops']==6
         assert first['audio']['played'].get('shift',0)>0
@@ -73,6 +73,28 @@ def exercise_soul(browser,base,out):
         mid=aba[1]['frames'];assert mid[0]['d']<mid[1]['d']<mid[2]['d'] and abs(mid[1]['d']-(mid[0]['d']+mid[2]['d'])/2)<1e-6
         (out/'soul-frame-aba.json').write_text(json.dumps({'fixture':True,'softwareWebGL':True,'cases':aba},indent=2))
         fixture.evaluate("soulPresentationQA('end')")
+        # Actual A/B/A, three fixed chase-camera locations and two times, no simulation advancement.
+        world=[];pngs={}
+        for label,on in [('A',False),('B',True),('A-return',False)]:
+            poses=[]
+            for d in [300,500,720]:
+                for tm in [1,4]:
+                    result=fixture.evaluate('([on,d,t])=>worldQA(on,d,t)',[on,d,tm]);poses.append(result)
+                    shot=fixture.screenshot(path=str(out/f'world-{label}-{d}-{tm}.png'));pngs[(label,d,tm)]=base64.b64encode(shot).decode()
+                    c=result['coast'];assert c['enabled']==on and c['trees']==8 and c['clouds']==3 and c['textureSizes']==[256,128] and c['oceanY']==-7.2,c
+                    assert (c['activeTrees']>0 and c['activeClouds']>0) if on else (c['activeTrees']==0 and c['activeClouds']==0),c
+            fixture.evaluate('on=>worldQA(on,500,1)',on);samples=fixture.evaluate('()=>worldFrames(61)')[1:];world.append({'label':label,'poses':poses,'raf':samples})
+        pixelDiff='''async ([a,b])=>{const pixels=async s=>{const im=await createImageBitmap(await (await fetch('data:image/png;base64,'+s)).blob());const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);im.close();return x.getImageData(0,Math.floor(c.height*.18),c.width,Math.floor(c.height*.64)).data;};const x=await pixels(a),y=await pixels(b);let n=0;for(let i=0;i<x.length;i+=4)if(Math.abs(x[i]-y[i])+Math.abs(x[i+1]-y[i+1])+Math.abs(x[i+2]-y[i+2])>24)n++;return n/(x.length/4);}'''
+        diffs=[]
+        for d in [300,500,720]:
+            for tm in [1,4]:
+                a=pngs[('A',d,tm)];b=pngs[('B',d,tm)];r=pngs[('A-return',d,tm)]
+                ab=fixture.evaluate(pixelDiff,[a,b]);ar=fixture.evaluate(pixelDiff,[a,r]);assert ab>.01 and ar<.005,(d,tm,ab,ar);diffs.append({'d':d,'time':tm,'AB':ab,'AA':ar})
+            motion=fixture.evaluate(pixelDiff,[pngs[('B',d,1)],pngs[('B',d,4)]]);assert motion>.001,(d,motion);diffs.append({'d':d,'motion':motion})
+        def p95(xs): return sorted(xs)[int((len(xs)-1)*.95)]
+        assert p95(world[1]['raf'])<=max(p95(world[0]['raf']),p95(world[2]['raf']))*1.30+12,world
+        assert len({(p['meshes'],p['materials']) for a in world for p in a['poses']})==1
+        (out/'world-aba.json').write_text(json.dumps({'injected':True,'softwareWebGL':True,'cases':world,'pixelDiffs':diffs,'maxRatio':1.30,'allowanceMs':12},indent=2))
         (out/'soul-fixtures.json').write_text(json.dumps({'injected':True,'afterStrike':fixture.evaluate('soulMetrics()')},indent=2))
     finally: fixture.close()
     name='soul-ci-'+uuid.uuid4().hex[:10];image=name+':test'

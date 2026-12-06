@@ -24,3 +24,8 @@ for(const side of ['L','R']){assert.equal(counts['trouser-'+side]['continuous-ae
 assert.ok(counts['racing-suit']['sculpted-fuel-tank']<=35);assert.ok(counts['racing-suit']['seat']<=10);console.log('SOUL measured contact vertex containment (not exhaustive triangle intersections)',JSON.stringify(counts));
 
 let minRoad=Infinity;for(let d=-40;d<=LENGTH+60;d+=1)for(const x of [-15,-7,0,7,15])minRoad=Math.min(minRoad,height(d,x)-.02);assert.ok(minRoad>=-6.65&&minRoad-(-7.2)>.5);console.log('SOUL actual sampled road minimum',minRoad,'ocean',-7.2);
+
+import {GROVES,waterTone,roadTone,breeze,frondGeometry} from '../src/soul/coast.js';
+assert.deepEqual(GROVES,[300,450,600,750]);const f=frondGeometry();assert.equal(f.positions.length/3,231);assert.equal(f.indices.length/3,280);assert.ok(f.positions.every(Number.isFinite));assert.ok(f.indices.every(i=>i>=0&&i<f.positions.length/3));assert.equal(f.colors.length/4,f.positions.length/3);
+let min=Infinity,max=-Infinity;for(let y=0;y<256;y++)for(let x=0;x<256;x++){const a=waterTone(x/256,y/256);min=Math.min(min,a);max=Math.max(max,a);assert.ok(Math.abs(a-waterTone(x/256+1,y/256))<1e-10&&Math.abs(a-waterTone(x/256,y/256+1))<1e-10);}
+assert.ok(min>=.76&&max<=1&&max-min>.12);assert.ok(roadTone(0,0)>=.92&&roadTone(127,127)<=1);assert.deepEqual(breeze(9,300,1,true),[0,0]);assert.notDeepEqual(breeze(1,300,1),breeze(4,300,1));console.log('WORLD original frond, seamless ripple, bounded breeze',JSON.stringify({vertices:f.positions.length/3,triangles:f.indices.length/3,min,max}));
