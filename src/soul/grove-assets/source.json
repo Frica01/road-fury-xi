@@ -1,0 +1,136 @@
+{
+  "source": [
+    {
+      "name": "CommonTree_1",
+      "role": "broadleaf",
+      "asset_id": "648df49b1fc615d03fbb07ea624336a727815c0a4a606e7ef77778c660e240e3",
+      "model_sha256": "b51cdea6545edb51d102dd6c27caafe62aa75e3c328ac8f9039f4e7bfd690bfa",
+      "dependencies": {
+        "glTF/CommonTree_1.bin": "9dd689e84e1aa2f5b08db8def591254d582783c73737af54ba0d89b3e549c3ae",
+        "glTF/Bark_NormalTree_Normal.png": "852f6155404b8c39e100e41e26970e02a6a5c81b482d3726618dab28e3ad03a2",
+        "glTF/Bark_NormalTree.png": "f36e94fdd73255347325b998e02a0b2575fdf714b0315bfe5e8ff34bc8e13603",
+        "glTF/Leaves_NormalTree_C.png": "998612bdf0b76a22f5f54d65cd7a457815d2842d89653fa4348a4ebb42933ad3"
+      },
+      "evidence": "metadata-inferred",
+      "triangles": 6265
+    },
+    {
+      "name": "Pine_1",
+      "role": "conifer",
+      "asset_id": "30dff539bcf362e48dff14384d63a6aab7bbe138ea864fd49e9d5c6994eba459",
+      "model_sha256": "adc85a72e6f46f71317ca5f7630876bfb207f687427bc9e37cd97ec4af5f2cbc",
+      "dependencies": {
+        "glTF/Pine_1.bin": "0cc0900d156359cab7028d87cd5d8897fbcb0479ddf1ddf524d5462c11e17af2",
+        "glTF/Bark_NormalTree_Normal.png": "852f6155404b8c39e100e41e26970e02a6a5c81b482d3726618dab28e3ad03a2",
+        "glTF/Bark_NormalTree.png": "f36e94fdd73255347325b998e02a0b2575fdf714b0315bfe5e8ff34bc8e13603",
+        "glTF/Leaf_Pine_C.png": "86f7ff7a214f5424de48d269568f36a15485e61c80677e426c7be9f45181eef9"
+      },
+      "evidence": "metadata-inferred",
+      "triangles": 3947
+    },
+    {
+      "name": "Bush_Common",
+      "role": "bush",
+      "asset_id": "a2854890420983f2abf2f4023c24ebc6530ffdc8ef212ce8ec4113938fa967b4",
+      "model_sha256": "77811fca92610cb254713d3d49d5029ab6cf13050c3afb61aa942786a7b2ca90",
+      "dependencies": {
+        "glTF/Bush_Common.bin": "a5e1a773c8ba78fd9c05a8b342131eba4879302a8fddd2c5186cab9ee1ef4966",
+        "glTF/Leaves_TwistedTree_C.png": "0e459b56b14c0e81b1b7cf3d1e8c6f0bb71790eb6c46bb02a76a922d8df646ea"
+      },
+      "evidence": "metadata-inferred",
+      "triangles": 900
+    },
+    {
+      "name": "Fern_1",
+      "role": "fern",
+      "asset_id": "03c5a875a560de7473c81aa54cd6c0d245850d6613d0870dcf545d33bc1276c6",
+      "model_sha256": "d41915cffe9dbbde1ae88be381eb9c60f7caa2274511436cc78fe4de627468ab",
+      "dependencies": {
+        "glTF/Fern_1.bin": "5e92b87a27f81a69fe15347a533df3c77d567b48298dceeef43168ccb7c22853",
+        "glTF/Leaves.png": "23248cebe28a24e78add32db3c2ee2f4d7b9219e9d2467279722f0197a7b6bd5"
+      },
+      "evidence": "metadata-inferred",
+      "triangles": 288
+    }
+  ],
+  "archiveSHA256": "34249255d72dd37fd9a99bde4c1ab8f6e08dd8238514e70e42ce4cf654713ff5",
+  "textures": {
+    "Bark_NormalTree.png": {
+      "cut": 0.20000000298023224,
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "runtimeSize": [
+        256,
+        256
+      ],
+      "sourceSHA256": "f36e94fdd73255347325b998e02a0b2575fdf714b0315bfe5e8ff34bc8e13603",
+      "runtimeSHA256": "a38ed0e29de2dfc76b9d0a9171aa529259f180039a1d520b22b1f1c2da646dad",
+      "sourceCoverage": 1.0,
+      "runtimeCoverage": 1.0
+    },
+    "Leaves_NormalTree_C.png": {
+      "cut": 0.20000000298023224,
+      "sourceSize": [
+        1024,
+        1024
+      ],
+      "runtimeSize": [
+        256,
+        256
+      ],
+      "sourceSHA256": "998612bdf0b76a22f5f54d65cd7a457815d2842d89653fa4348a4ebb42933ad3",
+      "runtimeSHA256": "632f9d679ee7dc8517eba48fd088123344fcd8e5926cfd7a68f4bd63f5bf647c",
+      "sourceCoverage": 0.23732662200927734,
+      "runtimeCoverage": 0.2390899658203125
+    },
+    "Leaf_Pine_C.png": {
+      "cut": 0.20000000298023224,
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "runtimeSize": [
+        256,
+        256
+      ],
+      "sourceSHA256": "86f7ff7a214f5424de48d269568f36a15485e61c80677e426c7be9f45181eef9",
+      "runtimeSHA256": "6ff8aa457bbe66c10638806099f693ab61672af9ee417f5ef8f620394056ae00",
+      "sourceCoverage": 0.29322004318237305,
+      "runtimeCoverage": 0.2965545654296875
+    },
+    "Leaves_TwistedTree_C.png": {
+      "cut": 0.20000000298023224,
+      "sourceSize": [
+        1024,
+        1024
+      ],
+      "runtimeSize": [
+        256,
+        256
+      ],
+      "sourceSHA256": "0e459b56b14c0e81b1b7cf3d1e8c6f0bb71790eb6c46bb02a76a922d8df646ea",
+      "runtimeSHA256": "fe022028f956c2b6b391e33629dc6da91fa1832cd8eb49ba6054c9aff0af5652",
+      "sourceCoverage": 0.2929973602294922,
+      "runtimeCoverage": 0.30023193359375
+    },
+    "Leaves.png": {
+      "cut": 0.20000000298023224,
+      "sourceSize": [
+        2048,
+        2048
+      ],
+      "runtimeSize": [
+        256,
+        256
+      ],
+      "sourceSHA256": "23248cebe28a24e78add32db3c2ee2f4d7b9219e9d2467279722f0197a7b6bd5",
+      "runtimeSHA256": "6794fa61e4cdbe958f73cd89ee4c1ed11b733e1d172a15ee6b5aa61e0e2f34d6",
+      "sourceCoverage": 0.4396028518676758,
+      "runtimeCoverage": 0.4523773193359375
+    }
+  },
+  "compressedSHA256": "c3beffc4010b60b68f2ce660f7d9dcdf0a917896e6d77d98cd73b9a9676b93e7",
+  "rawSHA256": "bef2f437a67a6760974e4adebd2f16d24b8c29e7751f0e0497e9267c1a97b3bc"
+}

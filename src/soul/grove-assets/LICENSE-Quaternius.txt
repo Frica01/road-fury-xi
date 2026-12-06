@@ -1,0 +1,6 @@
+Quaternius · Stylized Nature MegaKit, FREE Standard edition, CC0 1.0 Universal (Public Domain Dedication).
+Author release: https://opengameart.org/content/stylized-nature-megakit
+Author site: https://quaternius.com/packs/stylizednaturemegakit.html
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Original LICENSE_Standard.txt retained in the owner's ASSET VAULT verified source subset. This attribution is a derived runtime provenance note, not a verbatim copy of the upstream license file.
+Only CommonTree_1, Pine_1, Bush_Common, Fern_1 and selected base color maps are used. Source geometry/UV retained; 256px textures and three foliage RGB colors derived. Original normal maps retained in source inventory, not sampled by this simplified native Babylon shader.

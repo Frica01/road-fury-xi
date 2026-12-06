@@ -1,5 +1,12 @@
 # ROAD FURY XI · 当前开发上下文
 
+# PROJECT GROVE I · 山海飞驰（独立候选）
+基线 WORLD II 5a00e9d0b580781b8c188263f45e63bf5241e7dd / CI47640348405 12实际成功；SOUL f65e885（实体手机85分）、LIFE0753416、WORLD及main不动。GAME FORGE V1.2、Game Dev Studio V5.0.1、3D ART STUDIO V1.0、ASSET VAULT V1.6。仅300–430m视觉森林，12树/12灌木/12蕨共36实例，四种CC0真实模型及五个贴图派生批次；70892三角面，不扩展地图/玩法。位置使用真实center/height。原GLTF拓扑/UV/法线保留，贴图派生256px，原MASK cutoff .2，五张透明覆盖率记录，法线贴图原库存保留但本Shader未采样，非完整PBR。五分块压缩585466B，SHA256 c3beffc4010b60b68f2ce660f7d9dcdf0a917896e6d77d98cd73b9a9676b93e7；源包/模型/依赖见src/soul/grove-assets/source.json。用户库原件不改，无重复资产下载。仅现有Babylon9.38.1原生Mesh/ShaderMaterial，按材质合批、区段启停，根部固定、高度平方风权重、低动态冻结；旧WORLD树木可逆恢复，载入失败回原样。旧地图、道路、物理、驾驶公式、相机、音效、控制、AI、原版本/协议/签名/APK不改。几何测试按真实源顶点和道路曲率上界预留风动与三角形内部净空，初次布局松树/蕨类不足已外移，静态数学候选约.346m保守余量（.32m预留），非实机验收。独立push专项目的是真实正常驾驶、固定镜头A/B/A、180未截断RAF、像素、净空、5批次释放；旧WORLD门禁与工作流不变，专项不替代正式FULL/真机。当前真实运行与目视仍待专项证据。无Codex/采购/付费API/升级/合并/正式APK/部署。
+
+## 历史快照（原WORLD II及前序完整保留）
+
+# ROAD FURY XI · 当前开发上下文
+
 ## PROJECT WORLD II · 山海有灵（测试语法补修）
 WORLD II 山海有灵：PR109 a6836f2bfb2a4a6c40963751a57e209017c0c875/tree 43a4bd6b9aa9f206125a691ac1388249c8164469 CI47636184728 attempt1 FAST146039785942失败，真实Node22.23.5日志 tests/soul_logic_test.mjs:30 Identifier 'max' has already been declared；FULL及SMART全部跳过，无截图/RAF产物。完整测试主体规范化import/import.meta后V8复现同一重复声明；仅将新增水纹局部统计min/max改名waterMin/waterMax，完整测试主体V8语法解析成功，原数值断言不变。游戏源码、资源、门禁及CI工作流不变；无新开发，待真实CI截图、180RAF、实际像素、净空、生命周期验证后决定去留。SOUL f65e885及LIFE0753416、main024f833冻结保持。不合并、不升级、不重打APK、不用Codex/付费API、不部署。
 

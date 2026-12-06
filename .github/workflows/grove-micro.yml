@@ -1,0 +1,45 @@
+name: PROJECT GROVE MICRO LAB
+on:
+  push:
+    branches: [experiment/project-grove-babylon]
+    paths: ['src/soul/**', 'tests/grove_*', '.github/workflows/grove-micro.yml']
+permissions:
+  contents: read
+concurrency:
+  group: grove-micro-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  grove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - name: Preserve original SOUL logic and verify actual runtime asset
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/grove
+          git rev-parse HEAD > artifacts/grove/checkout.txt
+          git rev-parse 'HEAD^{tree}' >> artifacts/grove/checkout.txt
+          node --check src/soul/main.js
+          node --check src/soul/grove.js
+          node --check tests/grove_browser.mjs
+          node tests/soul_logic_test.mjs
+          node tests/grove_logic_test.mjs | tee artifacts/grove/geometry.json
+      - name: Existing exact Babylon runtime only (no new art downloads)
+        run: |
+          npm pack babylonjs@9.38.1 --ignore-scripts --silent --pack-destination /tmp
+          mkdir -p vendor/babylon
+          tar -xzf /tmp/babylonjs-9.38.1.tgz -C vendor/babylon --strip-components=1 package/babylon.js package/license.md package/package.json
+          node -e "const p=require('./vendor/babylon/package.json');if(p.version!=='9.38.1'||p.license!=='Apache-2.0')process.exit(1)"
+      - name: Real public ride and fixed camera A/B/A software WebGL2
+        run: timeout 360s node tests/grove_browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: grove-micro-evidence
+          path: artifacts/grove/
+          if-no-files-found: error
+          retention-days: 7
