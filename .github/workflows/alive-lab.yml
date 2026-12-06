@@ -1,0 +1,52 @@
+name: ALIVE isolated rider laboratory
+on:
+  push:
+    branches:
+      - experiment/project-alive-rider
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  alive:
+    if: github.ref == 'refs/heads/experiment/project-alive-rider'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.5'
+      - uses: actions/setup-python@a26af69be951a213d495a4e4022e16d87065
+        with:
+          python-version: '3.12.16'
+      - name: Exact checkout and original rig checks
+        run: |
+          mkdir -p artifacts/alive
+          git rev-parse HEAD HEAD^{tree} > artifacts/alive/checkout.txt
+          git hash-object src/alive/assets/base.glb >> artifacts/alive/checkout.txt
+          node --check src/alive/viewer.js
+          node src/alive/verify.mjs | tee artifacts/alive/rig.json
+      - name: ALIVE standalone actual browser render
+        run: |
+          docker build -f src/alive/Dockerfile -t alive-lab:ci .
+          docker run -d --name alive-lab -p 127.0.0.1:18081:8000 alive-lab:ci
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python src/alive/browser_test.py http://127.0.0.1:18081 artifacts/alive
+      - name: Real mesh surface screening (must not hide confirmed failures)
+        if: always()
+        run: |
+          mkdir -p artifacts/alive
+          node src/alive/verify-surface.mjs artifacts/alive/surface.json
+      - name: Preserve ALIVE evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: alive-rider-lab
+          path: artifacts/alive/
+          if-no-files-found: error
+      - name: Cleanup only isolated runner lab
+        if: always()
+        run: docker rm -f alive-lab || true
