@@ -83,6 +83,9 @@ def exercise_soul(browser,base,out):
                     skin=result['skin'];assert skin['bones']==15 and skin['parts']==13 and skin['skinError']<.0001,skin
                     assert skin['maxMotion']>.015 and all(v==[0,0,0] for v in skin['feet']),skin
                     if kind!='strike': assert all(v==[0,0,0] for v in skin['grips']),skin
+                    contact=result['contact'];assert max(contact['sole'])<.012,contact
+                    assert contact['grip'][0]<.012,contact
+                    if kind!='strike': assert contact['grip'][1]<.012,contact
             fixture.evaluate('on=>lifeQA("turn",on)',on)
             samples=fixture.evaluate('()=>lifeFrames(61)')[1:]
             life.append({'label':label,'poses':poses,'raf':samples})

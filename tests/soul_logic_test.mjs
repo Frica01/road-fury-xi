@@ -25,11 +25,16 @@ assert.ok(counts['racing-suit']['sculpted-fuel-tank']<=35);assert.ok(counts['rac
 
 let minRoad=Infinity;for(let d=-40;d<=LENGTH+60;d+=1)for(const x of [-15,-7,0,7,15])minRoad=Math.min(minRoad,height(d,x)-.02);assert.ok(minRoad>=-6.65&&minRoad-(-7.2)>.5);console.log('SOUL actual sampled road minimum',minRoad,'ocean',-7.2);
 
-import {joints,lifeGeometry,lifePose,skinPoint} from '../src/soul/life.js';
+import {joints,lifeGeometry,lifePose,skinPoint,lifeParts,PEG} from '../src/soul/life.js';
 assert.equal(joints.length,15);assert.ok(joints.every((j,i)=>j[1]<i));
 const cases=[{v:65},{v:88,boost:true},{v:65,steer:.85,roll:-.32},{v:42,brake:1},{v:65,y:2,vy:4},{v:65,vy:-10},{v:65,side:1,recovery:.12}];
 let worst=0,minEdge=Infinity,maxEdge=0,verts=0;
-for(const part of riderParts()){const g=lifeGeometry(part);verts+=g.positions.length/3;for(let i=0;i<g.positions.length/3;i++){assert.ok(g.jointIndices.slice(i*4,i*4+4).every(j=>j>=0&&j<joints.length));assert.ok(Math.abs(g.weights.slice(i*4,i*4+4).reduce((a,b)=>a+b,0)-1)<1e-8);}
+for(const part of lifeParts()){const g=lifeGeometry(part);verts+=g.positions.length/3;for(let i=0;i<g.positions.length/3;i++){assert.ok(g.jointIndices.slice(i*4,i*4+4).every(j=>j>=0&&j<joints.length));assert.ok(Math.abs(g.weights.slice(i*4,i*4+4).reduce((a,b)=>a+b,0)-1)<1e-8);}
  const rest=lifePose({v:0});for(let i=0;i<g.positions.length/3;i++)assert.deepEqual(skinPoint(g,i,rest),g.positions.slice(i*3,i*3+3));
  for(const c of cases){const pose=lifePose(c,c.brake||0),v=Array.from({length:g.positions.length/3},(_,i)=>skinPoint(g,i,pose));for(let i=0;i<v.length;i++)worst=Math.max(worst,Math.hypot(...v[i].map((x,k)=>x-g.positions[i*3+k])));for(let i=0;i<g.indices.length;i+=3){for(let j=0;j<3;j++){const a=g.indices[i+j],b=g.indices[i+(j+1)%3],base=Math.hypot(...g.positions.slice(a*3,a*3+3).map((x,k)=>x-g.positions[b*3+k]));if(base<.005)continue;const ratio=Math.hypot(...v[a].map((x,k)=>x-v[b][k]))/base;minEdge=Math.min(minEdge,ratio);maxEdge=Math.max(maxEdge,ratio);}}}
 }assert.ok(worst>.2&&worst<.6);assert.ok(minEdge>.35&&maxEdge<3.5);console.log('LIFE weighted mesh deformation',JSON.stringify({bones:joints.length,verts,worst,minEdge,maxEdge}));
+
+// Test actual weighted mesh vertices against the original four closed motorcycle volumes.
+const animated={};const states=[...cases,{v:65,steer:-.85,roll:.32}];
+for(const [i,c] of states.entries()){const pose=lifePose(c,c.brake||0),result={};for(const part of lifeParts().filter(p=>/racing-suit|trouser|boot|sleeve|glove/.test(p.name))){const g=lifeGeometry(part),n=g.positions.length/3;result[part.name]={};for(const mesh of body){let count=0;for(let k=0;k<n;k++)count+=inside(skinPoint(g,k,pose),mesh);result[part.name][mesh.name]=count;}}animated[i]=result;const suit=result['racing-suit'];assert.ok(suit['sculpted-fuel-tank']<=35&&suit['swept-tail']<=34&&suit['seat']<=10,JSON.stringify(result));for(const side of ['L','R']){const leg=result['trouser-'+side];assert.equal(leg['continuous-aero-fairing'],0);assert.equal(leg['sculpted-fuel-tank'],0);assert.ok(leg['swept-tail']<=6&&leg['seat']<=2);const boot=lifeGeometry(lifeParts().find(p=>p.name==='boot-'+side));let low=Infinity;for(let k=0;k<boot.positions.length/3;k++){const v=skinPoint(boot,k,pose);if(Math.abs(v[2]-.15)<.06)low=Math.min(low,v[1]);}assert.ok(Math.abs(low-(PEG.y+PEG.height/2))<.012);}}
+console.log('LIFE animated vertex containment and peg contact',JSON.stringify(animated));
