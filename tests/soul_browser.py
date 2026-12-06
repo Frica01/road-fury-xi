@@ -30,7 +30,12 @@ def exercise_soul(browser,base,out):
         assert first['meshes']==second['meshes'] and first['materials']==second['materials']
         assert initial['engine']>=2 and first['firstMs'] is not None and second['p95']>0
         assert first['activeChunks']<first['totalChunks'] and second['activeChunks']<second['totalChunks']
-        assert page.evaluate("typeof soulFixture==='undefined'")
+        assert page.evaluate("typeof soulFixture==='undefined' && typeof soulPresentationQA==='undefined'")
+        page.wait_for_function("soulMetrics().audio?.loaded.length===3",timeout=30000)
+        assert first['audio']['loops']==6 and second['audio']['loops']==6
+        assert first['audio']['played'].get('shift',0)>0
+        assert first['audio']['played'].get('nitro',0)>0
+        assert first['audio']['active']<=8 and second['audio']['active']<=8
         assert not errors,errors
         assert not any('/vendor/three' in u or '/api/' in u or '/src/game.js' in u for u in requests)
         (out/'soul-performance.json').write_text(json.dumps({'softwareWebGL':True,'initial':initial,'first':first,'restart':second,'requests':requests},indent=2))
@@ -48,6 +53,20 @@ def exercise_soul(browser,base,out):
         fixture.keyboard.press('f')
         fixture.wait_for_function("soulMetrics().hits>0",timeout=30000)
         fixture.screenshot(path=str(out/'soul-strike.png'))
+        fixture.evaluate("soulPresentationQA('begin')")
+        aba=[]
+        for label,alphas in [('a-fixed',[1,1,1]),('b-interpolated',[0,.5,1]),('a-fixed-return',[1,1,1])]:
+            frames=[]
+            for i,alpha in enumerate(alphas):
+                frame=fixture.evaluate("a=>soulPresentationQA('draw',a)",alpha)
+                frames.append(frame)
+                fixture.screenshot(path=str(out/f'soul-frame-{label}-{i}.png'))
+            aba.append({'label':label,'frames':frames})
+        assert all(f['authoritative']==500 and f['clear'] and f['depthClear'] for a in aba for f in a['frames'])
+        assert aba[0]['frames']==aba[2]['frames']
+        mid=aba[1]['frames'];assert mid[0]['d']<mid[1]['d']<mid[2]['d'] and abs(mid[1]['d']-(mid[0]['d']+mid[2]['d'])/2)<1e-6
+        (out/'soul-frame-aba.json').write_text(json.dumps({'fixture':True,'softwareWebGL':True,'cases':aba},indent=2))
+        fixture.evaluate("soulPresentationQA('end')")
         (out/'soul-fixtures.json').write_text(json.dumps({'injected':True,'afterStrike':fixture.evaluate('soulMetrics()')},indent=2))
     finally: fixture.close()
     name='soul-ci-'+uuid.uuid4().hex[:10];image=name+':test'
@@ -68,6 +87,8 @@ def exercise_soul(browser,base,out):
         try:
             page.goto(url);page.wait_for_function("typeof soulMetrics==='function'&&!document.querySelector('#start').disabled",timeout=120000)
             page.screenshot(path=str(out/'soul-isolated-docker.png'))
+            page.locator('#start').click()
+            page.wait_for_function("soulMetrics().audio?.loaded.length===3",timeout=30000)
             (out/'soul-isolated-docker.json').write_text(json.dumps({'ready':page.evaluate('soulMetrics()'),'image':image},indent=2))
         finally:page.close()
     finally:
