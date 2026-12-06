@@ -1,0 +1,367 @@
+{
+  "results": [
+    {
+      "mode": "idle",
+      "rigidErrorM": 2.220446049250313e-16,
+      "contact": {
+        "wrist_l": 1.2412670766236366e-16,
+        "ankle_l": 5.881301029635769e-16,
+        "wrist_r": 0,
+        "ankle_r": 5.881301029635769e-16
+      },
+      "containment": {
+        "continuous-aero-fairing": 0,
+        "sculpted-fuel-tank": 416,
+        "swept-tail": 0,
+        "seat": 52,
+        "contact-grip-L": 100,
+        "contact-grip-R": 100
+      },
+      "feet": {
+        "l": {
+          "min": 0.4239904284477234,
+          "vertices": 19,
+          "gapM": -0.000009571552276654849
+        },
+        "r": {
+          "min": 0.423990398645401,
+          "vertices": 19,
+          "gapM": -0.000009601354599042544
+        }
+      },
+      "hands": {
+        "l": {
+          "inside": 57,
+          "fingerInside": 7
+        },
+        "r": {
+          "inside": 57,
+          "fingerInside": 7
+        }
+      },
+      "seatNearVertexM": 0.005495734436064122,
+      "edgeMin": 0.14735988152583201,
+      "edgeMax": 6.547715504667093
+    },
+    {
+      "mode": "start",
+      "rigidErrorM": 2.220446049250313e-16,
+      "contact": {
+        "wrist_l": 5.551115123125783e-17,
+        "ankle_l": 6.82696892143e-16,
+        "wrist_r": 0,
+        "ankle_r": 6.82696892143e-16
+      },
+      "containment": {
+        "continuous-aero-fairing": 0,
+        "sculpted-fuel-tank": 478,
+        "swept-tail": 0,
+        "seat": 54,
+        "contact-grip-L": 102,
+        "contact-grip-R": 102
+      },
+      "feet": {
+        "l": {
+          "min": 0.4239904284477234,
+          "vertices": 19,
+          "gapM": -0.000009571552276654849
+        },
+        "r": {
+          "min": 0.423990398645401,
+          "vertices": 19,
+          "gapM": -0.000009601354599042544
+        }
+      },
+      "hands": {
+        "l": {
+          "inside": 54,
+          "fingerInside": 8
+        },
+        "r": {
+          "inside": 54,
+          "fingerInside": 8
+        }
+      },
+      "seatNearVertexM": 0.008582197969793754,
+      "edgeMin": 0.2840709280246578,
+      "edgeMax": 6.754578979156076
+    },
+    {
+      "mode": "boost",
+      "rigidErrorM": 1.942890293094024e-16,
+      "contact": {
+        "wrist_l": 1.1102230246251565e-16,
+        "ankle_l": 3.188872858294072e-16,
+        "wrist_r": 5.551115123125783e-17,
+        "ankle_r": 3.188872858294072e-16
+      },
+      "containment": {
+        "continuous-aero-fairing": 0,
+        "sculpted-fuel-tank": 626,
+        "swept-tail": 0,
+        "seat": 46,
+        "contact-grip-L": 99,
+        "contact-grip-R": 99
+      },
+      "feet": {
+        "l": {
+          "min": 0.4239904284477234,
+          "vertices": 19,
+          "gapM": -0.000009571552276654849
+        },
+        "r": {
+          "min": 0.423990398645401,
+          "vertices": 19,
+          "gapM": -0.000009601354599042544
+        }
+      },
+      "hands": {
+        "l": {
+          "inside": 51,
+          "fingerInside": 6
+        },
+        "r": {
+          "inside": 51,
+          "fingerInside": 6
+        }
+      },
+      "seatNearVertexM": 0.0020230803911155818,
+      "edgeMin": 0.22854472961942116,
+      "edgeMax": 7.374753615636291
+    },
+    {
+      "mode": "left",
+      "rigidErrorM": 1.6653345369377348e-16,
+      "contact": {
+        "wrist_l": 0,
+        "ankle_l": 1.0007415106216804e-16,
+        "wrist_r": 5.551115123125783e-17,
+        "ankle_r": 2.5438405243138006e-16
+      },
+      "containment": {
+        "continuous-aero-fairing": 0,
+        "sculpted-fuel-tank": 419,
+        "swept-tail": 0,
+        "seat": 20,
+        "contact-grip-L": 103,
+        "contact-grip-R": 108
+      },
+      "feet": {
+        "l": {
+          "min": 0.4239904284477234,
+          "vertices": 19,
+          "gapM": -0.000009571552276654849
+        },
+        "r": {
+          "min": 0.423990398645401,
+          "vertices": 19,
+          "gapM": -0.000009601354599042544
+        }
+      },
+      "hands": {
+        "l": {
+          "inside": 55,
+          "fingerInside": 9
+        },
+        "r": {
+          "inside": 67,
+          "fingerInside": 10
+        }
+      },
+      "seatNearVertexM": 0.004792321054063652,
+      "edgeMin": 0.20676316695362568,
+      "edgeMax": 6.844676286978387
+    },
+    {
+      "mode": "right",
+      "rigidErrorM": 1.6653345369377348e-16,
+      "contact": {
+        "wrist_l": 1.1102230246251565e-16,
+        "ankle_l": 2.5438405243138006e-16,
+        "wrist_r": 2.2887833992611187e-16,
+        "ankle_r": 1.0007415106216804e-16
+      },
+      "containment": {
+        "continuous-aero-fairing": 0,
+        "sculpted-fuel-tank": 419,
+        "swept-tail": 0,
+        "seat": 20,
+        "contact-grip-L": 108,
+        "contact-grip-R": 103
+      },
+      "feet": {
+        "l": {
+          "min": 0.4239904284477234,
+          "vertices": 19,
+          "gapM": -0.000009571552276654849
+        },
+        "r": {
+          "min": 0.423990398645401,
+          "vertices": 19,
+          "gapM": -0.000009601354599042544
+        }
+      },
+      "hands": {
+        "l": {
+          "inside": 67,
+          "fingerInside": 10
+        },
+        "r": {
+          "inside": 55,
+          "fingerInside": 9
+        }
+      },
+      "seatNearVertexM": 0.004792321054063652,
+      "edgeMin": 0.20675760172548996,
+      "edgeMax": 6.844676286978387
+    },
+    {
+      "mode": "flight",
+      "rigidErrorM": 1.942890293094024e-16,
+      "contact": {
+        "wrist_l": 5.551115123125783e-17,
+        "ankle_l": 2.498001805406602e-16,
+        "wrist_r": 2.2887833992611187e-16,
+        "ankle_r": 2.498001805406602e-16
+      },
+      "containment": {
+        "continuous-aero-fairing": 0,
+        "sculpted-fuel-tank": 276,
+        "swept-tail": 0,
+        "seat": 14,
+        "contact-grip-L": 99,
+        "contact-grip-R": 99
+      },
+      "feet": {
+        "l": {
+          "min": 0.4239904284477234,
+          "vertices": 19,
+          "gapM": -0.000009571552276654849
+        },
+        "r": {
+          "min": 0.423990398645401,
+          "vertices": 19,
+          "gapM": -0.000009601354599042544
+        }
+      },
+      "hands": {
+        "l": {
+          "inside": 57,
+          "fingerInside": 7
+        },
+        "r": {
+          "inside": 57,
+          "fingerInside": 7
+        }
+      },
+      "seatNearVertexM": 0.008613182809078876,
+      "edgeMin": 0.051808105424149334,
+      "edgeMax": 5.467505327996264
+    },
+    {
+      "mode": "land",
+      "rigidErrorM": 2.220446049250313e-16,
+      "contact": {
+        "wrist_l": 1.5700924586837752e-16,
+        "ankle_l": 3.885780586188048e-16,
+        "wrist_r": 1.1102230246251565e-16,
+        "ankle_r": 3.885780586188048e-16
+      },
+      "containment": {
+        "continuous-aero-fairing": 0,
+        "sculpted-fuel-tank": 654,
+        "swept-tail": 0,
+        "seat": 40,
+        "contact-grip-L": 100,
+        "contact-grip-R": 100
+      },
+      "feet": {
+        "l": {
+          "min": 0.4239904284477234,
+          "vertices": 19,
+          "gapM": -0.000009571552276654849
+        },
+        "r": {
+          "min": 0.423990398645401,
+          "vertices": 19,
+          "gapM": -0.000009601354599042544
+        }
+      },
+      "hands": {
+        "l": {
+          "inside": 52,
+          "fingerInside": 7
+        },
+        "r": {
+          "inside": 52,
+          "fingerInside": 7
+        }
+      },
+      "seatNearVertexM": 0.016651784345896998,
+      "edgeMin": 0.1677713846170043,
+      "edgeMax": 7.518957022399522
+    },
+    {
+      "mode": "brake",
+      "rigidErrorM": 1.6653345369377348e-16,
+      "contact": {
+        "wrist_l": 1.1102230246251565e-16,
+        "ankle_l": 0,
+        "wrist_r": 2.220446049250313e-16,
+        "ankle_r": 0
+      },
+      "containment": {
+        "continuous-aero-fairing": 0,
+        "sculpted-fuel-tank": 499,
+        "swept-tail": 0,
+        "seat": 22,
+        "contact-grip-L": 101,
+        "contact-grip-R": 101
+      },
+      "feet": {
+        "l": {
+          "min": 0.4239904284477234,
+          "vertices": 19,
+          "gapM": -0.000009571552276654849
+        },
+        "r": {
+          "min": 0.423990398645401,
+          "vertices": 19,
+          "gapM": -0.000009601354599042544
+        }
+      },
+      "hands": {
+        "l": {
+          "inside": 58,
+          "fingerInside": 10
+        },
+        "r": {
+          "inside": 58,
+          "fingerInside": 10
+        }
+      },
+      "seatNearVertexM": 0.008853061042881761,
+      "edgeMin": 0.2515857831551577,
+      "edgeMax": 6.498424980662802
+    }
+  ],
+  "worst": {
+    "tank": 654,
+    "seat": 54,
+    "maxEdge": 7.518957022399522,
+    "minEdge": 0.051808105424149334,
+    "boneErrorM": 2.220446049250313e-16,
+    "footGapM": 0.000009601354599042544,
+    "footContactVertices": 19
+  },
+  "limitations": "Vertex containment only, mesh-to-mesh surface proximity by vertex samples; grip finger pose not validated, no triangle-pair or hardware/visual claim",
+  "acceptance": {
+    "boneLength": true,
+    "footPatch": true,
+    "tankClearance": false,
+    "edgeScreen": false,
+    "grip": false,
+    "seat": false
+  },
+  "rendered": false
+}
