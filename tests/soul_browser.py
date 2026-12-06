@@ -1,5 +1,5 @@
 """SOUL isolated public journey, real Chromium software GL only."""
-import json, subprocess, uuid
+import base64, json, subprocess, uuid
 from pathlib import Path
 def exercise_soul(browser,base,out):
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
@@ -24,6 +24,8 @@ def exercise_soul(browser,base,out):
         page.wait_for_function("soulMetrics().samples>=90",timeout=60000)
         first=page.evaluate("soulMetrics()")
         page.locator('#pause').tap()
+        page.wait_for_function("soulMetrics().mode==='paused' && !soulMetrics().audio.live && soulMetrics().audio.active===0",timeout=10000)
+        paused=page.evaluate('soulMetrics().audio')
         page.locator('#again').tap()
         page.wait_for_function("soulMetrics().mode==='race' && soulMetrics().samples>=90",timeout=120000)
         second=page.evaluate("soulMetrics()")
@@ -38,7 +40,7 @@ def exercise_soul(browser,base,out):
         assert first['audio']['active']<=8 and second['audio']['active']<=8
         assert not errors,errors
         assert not any('/vendor/three' in u or '/api/' in u or '/src/game.js' in u for u in requests)
-        (out/'soul-performance.json').write_text(json.dumps({'softwareWebGL':True,'initial':initial,'first':first,'restart':second,'requests':requests},indent=2))
+        (out/'soul-performance.json').write_text(json.dumps({'softwareWebGL':True,'initial':initial,'first':first,'restart':second,'pausedAudio':paused,'requests':requests},indent=2))
     finally: page.close()
     fixture=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1)
     try:
@@ -59,11 +61,15 @@ def exercise_soul(browser,base,out):
             frames=[]
             for i,alpha in enumerate(alphas):
                 frame=fixture.evaluate("a=>soulPresentationQA('draw',a)",alpha)
+                png=fixture.screenshot(path=str(out/f'soul-frame-{label}-{i}.png'))
+                # Measure actual screenshot pixels, not a synthetic clear-state flag.
+                purple=fixture.evaluate('''async data=>{const image=await createImageBitmap(await (await fetch('data:image/png;base64,'+data)).blob());const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const x=c.getContext('2d');x.drawImage(image,0,0);const a=x.getImageData(Math.floor(c.width*.30),Math.floor(c.height*.34),Math.floor(c.width*.40),Math.floor(c.height*.50)).data;let n=0;for(let i=0;i<a.length;i+=4)if(a[i]>a[i+1]+10&&a[i+2]>a[i]+15&&a[i+1]>100)n++;image.close();return n;}''',base64.b64encode(png).decode())
+                frame['roadPixels']=purple
+                assert frame['roadY']>frame['oceanY']+.5 and purple>3000,frame
                 frames.append(frame)
-                fixture.screenshot(path=str(out/f'soul-frame-{label}-{i}.png'))
             aba.append({'label':label,'frames':frames})
         assert all(f['authoritative']==500 and f['clear'] and f['depthClear'] for a in aba for f in a['frames'])
-        assert aba[0]['frames']==aba[2]['frames']
+        assert [{k:v for k,v in f.items() if k!='roadPixels'} for f in aba[0]['frames']]==[{k:v for k,v in f.items() if k!='roadPixels'} for f in aba[2]['frames']]
         mid=aba[1]['frames'];assert mid[0]['d']<mid[1]['d']<mid[2]['d'] and abs(mid[1]['d']-(mid[0]['d']+mid[2]['d'])/2)<1e-6
         (out/'soul-frame-aba.json').write_text(json.dumps({'fixture':True,'softwareWebGL':True,'cases':aba},indent=2))
         fixture.evaluate("soulPresentationQA('end')")

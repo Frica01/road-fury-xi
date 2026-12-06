@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createRace,stepRace,driveVelocity,steerRate,LENGTH,STEP} from '../src/soul/logic.js';
+import {createRace,stepRace,driveVelocity,steerRate,LENGTH,STEP,height} from '../src/soul/logic.js';
 import {sweep,riderParts} from '../src/soul/rider.js';
 const game=fs.readFileSync(new URL('../src/game.js',import.meta.url),'utf8'),source=fs.readFileSync(new URL('../src/soul/logic.js',import.meta.url),'utf8');
 const exact=game.slice(game.indexOf('const REVERSE_MAX=7'),game.indexOf('function limitPlayerSpeed')).replace('function steerRate','export function steerRate').replace('function driveVelocity','export function driveVelocity');
@@ -22,3 +22,5 @@ function inside(p,m){const a=m.points,ii=m.indices;let hits=0;const [x,y,z]=p;fo
 const counts={};for(const part of riderParts().filter(p=>/racing-suit|trouser|boot/.test(p.name))){const pos=sweep(part.rows).positions;counts[part.name]={};for(const mesh of body){let n=0;for(let i=0;i<pos.length;i+=3)n+=inside(pos.slice(i,i+3),mesh);counts[part.name][mesh.name]=n;}}
 for(const side of ['L','R']){assert.equal(counts['trouser-'+side]['continuous-aero-fairing'],0);assert.equal(counts['trouser-'+side]['sculpted-fuel-tank'],0);}
 assert.ok(counts['racing-suit']['sculpted-fuel-tank']<=35);assert.ok(counts['racing-suit']['seat']<=10);console.log('SOUL measured contact vertex containment (not exhaustive triangle intersections)',JSON.stringify(counts));
+
+let minRoad=Infinity;for(let d=-40;d<=LENGTH+60;d+=1)for(const x of [-15,-7,0,7,15])minRoad=Math.min(minRoad,height(d,x)-.02);assert.ok(minRoad>=-6.65&&minRoad-(-7.2)>.5);console.log('SOUL actual sampled road minimum',minRoad,'ocean',-7.2);
