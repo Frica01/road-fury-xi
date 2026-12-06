@@ -29,10 +29,27 @@ def exercise_soul(browser,base,out):
         second=page.evaluate("soulMetrics()")
         assert first['meshes']==second['meshes'] and first['materials']==second['materials']
         assert initial['engine']>=2 and first['firstMs'] is not None and second['p95']>0
+        assert first['activeChunks']<first['totalChunks'] and second['activeChunks']<second['totalChunks']
+        assert page.evaluate("typeof soulFixture==='undefined'")
         assert not errors,errors
         assert not any('/vendor/three' in u or '/api/' in u or '/src/game.js' in u for u in requests)
         (out/'soul-performance.json').write_text(json.dumps({'softwareWebGL':True,'initial':initial,'first':first,'restart':second,'requests':requests},indent=2))
     finally: page.close()
+    fixture=browser.new_page(viewport={'width':844,'height':390},device_scale_factor=1)
+    try:
+        fixture.goto(base+'/src/soul/index.html?qa=1')
+        fixture.wait_for_function("typeof soulFixture==='function'&&!document.querySelector('#start').disabled",timeout=120000)
+        fixture.locator('#start').click()
+        fixture.wait_for_function("soulMetrics().mode==='race'",timeout=120000)
+        fixture.evaluate("soulFixture('crest')")
+        fixture.wait_for_function("soulMetrics().player.natural>0 && soulMetrics().player.y>.1",timeout=30000)
+        fixture.screenshot(path=str(out/'soul-natural-crest.png'))
+        fixture.evaluate("soulFixture('strike')")
+        fixture.keyboard.press('f')
+        fixture.wait_for_function("soulMetrics().hits>0",timeout=30000)
+        fixture.screenshot(path=str(out/'soul-strike.png'))
+        (out/'soul-fixtures.json').write_text(json.dumps({'injected':True,'afterStrike':fixture.evaluate('soulMetrics()')},indent=2))
+    finally: fixture.close()
     name='soul-ci-'+uuid.uuid4().hex[:10];image=name+':test'
     try:
         subprocess.run(['docker','build','-f','src/soul/Dockerfile','-t',image,'.'],check=True,timeout=240)
@@ -56,3 +73,14 @@ def exercise_soul(browser,base,out):
     finally:
         subprocess.run(['docker','rm','-f',name],capture_output=True,timeout=30)
         subprocess.run(['docker','image','rm',image],capture_output=True,timeout=30)
+
+if __name__=='__main__':
+    import sys,os
+    from urllib.parse import urlsplit
+    from playwright.sync_api import sync_playwright
+    base=sys.argv[1].rstrip('/')
+    assert urlsplit(base).hostname in ('127.0.0.1','localhost')
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(headless=True,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        try: exercise_soul(browser,base,Path(os.environ.get('RF_UI_EVIDENCE','artifacts/soul')))
+        finally: browser.close()

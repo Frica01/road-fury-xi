@@ -1,4 +1,10 @@
 # ROAD FURY XI · 当前开发上下文
+
+## PROJECT SOUL · 去伪存真补修（独立候选）
+PR107 fc2ee39ef57899af1bc64df5c3edadaa75769dc1/tree 86825e47ada14c74bd2301550b2ee8220aaf3722 CI47566241162 attempt1 8/9；container145818647258在30分钟job预算内取消，实际已通过SOUL公开/独立Docker、旧六飞行座驾正式入口，旧十机械正式入口及后续Mobile/Performance/rollback未完成。ZIP UI15953377632 SHA256 14978484a914903d3ddfed772e1373b48a86faab087178d7c8605cc4130c908a 656条；receipt15951843573 e0fc813143cdd060fe1bff2c9dac8978f2a0a0cae2084b3280c010a20ef55715 同树/full=true。目视全部四张844×390 SOUL：首页与独立镜像一致、168km/h驾驶、281km/h主动腾空；草地深蓝、骑手暗且小。实际Regression PASS原公式/腾空/攻击/完赛/闭合曲面；未证明自然坡顶及攻击实际渲染。软件WebGL2 ready1023ms/独立907.4ms，首局/重赛56.3/85.4ms，90+90帧P95 230/176.6ms P99 337/186.8ms，549网格50材质不增长，不是真机。
+仅修实际视觉不足：明确右手外法线、地面朝上断言，追尾纵轴不积累速度相关滞后，首页稍近，原色板不变；静态分段启用窗口保持相机310m及450m前方余量，预算待真实对照，不冒称性能改善。原入口重赛和返厅重开恢复阴影。保留旧浏览器全部断言并把SOUL、旧WebGL及后续容器工作拆成三个30分钟有界作业，原container依赖前两项成功才执行；不延长预算、不降低门禁。SOUL新增真实引擎loopback自然坡顶/攻击夹具（不是自然输入）和公开QA隔离。无地图、玩法、版本、APK、main、FUN、部署变化。新候选待CI与目视，不能宣称最终通过。
+
+# ROAD FURY XI · 当前开发上下文
 ## PROJECT SOUL · 速度之魂（2026-12-06，独立实验候选）
 真实用户反馈 FUN 65分：多巴胺50、人物15、玩法0；色彩鲜艳、立体感提升、木偶人丑、原摩托更爽。否决FUN慢速专属路线/摆锤，保留分支与历史，不把CI通过当乐趣。FUN PR105 HEAD 50753b9629ee16c2ad2a78503f159ffb5f6893f3 / CI47563989836 容器查询时运行中。main基线 024f83357344b4ec4a2ca73b9e27e5e1ce748740/tree 5b18840da6221c9ef50b4af3849aed69cafb64e7，独立 experiment/project-soul-babylon。Game Forge V1.2 MICRO LAB + 3D ART STUDIO V1.0。
 实际候选 src/soul：3000m滨海主路，sport基础驾驶公式逐字迁移、原转向/曲率/高程/腾空/氮气模块复用；仅一款摩托和一套原创骑手，两AI同模型低档换色；原格斗仅复用短距命中/恢复，简化路障/AI，不宣称完整原版等价。连续样条扫掠衣袖/裤腿/头盔/护具，旧骑手子树禁用；不声称骨骼蒙皮或零穿模。分段合批、固定FX、RAF首局重赛记录、手动全屏和触控。独立Docker 18082，无旧服务/存档/Three/APK/SW。新增逻辑与原真实浏览器专项及独立镜像，保留全部门禁；待真实Node、WebGL、Docker、目视及手机。禁止扩地图/座驾/养成/联机，不合并main、不升级、不重打APK、不部署、不使用Codex。仅修实际失败，达到可试玩再交用户，不做机械新阶段。README src/soul/README.md。
